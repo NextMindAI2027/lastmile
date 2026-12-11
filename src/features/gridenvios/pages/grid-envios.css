@@ -1,0 +1,208 @@
+/* Estilos propios del grid de envíos migrado. Los estilos base siguen en
+   template.css; este bloque solo restaura el layout de la pantalla y agrega
+   los controles nuevos (orden y paginación) dentro de la feature. */
+
+html.grid-envios-page {
+  height: auto;
+  min-height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+body.grid-envios-page {
+  display: block;
+  align-items: initial;
+  justify-content: initial;
+  height: auto;
+  min-height: 100vh;
+  overflow: visible;
+  padding: 0 0 60px;
+  background: #0a0e27;
+  color: var(--text);
+}
+
+.grid-envios-page {
+  position: relative;
+  min-height: 100vh;
+}
+
+.grid-envios-page .header {
+  margin: 0;
+  max-width: none;
+  padding: 16px;
+  width: auto;
+}
+
+.grid-envios-page .header-content {
+  max-width: 1300px;
+}
+
+.grid-envios-page .main-container {
+  max-width: 1300px;
+  margin: 0 auto;
+  padding: 24px 16px;
+}
+
+.grid-envios-page .page-header {
+  display: block;
+  margin-bottom: 28px;
+}
+
+.grid-envios-page .search-box {
+  flex: 0 1 280px;
+  max-width: 280px;
+  width: 100%;
+}
+
+.grid-envios-page .card {
+  padding: 0;
+  text-align: left;
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  border-radius: 20px;
+}
+
+.grid-envios-page .card:hover {
+  background: var(--glass-hover);
+  border-color: rgba(255, 255, 255, 0.25);
+}
+
+.grid-envios-page .card-footer {
+  flex-wrap: wrap;
+}
+
+.grid-envios-page .card-price {
+  white-space: nowrap;
+}
+
+.results-summary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+}
+
+.grid-sort-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.grid-sort-label {
+  color: var(--text-muted);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.grid-sort-select {
+  min-width: 150px;
+  padding: 8px 34px 8px 12px;
+  background-color: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--glass-border);
+  border-radius: 10px;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.82rem;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  background-size: 14px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.grid-sort-select:focus {
+  outline: none;
+  border-color: var(--primary-light);
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+}
+
+.grid-sort-select option {
+  background: #131a35;
+  color: var(--text);
+}
+
+.grid-loading {
+  grid-column: 1 / -1;
+  padding: 60px 20px;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  text-align: center;
+}
+
+.grid-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 24px 0 8px;
+}
+
+.grid-page-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  height: 36px;
+  padding: 0 10px;
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  border-radius: 9px;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s, color 0.2s;
+}
+
+.grid-page-btn:hover:not(:disabled) {
+  background: var(--glass-hover);
+  border-color: rgba(255, 255, 255, 0.22);
+  color: var(--text);
+}
+
+.grid-page-btn.active {
+  background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+  border-color: transparent;
+  color: #fff;
+  box-shadow: 0 4px 14px rgba(99, 102, 241, 0.35);
+}
+
+.grid-page-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.35;
+}
+
+@media (max-width: 639px) {
+  .grid-envios-page .search-box {
+    flex: 1 0 100%;
+    max-width: none;
+  }
+}
+
+@media (min-width: 640px) {
+  .grid-envios-page .header {
+    padding: 14px 24px;
+  }
+
+  .grid-envios-page .main-container {
+    padding: 28px 24px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .grid-envios-page .header {
+    padding: 14px 32px;
+  }
+
+  .grid-envios-page .main-container {
+    padding: 32px;
+  }
+}

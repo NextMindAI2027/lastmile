@@ -1,0 +1,9 @@
+BEGIN;
+
+ALTER TABLE bids
+    ADD COLUMN IF NOT EXISTS tiempo_entrega VARCHAR(80) NOT NULL DEFAULT '',
+    ADD COLUMN IF NOT EXISTS servicios TEXT NOT NULL DEFAULT '[]';
+
+UPDATE alembic_version SET version_num = '20261007_0006';
+
+COMMIT;

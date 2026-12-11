@@ -1,0 +1,50 @@
+/* La demo de navegación dual usa un tema claro propio. Las reglas base de
+   tabs, chips y pins viven en template.css; aquí se aísla el fondo y se
+   recupera el masonry de columnas que otras pantallas redefinen. */
+
+html.navegacion-dual-demo-page {
+  height: auto;
+  min-height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+  background: #f6f6f6;
+  color: #111;
+}
+
+body.navegacion-dual-demo-page {
+  display: block;
+  align-items: initial;
+  justify-content: initial;
+  min-height: 100vh;
+  margin: 0;
+  padding: 24px;
+  overflow: visible;
+  background: #f6f6f6;
+  color: #111;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+}
+
+body.navegacion-dual-demo-page::before {
+  display: none;
+}
+
+.navegacion-dual-demo-page-root .masonry {
+  display: block;
+  width: auto;
+  max-width: none;
+  margin: 0;
+  columns: 3;
+  column-gap: 16px;
+}
+
+@media (max-width: 700px) {
+  .navegacion-dual-demo-page-root .masonry {
+    columns: 2;
+  }
+}
+
+@media (max-width: 420px) {
+  .navegacion-dual-demo-page-root .masonry {
+    columns: 1;
+  }
+}

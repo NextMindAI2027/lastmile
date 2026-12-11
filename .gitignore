@@ -1,0 +1,143 @@
+# ---------------------------------------------------------------------------
+# Secretos y credenciales
+# ---------------------------------------------------------------------------
+.env
+.env.*
+!.env.example
+!**/.env.example
+backend/.env
+backend/.env.*
+!backend/.env.example
+deploy/*.env
+deploy/**/*.env
+secrets/
+.ssh/
+*.pem
+*.key
+*.crt
+*.cer
+*.csr
+*.der
+*.p7b
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.kdbx
+*.gpg
+*.asc
+*.ovpn
+*.mobileprovision
+*.provisionprofile
+*.publishsettings
+id_rsa
+id_dsa
+id_ecdsa
+id_ed25519
+credentials.json
+service-account*.json
+
+# ---------------------------------------------------------------------------
+# PII y datos de negocio
+# ---------------------------------------------------------------------------
+assets/documents/*
+!assets/documents/.gitkeep
+assets/usersPictures/*
+!assets/usersPictures/.gitkeep
+*.dump
+*.sql.gz
+*.backup
+
+# ---------------------------------------------------------------------------
+# Entornos virtuales y dependencias
+# ---------------------------------------------------------------------------
+.venv/
+venv/
+env/
+ENV/
+**/.venv/
+**/venv/
+**/env/
+node_modules/
+backend/.runtime_packages/
+
+# ---------------------------------------------------------------------------
+# Compilados, caches y artefactos generados
+# ---------------------------------------------------------------------------
+dist/
+.vite/
+coverage/
+htmlcov/
+.nyc_output/
+playwright-report/
+test-results/
+blob-report/
+allure-results/
+*.tsbuildinfo
+*.py[cod]
+*.pyo
+__pycache__/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+.tox/
+.nox/
+*.egg-info/
+.eggs/
+*.egg
+*.whl
+*.log
+*.pid
+logs/
+backend/logs/
+backend/*.log
+*.db
+*.sqlite
+*.sqlite3
+*.db-journal
+*.db-wal
+*.db-shm
+
+# ---------------------------------------------------------------------------
+# Históricos, prototipos y archivos de trabajo
+# ---------------------------------------------------------------------------
+HTML_OLD/
+CODIGO/
+TXT/
+ModeloDB/
+htmls.rar
+/*.html
+!/index.html
+!/politicaCalidad.html
+!/Terminos_Con_Checks.html
+.tmp-*
+/error.png
+/PantallaMainNavigation.png
+/vALIDACION*.png
+/prompt.txt
+/PromptMañana.txt
+/ultima_sesion_opencode.txt
+/Pendientes_*.txt
+/_nul
+*.rar
+*.zip
+*.7z
+*.tar
+*.tar.gz
+*.tgz
+*.bak
+*.tmp
+*.temp
+*.swp
+*.swo
+*~
+
+# ---------------------------------------------------------------------------
+# Sistema operativo / editor
+# ---------------------------------------------------------------------------
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/

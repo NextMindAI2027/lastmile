@@ -1,0 +1,396 @@
+/* Estilos propios de /qrgenerado. Las clases base viven en template.css; aquí
+   se conserva, acotado a la página, el bloque <style> del prototipo original
+   (evidencia de recogida, temporizador y modales). */
+body.qr-generado-standalone {
+  display: block;
+  width: 100%;
+  padding: 0;
+  overflow: hidden;
+}
+
+.qr-generado-page:not(.embedded) {
+  height: 100vh;
+  height: 100dvh;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.qr-generado-page.embedded {
+  min-height: 0;
+}
+
+.qr-generado-page .header-content,
+.qr-generado-page .main-container {
+  max-width: 900px;
+}
+
+.qr-generado-page .header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.qr-generado-page [hidden] {
+  display: none !important;
+}
+
+/* Evidencia obligatoria antes de exponer el QR */
+.qr-generado-page .pickup-evidence-card {
+  margin-bottom: 20px;
+}
+
+.qr-generado-page .pickup-evidence-copy {
+  margin: 0 0 18px;
+  color: var(--text-muted);
+  font-size: 0.86rem;
+  line-height: 1.55;
+}
+
+.qr-generado-page .pickup-evidence-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.qr-generado-page .pickup-evidence-step {
+  padding: 15px;
+  border: 1px solid var(--glass-border);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.035);
+}
+
+.qr-generado-page .pickup-evidence-step-head {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin-bottom: 12px;
+}
+
+.qr-generado-page .pickup-evidence-step-number {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--primary);
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.qr-generado-page .pickup-evidence-step h4 {
+  margin: 1px 0 4px;
+  color: var(--text);
+  font-size: 0.9rem;
+}
+
+.qr-generado-page .pickup-evidence-step p {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.76rem;
+  line-height: 1.45;
+}
+
+.qr-generado-page .pickup-photo-preview {
+  position: relative;
+  overflow: hidden;
+  margin-bottom: 10px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(0, 0, 0, 0.25);
+}
+
+.qr-generado-page .pickup-photo-preview img {
+  display: block;
+  width: 100%;
+  height: 154px;
+  object-fit: cover;
+}
+
+.qr-generado-page .pickup-evidence-link {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  padding: 5px 9px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 8px;
+  background: rgba(10, 14, 39, 0.82);
+  color: #fff;
+  font: inherit;
+  font-size: 0.7rem;
+  cursor: pointer;
+}
+
+.qr-generado-page .pickup-camera-stage {
+  position: relative;
+  overflow: hidden;
+  min-height: 154px;
+  margin-bottom: 10px;
+  border-radius: 12px;
+  border: 1px dashed rgba(255, 255, 255, 0.16);
+  background: rgba(0, 0, 0, 0.25);
+}
+
+.qr-generado-page .pickup-camera-stage video {
+  display: block;
+  width: 100%;
+  height: 154px;
+  object-fit: cover;
+}
+
+.qr-generado-page .pickup-camera-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 154px;
+  padding: 16px;
+  color: var(--text-muted);
+  text-align: center;
+  font-size: 0.76rem;
+}
+
+.qr-generado-page .pickup-camera-placeholder svg {
+  width: 28px;
+  height: 28px;
+}
+
+.qr-generado-page .pickup-evidence-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.qr-generado-page .pickup-evidence-action,
+.qr-generado-page .pickup-evidence-upload {
+  width: auto !important;
+  margin: 0 !important;
+  padding: 8px 12px;
+  font-size: 0.74rem;
+  border-radius: 9px;
+  cursor: pointer;
+}
+
+.qr-generado-page .pickup-evidence-upload {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--glass-border);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.qr-generado-page .pickup-location-box {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  min-height: 72px;
+  margin-bottom: 10px;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(0, 0, 0, 0.18);
+}
+
+.qr-generado-page .pickup-location-box.is-ready {
+  border-color: rgba(34, 197, 94, 0.45);
+  background: rgba(34, 197, 94, 0.08);
+}
+
+.qr-generado-page .pickup-location-icon {
+  font-size: 1rem;
+  line-height: 1.3;
+}
+
+.qr-generado-page .pickup-location-box strong,
+.qr-generado-page .pickup-location-box span:not(.pickup-location-icon) {
+  display: block;
+}
+
+.qr-generado-page .pickup-location-box strong {
+  margin-bottom: 3px;
+  color: var(--text);
+  font-size: 0.8rem;
+}
+
+.qr-generado-page .pickup-location-box div span {
+  color: var(--text-muted);
+  font-size: 0.74rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.qr-generado-page .pickup-evidence-error {
+  margin: 8px 0 0;
+  color: #fca5a5;
+  font-size: 0.74rem;
+  line-height: 1.4;
+}
+
+.qr-generado-page .pickup-evidence-footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--glass-border);
+}
+
+.qr-generado-page .pickup-evidence-status {
+  color: var(--text-muted);
+  font-size: 0.78rem;
+}
+
+.qr-generado-page .pickup-evidence-continue {
+  width: auto !important;
+  margin: 0 !important;
+  padding: 10px 16px;
+  font-size: 0.8rem;
+}
+
+.qr-generado-page .pickup-evidence-continue:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.qr-generado-page .qr-evidence-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: center;
+  margin-bottom: 9px;
+}
+
+.qr-generado-page .qr-evidence-chip {
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: rgba(34, 197, 94, 0.12);
+  border: 1px solid rgba(34, 197, 94, 0.28);
+  color: #86efac;
+  font-size: 0.68rem;
+  font-weight: 600;
+}
+
+@media (max-width: 720px) {
+  .qr-generado-page .pickup-evidence-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .qr-generado-page .pickup-evidence-footer {
+    align-items: stretch;
+  }
+
+  .qr-generado-page .pickup-evidence-continue {
+    width: 100% !important;
+  }
+}
+
+/* QR de recogida: módulos más grandes = lectura fiable en cualquier celular. */
+.qr-generado-page .qr-code {
+  width: min(68vw, 260px);
+  height: auto;
+  aspect-ratio: 1;
+}
+
+/* Popup de recogida confirmada */
+.qr-generado-page #pickupDoneTitle {
+  font-size: 0.95rem;
+  letter-spacing: 0.02em;
+}
+
+.qr-generado-page #pickupDoneIcon {
+  cursor: pointer;
+}
+
+.qr-generado-page .pickup-note-hint {
+  margin: 0 0 10px;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.qr-generado-page .pickup-error-message {
+  margin: 0;
+  color: var(--text);
+  line-height: 1.55;
+}
+
+.qr-generado-page .pickup-note-input {
+  width: 100%;
+  min-height: 96px;
+  resize: vertical;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text);
+  font-size: 0.9rem;
+  font-family: inherit;
+  line-height: 1.45;
+  outline: none;
+}
+
+.qr-generado-page .pickup-note-input:focus {
+  border-color: var(--primary-light);
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.18);
+}
+
+.qr-generado-page .pickup-note-actions {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+}
+
+.qr-generado-page .pickup-note-actions .action-btn {
+  flex: 0 0 auto;
+}
+
+.qr-generado-page .pickup-note-save {
+  flex: 1 1 auto;
+  margin-top: 0;
+}
+
+.qr-generado-page .pickup-note-save:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* La hoja global acumula reglas de otros prototipos; se restauran los valores
+   propios de esta pantalla para los modales y el CTA principal. */
+.qr-generado-page .modal-overlay {
+  display: flex;
+  z-index: 400;
+}
+
+.qr-generado-page .modal-header h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+}
+
+.qr-generado-page .modal-header h3 svg {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 auto;
+}
+
+.qr-generado-page .modal-body,
+.qr-generado-page .modal-footer {
+  text-align: left;
+}
+
+.qr-generado-page .primary-cta {
+  background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+  box-shadow: 0 8px 20px rgba(99, 102, 241, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.1) inset;
+}
+
+.qr-generado-page .primary-cta::before {
+  background: linear-gradient(135deg, var(--primary-light) 0%, var(--primary) 100%);
+}

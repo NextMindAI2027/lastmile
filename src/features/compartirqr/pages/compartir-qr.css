@@ -1,0 +1,39 @@
+/* Ajustes de la ruta /compartirqr. Las clases visuales viven en template.css. */
+body.compartir-qr-standalone {
+  display: block;
+  width: 100%;
+  padding: 0 0 40px;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.compartir-qr-page {
+  min-height: 100vh;
+}
+
+.compartir-qr-page .header-content,
+.compartir-qr-page .main-container {
+  max-width: 900px;
+}
+
+.compartir-qr-page .card-header {
+  justify-content: flex-start;
+}
+
+.compartir-qr-page .primary-cta {
+  background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+  box-shadow: 0 8px 20px rgba(99, 102, 241, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.1) inset;
+}
+
+.compartir-qr-page .primary-cta::before {
+  background: linear-gradient(135deg, var(--primary-light) 0%, var(--primary) 100%);
+}
+
+.compartir-qr-page .primary-cta.copied {
+  background: linear-gradient(135deg, var(--success), #059669);
+  box-shadow: 0 8px 20px rgba(16, 185, 129, 0.35);
+}
+
+.compartir-qr-page .primary-cta.copied::before {
+  display: none;
+}

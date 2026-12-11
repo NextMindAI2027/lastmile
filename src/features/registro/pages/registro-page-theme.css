@@ -1,0 +1,100 @@
+/* Ajustes del modo claro para el formulario de registro. */
+
+html[data-theme="light"] body.registro-page {
+  background: #f4f7fb;
+  color: #172033;
+}
+
+html[data-theme="light"] body.registro-page::before {
+  background-image:
+    linear-gradient(rgba(15, 23, 42, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(15, 23, 42, 0.04) 1px, transparent 1px);
+}
+
+html[data-theme="light"] body.registro-page .bg-blob { opacity: 0.16; }
+
+html[data-theme="light"] body.registro-page .register-card {
+  background: rgba(255, 255, 255, 0.94);
+  border-color: rgba(15, 23, 42, 0.12);
+  box-shadow:
+    0 20px 60px rgba(15, 23, 42, 0.12),
+    0 0 0 1px rgba(15, 23, 42, 0.04) inset,
+    0 1px 0 rgba(255, 255, 255, 0.9) inset;
+}
+
+html[data-theme="light"] body.registro-page .register-card::before {
+  background: linear-gradient(90deg, transparent, rgba(99, 102, 241, 0.35), transparent);
+}
+
+html[data-theme="light"] body.registro-page .form-input {
+  background: #ffffff;
+  border-color: rgba(15, 23, 42, 0.14);
+  color: #172033;
+}
+
+html[data-theme="light"] body.registro-page .form-input::placeholder {
+  color: rgba(71, 85, 105, 0.55);
+}
+
+html[data-theme="light"] body.registro-page .form-input:hover {
+  background: #ffffff;
+  border-color: rgba(15, 23, 42, 0.24);
+}
+
+html[data-theme="light"] body.registro-page .form-input:focus {
+  background: #ffffff;
+  border-color: #6366f1;
+}
+
+html[data-theme="light"] body.registro-page .role-card {
+  background: #ffffff;
+  border-color: rgba(15, 23, 42, 0.12);
+}
+
+html[data-theme="light"] body.registro-page .role-card:hover {
+  background: #f8fafc;
+  border-color: rgba(15, 23, 42, 0.2);
+}
+
+html[data-theme="light"] body.registro-page .role-option input:checked + .role-card {
+  background: rgba(99, 102, 241, 0.08);
+}
+
+html[data-theme="light"] body.registro-page .checkmark {
+  background: #ffffff;
+  border-color: rgba(15, 23, 42, 0.2);
+}
+
+html[data-theme="light"] body.registro-page .checkbox-wrapper input:checked ~ .checkmark {
+  background: var(--primary);
+  border-color: var(--primary);
+}
+
+html[data-theme="light"] body.registro-page .btn-wallet {
+  background: #ffffff;
+  border-color: rgba(15, 23, 42, 0.14);
+}
+
+html[data-theme="light"] body.registro-page .btn-wallet:hover {
+  background: #f8fafc;
+  border-color: rgba(15, 23, 42, 0.22);
+}
+
+html[data-theme="light"] body.registro-page .divider::before,
+html[data-theme="light"] body.registro-page .divider::after {
+  background: linear-gradient(90deg, transparent, rgba(15, 23, 42, 0.18), transparent);
+}
+
+html[data-theme="light"] body.registro-page .security-badge {
+  background: rgba(16, 185, 129, 0.1);
+  border-color: rgba(16, 185, 129, 0.25);
+  color: #047857;
+}
+
+html[data-theme="light"] body.registro-page .strength-bar {
+  background: rgba(15, 23, 42, 0.1);
+}
+
+html[data-theme="light"] body.registro-page .password-toggle:hover {
+  background: rgba(15, 23, 42, 0.06);
+}

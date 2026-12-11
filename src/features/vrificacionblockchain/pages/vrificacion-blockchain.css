@@ -1,0 +1,334 @@
+/* Estilos propios de la verificación blockchain.
+   Las clases de la página (header, tarjetas, tablas, toast) viven en
+   template.css como sistema compartido; aquí solo se aísla el modal. */
+
+.vrificacion-blockchain-page {
+  width: 100%;
+  min-width: 0;
+  min-height: 100vh;
+}
+
+.blockchain-tx-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 950;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(2, 6, 23, 0.78);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  animation: blockchain-tx-fade-in 0.2s ease-out;
+}
+
+.blockchain-tx-dialog {
+  width: min(100%, 520px);
+  max-height: min(90vh, 720px);
+  overflow-y: auto;
+  color: var(--text, #f1f5f9);
+  background: linear-gradient(160deg, rgba(15, 23, 42, 0.98), rgba(10, 14, 39, 0.98));
+  border: 1px solid var(--glass-border, rgba(255, 255, 255, 0.12));
+  border-radius: 20px;
+  box-shadow: 0 30px 90px rgba(0, 0, 0, 0.55);
+  animation: blockchain-tx-slide-in 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.blockchain-tx-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 22px 16px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.blockchain-tx-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.blockchain-tx-heading-icon {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  background: rgba(99, 102, 241, 0.16);
+  border: 1px solid rgba(99, 102, 241, 0.32);
+  font-size: 1.2rem;
+}
+
+.blockchain-tx-header h2 {
+  margin: 0 0 3px;
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+}
+
+.blockchain-tx-subtitle {
+  margin: 0;
+  color: var(--text-muted, #94a3b8);
+  font-size: 0.76rem;
+}
+
+.blockchain-tx-close {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-muted, #94a3b8);
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s, color 0.2s;
+}
+
+.blockchain-tx-close:hover {
+  background: rgba(239, 68, 68, 0.16);
+  border-color: rgba(239, 68, 68, 0.34);
+  color: #fca5a5;
+}
+
+.blockchain-tx-close svg {
+  width: 16px;
+  height: 16px;
+}
+
+.blockchain-tx-body {
+  padding: 18px 22px 20px;
+}
+
+.blockchain-tx-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+
+.blockchain-tx-summary .tx-status.pending {
+  color: #fbbf24;
+}
+
+.blockchain-tx-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.blockchain-tx-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 11px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.03);
+  min-width: 0;
+}
+
+.blockchain-tx-label {
+  color: var(--text-muted, #94a3b8);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+.blockchain-tx-value {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--text, #f1f5f9);
+  overflow-wrap: anywhere;
+}
+
+.blockchain-tx-value.mono {
+  font-family: 'SF Mono', Monaco, monospace;
+  font-size: 0.78rem;
+}
+
+.blockchain-tx-section-title {
+  margin: 0 0 12px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  color: var(--text-muted, #94a3b8);
+}
+
+.blockchain-tx-timeline {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.blockchain-tx-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  position: relative;
+  padding-bottom: 16px;
+}
+
+.blockchain-tx-step:last-child {
+  padding-bottom: 0;
+}
+
+.blockchain-tx-step::before {
+  content: '';
+  position: absolute;
+  top: 22px;
+  bottom: 0;
+  left: 10px;
+  width: 1px;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.blockchain-tx-step:last-child::before {
+  display: none;
+}
+
+.blockchain-tx-step-dot {
+  display: grid;
+  place-items: center;
+  width: 21px;
+  height: 21px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  font-size: 0.66rem;
+  font-weight: 800;
+  z-index: 1;
+}
+
+.blockchain-tx-step.done .blockchain-tx-step-dot {
+  background: rgba(16, 185, 129, 0.2);
+  border: 1px solid rgba(16, 185, 129, 0.45);
+  color: #34d399;
+}
+
+.blockchain-tx-step.pending .blockchain-tx-step-dot {
+  background: rgba(245, 158, 11, 0.16);
+  border: 1px solid rgba(245, 158, 11, 0.38);
+  color: #fbbf24;
+}
+
+.blockchain-tx-step-title {
+  margin: 0 0 2px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text, #f1f5f9);
+}
+
+.blockchain-tx-step-detail {
+  margin: 0;
+  font-size: 0.75rem;
+  line-height: 1.45;
+  color: var(--text-muted, #94a3b8);
+}
+
+.blockchain-tx-footer {
+  padding: 0 22px 20px;
+}
+
+.blockchain-tx-action {
+  width: 100%;
+  padding: 11px 16px;
+  border: 1px solid rgba(99, 102, 241, 0.35);
+  border-radius: 11px;
+  background: rgba(99, 102, 241, 0.14);
+  color: var(--primary-light, #818cf8);
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.blockchain-tx-action:hover {
+  background: rgba(99, 102, 241, 0.24);
+  border-color: rgba(99, 102, 241, 0.55);
+}
+
+html[data-theme='light'] .blockchain-tx-dialog {
+  color: #172033;
+  background: linear-gradient(160deg, #ffffff, #f8fafc);
+  border-color: rgba(15, 23, 42, 0.14);
+}
+
+html[data-theme='light'] .blockchain-tx-header {
+  border-bottom-color: rgba(15, 23, 42, 0.1);
+}
+
+html[data-theme='light'] .blockchain-tx-header h2,
+html[data-theme='light'] .blockchain-tx-value,
+html[data-theme='light'] .blockchain-tx-step-title {
+  color: #172033;
+}
+
+html[data-theme='light'] .blockchain-tx-subtitle,
+html[data-theme='light'] .blockchain-tx-label,
+html[data-theme='light'] .blockchain-tx-section-title,
+html[data-theme='light'] .blockchain-tx-step-detail {
+  color: #64748b;
+}
+
+html[data-theme='light'] .blockchain-tx-item {
+  background: #f8fafc;
+  border-color: rgba(15, 23, 42, 0.1);
+}
+
+html[data-theme='light'] .blockchain-tx-close {
+  background: #f1f5f9;
+  border-color: rgba(15, 23, 42, 0.12);
+  color: #475569;
+}
+
+html[data-theme='light'] .blockchain-tx-step::before {
+  background: rgba(15, 23, 42, 0.14);
+}
+
+html[data-theme='light'] .blockchain-tx-action {
+  color: #4f46e5;
+}
+
+@keyframes blockchain-tx-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes blockchain-tx-slide-in {
+  from { opacity: 0; transform: translateY(16px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@media (max-width: 420px) {
+  .blockchain-tx-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .blockchain-tx-header,
+  .blockchain-tx-body {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .blockchain-tx-footer {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .blockchain-tx-overlay,
+  .blockchain-tx-dialog {
+    animation: none;
+  }
+}

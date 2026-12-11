@@ -1,0 +1,176 @@
+.success-profile-page {
+  width: min(100% - 32px, 920px);
+  margin: 36px auto 64px;
+  color: #e8edf7;
+  font-family: Inter, system-ui, sans-serif;
+}
+
+.success-profile-hero {
+  padding: 42px 24px 36px;
+  border: 1px solid rgba(52, 211, 153, .22);
+  border-radius: 24px;
+  background: radial-gradient(ellipse at 50% 0, rgba(16, 185, 129, .17), transparent 65%), #111827;
+  text-align: center;
+}
+
+.success-profile-check {
+  display: grid;
+  width: 68px;
+  height: 68px;
+  margin: 0 auto 18px;
+  place-items: center;
+  border: 1px solid rgba(110, 231, 183, .4);
+  border-radius: 50%;
+  background: rgba(16, 185, 129, .16);
+  color: #6ee7b7;
+  font-size: 2rem;
+  font-weight: 800;
+}
+
+.success-profile-eyebrow {
+  margin: 0 0 8px;
+  color: #8b9ab3;
+  font-size: .72rem;
+  font-weight: 750;
+  letter-spacing: .13em;
+  text-transform: uppercase;
+}
+
+.success-profile-hero h1 {
+  margin: 0;
+  color: #f8fafc;
+  font-size: clamp(1.8rem, 5vw, 2.5rem);
+}
+
+.success-profile-hero > p:not(.success-profile-eyebrow) {
+  margin: 10px 0 0;
+  color: #aab6ca;
+}
+
+.success-profile-user {
+  display: inline-block;
+  margin-top: 20px;
+  padding: 7px 12px;
+  border: 1px solid rgba(148, 163, 184, .2);
+  border-radius: 999px;
+  color: #d4dbea;
+  font-size: .85rem;
+}
+
+.success-profile-actions,
+.success-profile-shipments {
+  margin-top: 20px;
+  padding: 24px;
+  border: 1px solid rgba(148, 163, 184, .16);
+  border-radius: 20px;
+  background: rgba(17, 24, 39, .94);
+}
+
+.success-profile-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.success-profile-actions h2,
+.success-profile-list-heading h2 {
+  margin: 0;
+  color: #f1f5f9;
+  font-size: 1.18rem;
+}
+
+.success-profile-action-button {
+  display: inline-flex;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #10b981, #059669);
+  color: #fff;
+  font: inherit;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.success-profile-action-button:hover { filter: brightness(1.08); }
+.success-profile-action-button span { font-size: 1.2rem; }
+
+.success-profile-list-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.success-profile-count {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(16, 185, 129, .15);
+  color: #6ee7b7;
+  font-weight: 750;
+}
+
+.success-profile-shipment-list { display: grid; gap: 12px; }
+
+.success-profile-shipment {
+  padding: 18px;
+  border: 1px solid rgba(148, 163, 184, .15);
+  border-radius: 14px;
+  background: rgba(30, 41, 59, .58);
+}
+
+.success-profile-shipment-top,
+.success-profile-shipment-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+}
+
+.success-profile-code { color: #6ee7b7; font-size: .82rem; font-weight: 750; }
+
+.success-profile-status {
+  padding: 5px 9px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, .12);
+  color: #7dd3fc;
+  font-size: .7rem;
+  font-weight: 750;
+}
+
+.success-profile-shipment h3 {
+  margin: 14px 0 7px;
+  color: #f8fafc;
+  font-size: 1rem;
+  overflow-wrap: anywhere;
+}
+
+.success-profile-shipment h3 span { padding: 0 4px; color: #6ee7b7; }
+.success-profile-shipment p { margin: 0; color: #aab6ca; font-size: .9rem; }
+
+.success-profile-shipment-meta {
+  justify-content: flex-start;
+  margin-top: 14px;
+  color: #8795ab;
+  font-size: .78rem;
+}
+
+.success-profile-state { margin: 14px 0 0; color: #aab6ca; }
+.success-profile-state.error { color: #fca5a5; }
+
+@media (max-width: 620px) {
+  .success-profile-page { width: min(100% - 20px, 920px); margin-top: 18px; }
+  .success-profile-hero { padding: 32px 18px 28px; }
+  .success-profile-actions { align-items: stretch; flex-direction: column; padding: 20px; }
+  .success-profile-action-button { width: 100%; }
+  .success-profile-shipments { padding: 18px; }
+}

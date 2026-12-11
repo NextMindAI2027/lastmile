@@ -1,0 +1,925 @@
+/* Estilos propios de la vista de pujas recibidas. Las clases base viven en
+   template.css; aquí solo se conservan los ajustes que antes estaban en el
+   bloque <style> de puja.html, ahora acotados a .auction-page. */
+
+/* La ruta /puja se abre como página completa. template.css acumula reglas body
+   de otros prototipos; esta clase acota el layout a la vista de pujas. */
+body.auction-page-standalone {
+  display: block;
+  padding: 0 0 40px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  /* presentacion.css deja perspective en body y rompe position: fixed. */
+  perspective: none;
+}
+
+.auction-page.legacy-page:not(.embedded) {
+  width: 100%;
+}
+
+.auction-page:not(.embedded) .header {
+  margin-bottom: 0;
+}
+
+.auction-page:not(.embedded) .header-content,
+.auction-page:not(.embedded) .main-container {
+  max-width: 900px;
+}
+
+.auction-page .package-meta,
+.auction-page .meta-item {
+  min-width: 0;
+}
+
+.auction-page .package-meta {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.auction-page .glass-card.package-card,
+.auction-page .glass-card.bids-card {
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* qrasignacion.css define estas clases de forma global; se neutralizan para
+   las tarjetas de puja y el nombre usa todo el ancho disponible. */
+.auction-page .bid-card .transporter-info {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  margin-bottom: 0;
+  background: none;
+  border-radius: 0;
+}
+
+.auction-page .bid-card .transporter-name {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 4px;
+  line-height: 1.3;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.auction-page .bid-card .transporter-meta {
+  gap: 10px;
+}
+
+/* El precio ocupa solo la mitad del ancho del contenedor en cualquier resolución. */
+.auction-page .bid-price-row {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  min-width: 0;
+}
+
+.auction-page .bid-detail-item.price {
+  flex: 0 0 50%;
+  width: 50%;
+}
+
+/* En pantallas pequeñas se compacta el precio para que quepa en la mitad. */
+@media (max-width: 640px) {
+  .auction-page .bid-detail-item.price {
+    justify-content: flex-end;
+    gap: 4px;
+    padding: 8px 10px;
+  }
+
+  .auction-page .bid-detail-item.price .detail-icon {
+    display: none;
+  }
+
+  .auction-page .bid-detail-item.price .detail-value {
+    font-size: 1.1rem;
+    white-space: nowrap;
+  }
+}
+
+/* Botón de ranking, a la derecha del precio. */
+.auction-page .bid-ranking-btn {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 1px solid var(--glass-border);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.auction-page .bid-ranking-btn:hover {
+  background: rgba(251, 191, 36, 0.08);
+  border-color: rgba(251, 191, 36, 0.35);
+}
+
+.auction-page .bid-ranking-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-muted);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  line-height: 1;
+}
+
+.auction-page .bid-ranking-label svg {
+  width: 11px;
+  height: 11px;
+  fill: #fbbf24;
+}
+
+.auction-page .bid-ranking-score {
+  font-size: 1.1rem;
+  font-weight: 800;
+  color: #fbbf24;
+  line-height: 1.1;
+}
+
+.auction-page .bid-ranking-count {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: 0.66rem;
+  font-weight: 500;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .auction-page .bid-ranking-btn {
+    padding: 6px 8px;
+  }
+
+  .auction-page .bid-ranking-label {
+    font-size: 0.62rem;
+  }
+
+  .auction-page .bid-ranking-score {
+    font-size: 1rem;
+  }
+
+  .auction-page .bid-ranking-count {
+    font-size: 0.6rem;
+  }
+}
+
+/* Botones de orden: por precio y por tiempo de entrega. */
+.auction-page .bids-sort-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-left: auto;
+}
+
+.auction-page .bids-sort-actions .sort-btn {
+  white-space: nowrap;
+}
+
+.auction-page .bids-sort-actions .sort-btn.active {
+  border-color: rgba(129, 140, 248, 0.55);
+  background: rgba(99, 102, 241, 0.18);
+  color: var(--text);
+}
+
+/* Acceso al componente de ponderación de ofertas. */
+.auction-page .bids-preferences-btn {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border: 1px solid rgba(129, 140, 248, 0.42);
+  border-radius: 999px;
+  background: rgba(99, 102, 241, 0.14);
+  color: var(--primary-light);
+  font-family: inherit;
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.auction-page .bids-preferences-btn:hover {
+  border-color: rgba(129, 140, 248, 0.7);
+  background: rgba(99, 102, 241, 0.26);
+}
+
+.auction-page .meta-label,
+.auction-page .meta-value {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.auction-page .meta-item {
+  flex-wrap: wrap;
+}
+
+/* Cierre de la vista de pujas: solo icono, en la esquina superior derecha
+   de la tarjeta del paquete. */
+.auction-page .auction-close-btn {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 auto;
+  padding: 0;
+  border: 1px solid var(--glass-border);
+  border-radius: 10px;
+  background: var(--glass-bg);
+  color: var(--text);
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s, color 0.2s;
+}
+
+.auction-page .package-card .package-header {
+  padding-right: 46px;
+}
+
+.auction-page .auction-close-btn:hover {
+  background: rgba(239, 68, 68, 0.12);
+  border-color: rgba(239, 68, 68, 0.4);
+  color: #fca5a5;
+}
+
+.auction-page .auction-close-btn:focus-visible {
+  outline: 2px solid rgba(129, 140, 248, 0.85);
+  outline-offset: 2px;
+}
+
+.auction-page .auction-close-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+@media (max-width: 640px) {
+  .auction-page .header-badge {
+    display: none;
+  }
+
+  .auction-page .auction-close-btn {
+    top: 10px;
+    right: 12px;
+  }
+}
+
+/* El encabezado lleva título a la izquierda y ruta a la derecha; se mantiene
+   esa intención sin romper el reparto en anchos grandes. */
+.auction-page .package-header {
+  justify-content: flex-start;
+  margin-bottom: 12px;
+}
+
+.auction-page .package-title {
+  min-width: 0;
+}
+
+/* Mantiene visible la tarjeta del paquete mientras se desplaza la lista de pujas. */
+.auction-page .glass-card.package-card {
+  position: sticky;
+  z-index: 5;
+}
+
+.auction-page.embedded .glass-card.package-card {
+  top: 12px;
+}
+
+.auction-page:not(.embedded) .glass-card.package-card {
+  top: calc(var(--top-bar-height, 61px) + 12px);
+}
+
+/* En la vista embebida el componente no hace scroll: la tarjeta del paquete
+   queda anclada y la tarjeta de pujas es la que se desplaza verticalmente. */
+.auction-page.embedded {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.auction-page.embedded .main-container {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  min-height: 0;
+  max-height: 100%;
+  overflow: hidden;
+}
+
+.auction-page.embedded .glass-card.package-card {
+  position: sticky;
+  top: 12px;
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.45) transparent;
+}
+
+.auction-page.embedded .glass-card.package-card::-webkit-scrollbar {
+  width: 6px;
+}
+
+.auction-page.embedded .glass-card.package-card::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.45);
+}
+
+.auction-page.embedded .glass-card.bids-card {
+  flex: 1 1 160px;
+  min-height: 160px;
+  margin-bottom: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.45) transparent;
+}
+
+.auction-page.embedded .glass-card.bids-card::-webkit-scrollbar {
+  width: 6px;
+}
+
+.auction-page.embedded .glass-card.bids-card::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.45);
+}
+
+body.main-navigation-page #view-pujas {
+  overflow: hidden;
+}
+
+.auction-page .package-description {
+  margin-left: 6px;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  font-weight: 500;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+/* Ruta en dos líneas: remitente arriba, destinatario abajo. */
+.auction-page .route-badge.route-badge-stack {
+  margin-bottom: 10px;
+}
+
+.auction-page .route-badge-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.auction-page .route-leg {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.auction-page .route-leg-label {
+  flex-shrink: 0;
+  min-width: 78px;
+  padding: 1px 7px;
+  border-radius: 6px;
+  background: rgba(99, 102, 241, 0.14);
+  color: var(--primary-light);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+  text-align: center;
+}
+
+.auction-page .route-badge-stack .city {
+  min-width: 0;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+/* Modal de vehículos registrados por el transportador */
+.auction-page .vehicle-modal-overlay {
+  z-index: 300;
+}
+
+.auction-page .modal.vehicle-modal {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 620px;
+  max-height: min(88vh, 760px);
+  padding: 0;
+  overflow: hidden;
+}
+
+.auction-page .vehicle-modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 22px 22px 16px;
+  border-bottom: 1px solid var(--glass-border);
+}
+
+.auction-page .vehicle-modal-heading {
+  min-width: 0;
+}
+
+.auction-page .vehicle-modal-eyebrow {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--primary-light);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.auction-page .vehicle-modal .vehicle-modal-header h3 {
+  margin: 0;
+  color: var(--text);
+  font-size: 1.15rem;
+  font-weight: 700;
+  text-align: left;
+}
+
+.auction-page .vehicle-modal .vehicle-modal-subtitle {
+  margin: 4px 0 0;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  line-height: 1.4;
+  text-align: left;
+}
+
+.auction-page .vehicle-modal-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--glass-border);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.auction-page .vehicle-modal-close:hover {
+  background: rgba(255, 255, 255, 0.09);
+  color: var(--text);
+}
+
+.auction-page .vehicle-modal-close svg {
+  width: 16px;
+  height: 16px;
+}
+
+.auction-page .vehicle-modal-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 20px 18px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.auction-page .vehicle-modal .vehicle-modal-message {
+  margin: 0;
+  padding: 28px 12px;
+  color: var(--text-muted);
+  font-size: 0.88rem;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.auction-page .vehicle-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.auction-page .vehicle-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--glass-border);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.035);
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s;
+}
+
+.auction-page .vehicle-option:hover {
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+.auction-page .vehicle-option.selected {
+  border-color: rgba(16, 185, 129, 0.5);
+  background: rgba(16, 185, 129, 0.07);
+}
+
+.auction-page .vehicle-check {
+  flex: 0 0 auto;
+  width: 19px;
+  height: 19px;
+  margin-top: 2px;
+  accent-color: var(--success);
+  cursor: pointer;
+}
+
+.auction-page .vehicle-option-content {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.auction-page .vehicle-option-header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.auction-page .vehicle-option-plate {
+  color: var(--text);
+  font-family: 'SF Mono', Monaco, monospace;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.auction-page .vehicle-option-type {
+  padding: 2px 8px;
+  border: 1px solid rgba(99, 102, 241, 0.28);
+  border-radius: 999px;
+  background: rgba(99, 102, 241, 0.12);
+  color: var(--primary-light);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.auction-page .vehicle-option-meta {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
+.auction-page .vehicle-crew {
+  display: none;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 9px;
+  margin-top: 7px;
+  padding-top: 11px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.auction-page .vehicle-option.selected .vehicle-crew {
+  display: grid;
+}
+
+.auction-page .vehicle-crew-person {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 11px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  background: rgba(10, 14, 39, 0.5);
+}
+
+.auction-page .vehicle-crew-label {
+  color: var(--primary-light);
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.auction-page .vehicle-crew-name {
+  color: var(--text);
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+.auction-page .vehicle-crew-detail {
+  color: var(--text-muted);
+  font-size: 0.74rem;
+  line-height: 1.4;
+}
+
+.auction-page .vehicle-crew-detail strong {
+  color: rgba(241, 245, 249, 0.72);
+  font-weight: 600;
+}
+
+.auction-page .vehicle-crew-empty {
+  margin: 0;
+  padding: 2px 0;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+}
+
+.auction-page .vehicle-modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  padding: 14px 20px 18px;
+  border-top: 1px solid var(--glass-border);
+}
+
+.auction-page .vehicle-modal-footer .modal-btn {
+  flex: 0 0 auto;
+  width: auto;
+  min-width: 120px;
+  padding: 11px 22px;
+}
+
+/* Aviso cuando la promesa del transportador no coincide con la fecha deseada. */
+.auction-page .delivery-promise-warning {
+  margin-top: 18px;
+  padding: 14px;
+  border: 1px solid rgba(245, 158, 11, 0.45);
+  border-radius: 12px;
+  background: rgba(245, 158, 11, 0.12);
+  text-align: left;
+}
+
+.auction-page .delivery-promise-warning[hidden] {
+  display: none;
+}
+
+.auction-page .delivery-promise-message {
+  margin: 0 0 12px;
+  color: #fbbf24;
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.auction-page .delivery-promise-btn {
+  width: 100%;
+  padding: 11px 14px;
+  border: 1px solid rgba(245, 158, 11, 0.5);
+  border-radius: 10px;
+  background: rgba(245, 158, 11, 0.16);
+  color: #fde68a;
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  line-height: 1.3;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s, opacity 0.2s;
+}
+
+.auction-page .delivery-promise-btn:hover:not(:disabled) {
+  background: rgba(245, 158, 11, 0.26);
+  border-color: rgba(245, 158, 11, 0.75);
+}
+
+.auction-page .delivery-promise-btn:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.auction-page .modal-btn.confirm:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+  box-shadow: none;
+}
+
+.auction-page .modal-btn.confirm:disabled:hover {
+  transform: none;
+  box-shadow: none;
+}
+
+@media (max-width: 520px) {
+  .auction-page .vehicle-modal-header {
+    padding: 18px 16px 14px;
+  }
+
+  .auction-page .vehicle-modal-list {
+    padding: 14px 14px 16px;
+  }
+
+  .auction-page .vehicle-modal-footer {
+    padding: 12px 14px 14px;
+  }
+}
+
+/* Modal de ranking del transportador */
+.auction-page .ranking-modal-overlay {
+  z-index: 310;
+}
+
+.auction-page .modal.ranking-modal {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 520px;
+  max-height: min(88vh, 720px);
+  padding: 0;
+  overflow: hidden;
+}
+
+.auction-page .ranking-modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 22px 22px 16px;
+  border-bottom: 1px solid var(--glass-border);
+}
+
+.auction-page .ranking-modal-heading {
+  min-width: 0;
+}
+
+.auction-page .ranking-modal-eyebrow {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--primary-light);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.auction-page .ranking-modal-heading h3 {
+  margin: 0;
+  color: var(--text);
+  font-size: 1.05rem;
+}
+
+.auction-page .ranking-modal-subtitle {
+  margin: 4px 0 0;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+
+.auction-page .ranking-modal-close {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid var(--glass-border);
+  border-radius: 9px;
+  background: var(--glass-bg);
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.auction-page .ranking-modal-close:hover {
+  background: rgba(239, 68, 68, 0.12);
+  border-color: rgba(239, 68, 68, 0.4);
+  color: #fca5a5;
+}
+
+.auction-page .ranking-modal-close svg {
+  width: 15px;
+  height: 15px;
+}
+
+.auction-page .ranking-modal-body {
+  padding: 20px 22px 18px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.auction-page .ranking-score {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+.auction-page .ranking-score-star {
+  color: #fbbf24;
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.auction-page .ranking-score-value {
+  color: #fbbf24;
+  font-size: 2.7rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.auction-page .ranking-score-max {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.auction-page .ranking-score.empty .ranking-score-star,
+.auction-page .ranking-score.empty .ranking-score-value {
+  color: var(--text-muted);
+}
+
+.auction-page .ranking-score-count {
+  margin: 8px 0 18px;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  text-align: center;
+}
+
+.auction-page .ranking-explanation {
+  padding: 14px 16px;
+  border: 1px solid rgba(99, 102, 241, 0.18);
+  border-radius: 12px;
+  background: rgba(99, 102, 241, 0.07);
+}
+
+.auction-page .ranking-explanation h4 {
+  margin: 0 0 8px;
+  color: var(--text);
+  font-size: 0.9rem;
+}
+
+.auction-page .ranking-explanation p {
+  margin: 0 0 8px;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+.auction-page .ranking-explanation ul {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0 0 10px;
+  padding-left: 18px;
+}
+
+.auction-page .ranking-explanation li {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
+.auction-page .ranking-formula {
+  margin: 0;
+  padding: 9px 11px;
+  border: 1px solid rgba(99, 102, 241, 0.2);
+  border-radius: 8px;
+  background: rgba(99, 102, 241, 0.08);
+  color: var(--text);
+  font-family: 'SF Mono', Monaco, monospace;
+  font-size: 0.72rem;
+  line-height: 1.5;
+}
+
+.auction-page .ranking-modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  padding: 14px 22px 18px;
+  border-top: 1px solid var(--glass-border);
+}
+
+@media (max-width: 520px) {
+  .auction-page .ranking-modal-header {
+    padding: 18px 16px 14px;
+  }
+
+  .auction-page .ranking-modal-body {
+    padding: 16px 14px 14px;
+  }
+
+  .auction-page .ranking-modal-footer {
+    padding: 12px 14px 14px;
+  }
+}

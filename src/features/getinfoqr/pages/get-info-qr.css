@@ -1,0 +1,25 @@
+/* Ajustes de la ruta /getinfoqr. El lector reutiliza las clases ec-* del
+   sistema visual compartido en template.css. */
+body.get-info-qr-standalone {
+  display: block;
+  width: 100%;
+  padding: 0 0 40px;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.get-info-qr-page {
+  min-height: 100vh;
+}
+
+.get-info-qr-page .ec-shell {
+  min-height: 100vh;
+}
+
+.get-info-qr-page .ec-media-frame video[hidden] {
+  display: none;
+}
+
+.get-info-qr-page .ec-qr-result {
+  min-height: 22px;
+}

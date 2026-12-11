@@ -1,0 +1,225 @@
+/* ============================================================
+   Estilos compartidos de formularios.
+   Fuente única de verdad para creacionsolicitudentrega y ratemanagement.
+   Se aplican únicamente dentro de un contenedor .app-form.
+   ============================================================ */
+
+.app-form {
+  --form-primary: #6366f1;
+  --form-primary-dark: #4f46e5;
+  --form-danger: #ef4444;
+  --form-control-bg: rgba(255, 255, 255, 0.04);
+  --form-control-border: rgba(255, 255, 255, 0.1);
+  --form-control-bg-hover: rgba(255, 255, 255, 0.06);
+  --form-control-border-hover: rgba(255, 255, 255, 0.18);
+  --form-control-bg-focus: rgba(255, 255, 255, 0.08);
+  --form-secondary-bg: rgba(255, 255, 255, 0.05);
+  --form-secondary-border: rgba(255, 255, 255, 0.12);
+  --form-secondary-bg-hover: rgba(255, 255, 255, 0.1);
+  --form-actions-border: rgba(255, 255, 255, 0.12);
+  --form-error-bg: rgba(239, 68, 68, 0.06);
+}
+
+html[data-theme="light"] .app-form {
+  --form-control-bg: #f8fafc;
+  --form-control-border: rgba(15, 23, 42, 0.16);
+  --form-control-bg-hover: #ffffff;
+  --form-control-border-hover: rgba(15, 23, 42, 0.3);
+  --form-control-bg-focus: #ffffff;
+  --form-secondary-bg: rgba(15, 23, 42, 0.04);
+  --form-secondary-border: rgba(15, 23, 42, 0.14);
+  --form-secondary-bg-hover: rgba(15, 23, 42, 0.08);
+  --form-actions-border: rgba(15, 23, 42, 0.14);
+}
+
+/* ===== Grupos y etiquetas ===== */
+.app-form .form-group {
+  margin-bottom: 20px;
+}
+
+.app-form .rm-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.app-form .form-label,
+.app-form .rm-field > label {
+  display: block;
+  margin: 0 0 8px;
+  color: var(--text);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.app-form .rm-field > label {
+  margin-bottom: 0;
+}
+
+.app-form .form-label .required,
+.app-form .rm-field > label .required {
+  color: var(--form-danger);
+  margin-left: 2px;
+}
+
+/* ===== Controles ===== */
+.app-form .form-input,
+.app-form .form-textarea,
+.app-form .rm-field > input:not([type='checkbox']):not([type='radio']),
+.app-form .rm-field > select,
+.app-form .rm-field > textarea,
+.app-form .rm-field .rm-input-prefix > input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  border: 1px solid var(--form-control-border);
+  border-radius: 10px;
+  background: var(--form-control-bg);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.9rem;
+  outline: none;
+  transition: all 0.2s;
+}
+
+.app-form .form-textarea,
+.app-form .rm-field > textarea {
+  resize: vertical;
+  min-height: 80px;
+}
+
+.app-form .form-input::placeholder,
+.app-form .form-textarea::placeholder,
+.app-form .rm-field > input::placeholder,
+.app-form .rm-field > textarea::placeholder,
+.app-form .rm-field .rm-input-prefix > input::placeholder {
+  color: rgba(148, 163, 184, 0.6);
+}
+
+html[data-theme="light"] .app-form .form-input::placeholder,
+html[data-theme="light"] .app-form .form-textarea::placeholder,
+html[data-theme="light"] .app-form .rm-field > input::placeholder,
+html[data-theme="light"] .app-form .rm-field > textarea::placeholder,
+html[data-theme="light"] .app-form .rm-field .rm-input-prefix > input::placeholder {
+  color: #94a3b8;
+}
+
+.app-form .form-input:hover,
+.app-form .form-textarea:hover,
+.app-form .rm-field > input:hover:not(:disabled),
+.app-form .rm-field > select:hover:not(:disabled),
+.app-form .rm-field > textarea:hover:not(:disabled),
+.app-form .rm-field .rm-input-prefix > input:hover:not(:disabled) {
+  background: var(--form-control-bg-hover);
+  border-color: var(--form-control-border-hover);
+}
+
+.app-form .form-input:focus,
+.app-form .form-textarea:focus,
+.app-form .rm-field > input:not([type='checkbox']):not([type='radio']):focus:not(:disabled),
+.app-form .rm-field > select:focus:not(:disabled),
+.app-form .rm-field > textarea:focus:not(:disabled),
+.app-form .rm-field .rm-input-prefix > input:focus:not(:disabled) {
+  background: var(--form-control-bg-focus);
+  border-color: var(--form-primary);
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+}
+
+.app-form .rm-field .rm-input-prefix > input {
+  padding-left: 28px;
+}
+
+.app-form .rm-field > input:disabled,
+.app-form .rm-field > select:disabled,
+.app-form .rm-field > textarea:disabled,
+.app-form .rm-field .rm-input-prefix > input:disabled {
+  background: #f1f5f9;
+  color: #94a3b8;
+  cursor: not-allowed;
+  opacity: 1;
+}
+
+/* ===== Errores ===== */
+.app-form .form-input.error,
+.app-form .form-textarea.error,
+.app-form .rm-field > input.error,
+.app-form .rm-field > select.error,
+.app-form .rm-field > textarea.error,
+.app-form .rm-field .rm-input-prefix > input.error {
+  border-color: var(--form-danger);
+  background: var(--form-error-bg);
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.12);
+}
+
+.app-form .form-input.error:focus,
+.app-form .form-textarea.error:focus,
+.app-form .rm-field > input.error:focus,
+.app-form .rm-field > select.error:focus,
+.app-form .rm-field > textarea.error:focus,
+.app-form .rm-field .rm-input-prefix > input.error:focus {
+  border-color: var(--form-danger);
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.2);
+}
+
+.app-form .form-group:has(.form-input.error) .form-label,
+.app-form .rm-field:has(.error) > label {
+  color: #f87171;
+}
+
+/* ===== Filas, ayudas y acciones ===== */
+.app-form .form-row {
+  display: grid;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.app-form .form-hint {
+  margin-top: 6px;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+}
+
+.app-form .form-actions,
+.app-form .rm-modal-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 32px;
+  padding-top: 24px;
+  border-top: 1px solid var(--form-actions-border);
+}
+
+/* Botones de acciones de formulario en ratemanagement. */
+.app-form .rm-modal-actions .rm-btn {
+  flex: 1;
+  padding: 14px 20px;
+  border-radius: 12px;
+  font-family: inherit;
+  font-size: 0.95rem;
+  font-weight: 600;
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.app-form .rm-modal-actions .rm-btn-primary {
+  border-color: transparent;
+  background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+  color: #ffffff;
+  box-shadow: 0 8px 20px rgba(99, 102, 241, 0.35), inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+}
+
+.app-form .rm-modal-actions .rm-btn-primary:hover {
+  opacity: 1;
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px rgba(99, 102, 241, 0.5), inset 0 0 0 1px rgba(255, 255, 255, 0.15);
+}
+
+.app-form .rm-modal-actions .rm-btn-ghost {
+  border: 1px solid var(--form-secondary-border);
+  background: var(--form-secondary-bg);
+  color: var(--text);
+}
+
+.app-form .rm-modal-actions .rm-btn-ghost:hover {
+  background: var(--form-secondary-bg-hover);
+  border-color: var(--form-control-border-hover);
+  transform: translateY(-1px);
+}

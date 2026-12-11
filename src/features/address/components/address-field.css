@@ -1,0 +1,52 @@
+.address-field-row {
+    display: flex;
+    align-items: stretch;
+    gap: 10px;
+    min-width: 0;
+}
+
+.address-field-row > .form-input,
+.address-field-row > input {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.address-validate-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    flex-shrink: 0;
+    min-height: 44px;
+    padding: 0 14px;
+    border: 1px solid rgba(99, 102, 241, 0.35);
+    border-radius: 12px;
+    background: rgba(99, 102, 241, 0.12);
+    color: var(--primary-light, #a5b4fc);
+    font-family: inherit;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s, border-color 0.2s, transform 0.2s;
+}
+
+.address-validate-btn:hover {
+    border-color: rgba(129, 140, 248, 0.65);
+    background: rgba(99, 102, 241, 0.2);
+    transform: translateY(-1px);
+}
+
+.address-validate-btn svg {
+    width: 16px;
+    height: 16px;
+}
+
+@media (max-width: 540px) {
+    .address-field-row {
+        flex-direction: column;
+    }
+
+    .address-validate-btn {
+        width: 100%;
+    }
+}

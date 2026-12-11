@@ -1,0 +1,51 @@
+/* Ajustes de la ruta /qrescaneo y del panel embebido del shell. */
+body.qr-escaneo-standalone {
+  display: block;
+  width: 100%;
+  padding: 0 0 40px;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.qr-escaneo-page {
+  min-height: 100vh;
+}
+
+.qr-escaneo-page .header-content,
+.qr-escaneo-page .main-container {
+  max-width: 900px;
+}
+
+.qr-escaneo-page.embedded {
+  min-height: 0;
+}
+
+.qr-escaneo-page .camera-action-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.qr-escaneo-page .history-item {
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  appearance: none;
+}
+
+.qr-escaneo-page .history-empty {
+  padding: 30px 20px;
+  color: var(--text-muted);
+  font-size: 0.88rem;
+  text-align: center;
+}
+
+.qr-escaneo-page .history-empty-icon {
+  margin-bottom: 8px;
+  font-size: 2rem;
+  opacity: 0.5;
+}
+
+.qr-escaneo-page .history-empty p {
+  margin: 0;
+}

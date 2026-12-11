@@ -1,0 +1,226 @@
+.ru-location {
+  margin: 18px 0;
+  padding: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 16px;
+  background: linear-gradient(145deg, rgba(16, 185, 129, 0.07), rgba(6, 182, 212, 0.04));
+}
+
+.ru-location.is-error {
+  border-color: rgba(248, 113, 113, 0.3);
+  background: linear-gradient(145deg, rgba(248, 113, 113, 0.08), rgba(99, 102, 241, 0.03));
+}
+
+.ru-location-heading {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.ru-location-icon {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid rgba(52, 211, 153, 0.3);
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.2), rgba(6, 182, 212, 0.14));
+  color: #6ee7b7;
+}
+
+.ru-location.is-error .ru-location-icon {
+  border-color: rgba(248, 113, 113, 0.32);
+  background: rgba(248, 113, 113, 0.12);
+  color: #fca5a5;
+}
+
+.ru-location-icon svg {
+  width: 21px;
+  height: 21px;
+}
+
+.ru-location-copy {
+  min-width: 0;
+  flex: 1;
+}
+
+.ru-location-title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ru-location-title-row h2 {
+  margin: 0;
+  color: var(--text, #f1f5f9);
+  font-size: 0.9rem;
+  font-weight: 750;
+  letter-spacing: -0.01em;
+}
+
+.ru-location-required {
+  padding: 2px 7px;
+  border: 1px solid rgba(248, 113, 113, 0.25);
+  border-radius: 999px;
+  background: rgba(248, 113, 113, 0.08);
+  color: #fca5a5;
+  font-size: 0.56rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.ru-location-copy p {
+  margin: 5px 0 0;
+  color: var(--text-muted, #94a3b8);
+  font-size: 0.72rem;
+  line-height: 1.5;
+}
+
+.ru-location-body {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 42px;
+  margin-top: 13px;
+  padding-top: 12px;
+  border-top: 1px dashed rgba(255, 255, 255, 0.12);
+}
+
+.ru-location-spinner {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  border: 2px solid rgba(148, 163, 184, 0.22);
+  border-top-color: #34d399;
+  border-radius: 50%;
+  animation: ru-location-spin 0.8s linear infinite;
+}
+
+.ru-location-check,
+.ru-location-warning {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 50%;
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.ru-location-check {
+  background: rgba(16, 185, 129, 0.16);
+  color: #34d399;
+}
+
+.ru-location-check svg {
+  width: 15px;
+  height: 15px;
+}
+
+.ru-location-warning {
+  background: rgba(248, 113, 113, 0.14);
+  color: #fca5a5;
+}
+
+.ru-location-status {
+  color: var(--text-muted, #94a3b8);
+  font-size: 0.72rem;
+}
+
+.ru-location-result {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ru-location-result strong {
+  color: var(--text, #f1f5f9);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.ru-location.is-error .ru-location-result strong {
+  color: #fca5a5;
+}
+
+.ru-location-result span {
+  color: var(--text-muted, #94a3b8);
+  font-size: 0.66rem;
+  line-height: 1.4;
+}
+
+.ru-location-button {
+  flex: 0 0 auto;
+  min-height: 32px;
+  padding: 7px 11px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  font: inherit;
+  font-size: 0.68rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.18s ease, transform 0.18s ease;
+}
+
+.ru-location-button:hover {
+  transform: translateY(-1px);
+}
+
+.ru-location-button.primary {
+  background: linear-gradient(135deg, #6366f1, #0891b2);
+  box-shadow: 0 6px 16px rgba(79, 70, 229, 0.2);
+  color: #fff;
+}
+
+.ru-location-button.secondary {
+  border-color: rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.05);
+  color: #cbd5e1;
+}
+
+.ru-location-button.secondary:hover {
+  background: rgba(255, 255, 255, 0.09);
+}
+
+@keyframes ru-location-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (max-width: 480px) {
+  .ru-location {
+    padding: 14px;
+  }
+
+  .ru-location-body {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .ru-location-result {
+    flex-basis: calc(100% - 40px);
+  }
+
+  .ru-location-button {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ru-location-spinner {
+    animation: none;
+  }
+
+  .ru-location-button {
+    transition: none;
+  }
+
+  .ru-location-button:hover {
+    transform: none;
+  }
+}

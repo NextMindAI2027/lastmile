@@ -1,0 +1,37 @@
+/* La ruta /tomarfotografias se abre como página completa. template.css acumula
+   reglas body de otros prototipos; esta clase restaura el flujo y el scroll. */
+body.tomar-fotografias-standalone {
+  display: block;
+  min-height: 100vh;
+  padding: 0 0 40px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  align-items: normal;
+  justify-content: normal;
+}
+
+.tomar-fotografias-page {
+  width: 100%;
+  min-height: 100vh;
+  background: #0a0e27;
+  color: var(--text, #f1f5f9);
+}
+
+.tomar-fotografias-page .main-container {
+  padding-bottom: max(24px, env(safe-area-inset-bottom));
+}
+
+/* La capa de metadatos es solo visual; no debe bloquear el botón de eliminar. */
+.tomar-fotografias-page .photo-overlay {
+  pointer-events: none;
+}
+
+.tomar-fotografias-page .photo-remove {
+  z-index: 2;
+}
+
+@media (hover: none) {
+  .tomar-fotografias-page .photo-remove {
+    opacity: 1;
+  }
+}

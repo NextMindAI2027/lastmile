@@ -1,0 +1,30 @@
+import type { ReactNode } from 'react';
+import { Navigate, Outlet, useLocation } from 'react-router-dom';
+import { getSession } from '../services/auth';
+
+type ProtectedRouteProps = {
+  allowedRoles?: string[];
+  children?: ReactNode;
+};
+
+export default function ProtectedRoute({ allowedRoles, children }: ProtectedRouteProps) {
+  const location = useLocation();
+  const session = getSession();
+
+  if (!session) {
+    return (
+      <Navigate
+        to="/login"
+        replace
+        state={{ from: `${location.pathname}${location.search}` }}
+      />
+    );
+  }
+
+  const isAdmin = Boolean(session.user.is_admin) || session.user.role === 'administrador';
+  if (allowedRoles && allowedRoles.length > 0 && !isAdmin && !allowedRoles.includes(session.user.role)) {
+    return <Navigate to="/app/home" replace />;
+  }
+
+  return children ? <>{children}</> : <Outlet />;
+}

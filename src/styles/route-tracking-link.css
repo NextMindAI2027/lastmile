@@ -1,0 +1,24 @@
+/* Las rutas de las listas de envíos abren el componente de seguimiento. */
+[data-tracking-id] {
+  cursor: pointer;
+  transition: filter .2s ease;
+}
+
+[data-tracking-id]:hover {
+  filter: brightness(1.25);
+}
+
+[data-tracking-id]:focus-visible {
+  border-radius: 8px;
+  outline: 2px solid #00d4ff;
+  outline-offset: 2px;
+}
+
+[data-tracking-id]:hover .package-route-origin,
+[data-tracking-id]:hover .package-route-dest,
+[data-tracking-id]:hover .package-route-text,
+[data-tracking-id]:hover .admin-ellipsis,
+[data-tracking-id]:hover > span {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

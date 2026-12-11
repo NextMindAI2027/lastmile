@@ -1,0 +1,402 @@
+/* Estilos propios del formulario de puja del transportista. Las clases base
+   viven en template.css; aquí se conservan los ajustes que antes estaban en el
+   bloque <style> de pujarFlete.html, acotados a .pujar-flete-page. */
+
+/* La vista también puede abrirse como página completa; template.css acumula
+   reglas body de otros prototipos. */
+body.pujar-flete-page-standalone {
+  display: block;
+  padding: 0 0 40px;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.pujar-flete-page:not(.embedded) .main-container {
+  max-width: 900px;
+}
+
+.pujar-flete-page .bid-confirmation-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: rgba(34, 197, 94, 0.15);
+  color: #22c55e;
+  margin-bottom: 8px;
+}
+
+.pujar-flete-page .bid-confirmation-modal {
+  max-width: 400px;
+}
+
+/* ==== glass-card package-card en resoluciones grandes ==== */
+.pujar-flete-page .package-header {
+  justify-content: center;
+}
+
+.pujar-flete-page .package-header h3 {
+  margin: 0;
+}
+
+.pujar-flete-page .package-details {
+  min-width: 0;
+}
+
+.pujar-flete-page .detail-row {
+  min-width: 0;
+}
+
+.pujar-flete-page .detail-label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.pujar-flete-page .detail-value {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* La fila de la ruta ocupa la línea completa del grid de detalles. */
+.pujar-flete-page .detail-row-full {
+  grid-column: 1 / -1;
+}
+
+/* La fecha de entrega es un valor compacto: no debe partirse en dos líneas. */
+.pujar-flete-page #desiredDeliveryAt {
+  white-space: nowrap;
+}
+
+/* Tiempo restante hasta la entrega, en amarillo. */
+.pujar-flete-page .delivery-countdown {
+  display: inline-block;
+  margin-left: 10px;
+  padding: 2px 9px;
+  border-radius: 8px;
+  background: rgba(245, 158, 11, 0.14);
+  border: 1px solid rgba(245, 158, 11, 0.3);
+  color: #fbbf24;
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* Escalado de color: amarillo (>24h) -> naranja (<=24h) -> rojo (vencida). */
+.pujar-flete-page .delivery-countdown.is-urgent {
+  background: rgba(249, 115, 22, 0.16);
+  border-color: rgba(249, 115, 22, 0.38);
+  color: #fb923c;
+}
+
+.pujar-flete-page .delivery-countdown.is-expired {
+  background: rgba(239, 68, 68, 0.2);
+  border-color: rgba(239, 68, 68, 0.45);
+  color: #fca5a5;
+}
+
+/* Duración estimada: días, horas y minutos en la misma fila. */
+.pujar-flete-page .duration-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.pujar-flete-page .duration-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.pujar-flete-page .duration-input {
+  width: 100%;
+  min-width: 0;
+  padding: 12px 6px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.pujar-flete-page .duration-unit {
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  text-align: center;
+  color: var(--text-muted, #94a3b8);
+}
+
+.pujar-flete-page .form-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  align-items: start;
+}
+
+/* La sugerencia va fuera del grid: ocupa toda la línea del formulario. */
+.pujar-flete-page .suggestion-full {
+  grid-column: 1 / -1;
+  margin-top: -6px;
+}
+
+@media (max-width: 640px) {
+  .pujar-flete-page .form-pair {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Etiqueta de la fecha de entrega deseada dentro del encabezado de TU PUJA. */
+.pujar-flete-page .bid-header {
+  padding-right: 0;
+}
+
+.pujar-flete-page .bid-header-date {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  padding: 5px 11px;
+  border-radius: 9px;
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(245, 158, 11, 0.28);
+  white-space: nowrap;
+}
+
+.pujar-flete-page .bid-date-label {
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.pujar-flete-page .bid-date-value {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #fbbf24;
+}
+
+/* En pantallas estrechas baja a su propia línea. */
+@media (max-width: 640px) {
+  .pujar-flete-page .bid-header {
+    flex-wrap: wrap;
+    row-gap: 10px;
+  }
+
+  .pujar-flete-page .bid-header-date {
+    margin-left: 0;
+  }
+}
+
+/* Distancia, Peso y Valor comparten siempre una misma línea. */
+.pujar-flete-page .detail-triple {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 0.75fr 0.75fr 1fr;
+  gap: 10px;
+}
+
+.pujar-flete-page .detail-triple > .detail-row {
+  min-width: 0;
+}
+
+@media (max-width: 560px) {
+  .pujar-flete-page .detail-triple {
+    grid-template-columns: 1fr;
+  }
+}
+
+.pujar-flete-page .detail-row-full .route-badge-stack {
+  flex: 1 1 auto;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* Ruta en dos líneas: remitente arriba, destinatario abajo. */
+.pujar-flete-page .route-badge.route-badge-stack {
+  margin-bottom: 10px;
+}
+
+.pujar-flete-page .route-badge-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.pujar-flete-page .route-leg {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.pujar-flete-page .route-leg-label {
+  flex-shrink: 0;
+  min-width: 78px;
+  padding: 1px 7px;
+  border-radius: 6px;
+  background: rgba(99, 102, 241, 0.14);
+  color: var(--primary-light);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+  text-align: center;
+}
+
+.pujar-flete-page .route-badge-stack .route-city {
+  min-width: 0;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+/* Los tres botones (Cancelar, Servicios Adicionales, Enviar Puja) miden igual. */
+.pujar-flete-page .form-actions {
+  align-items: stretch;
+  flex-wrap: wrap;
+}
+
+.pujar-flete-page .form-actions .btn {
+  height: 48px;
+  min-height: 48px;
+  margin-top: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+  overflow: hidden;
+  line-height: 1.15;
+  flex: 1 1 130px;
+}
+
+.pujar-flete-page .delivery-datetime-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(64px, 0.55fr) minmax(64px, 0.55fr) minmax(90px, 0.7fr);
+  gap: 10px;
+}
+
+.pujar-flete-page .delivery-datetime-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.pujar-flete-page .delivery-datetime-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.pujar-flete-page .delivery-datetime-grid .form-input {
+  width: 100%;
+  min-width: 0;
+  padding: 12px;
+}
+
+.pujar-flete-page .delivery-datetime-grid .form-input[readonly] {
+  cursor: default;
+}
+
+.pujar-flete-page #deliveryDate {
+  color-scheme: dark;
+}
+
+.pujar-flete-page #deliveryMeridiem {
+  color: var(--text);
+  background-color: #12172f;
+  color-scheme: dark;
+}
+
+.pujar-flete-page #deliveryMeridiem:disabled {
+  opacity: 1;
+  cursor: default;
+}
+
+.pujar-flete-page #deliveryMeridiem option {
+  color: #0a0e27;
+  background-color: #ffffff;
+}
+
+.pujar-flete-page .delivery-time-entry {
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 520px) {
+  .pujar-flete-page .delivery-datetime-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* Ayuda bajo el campo de fecha estimada */
+.pujar-flete-page .form-hint {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  margin-top: 6px;
+}
+
+/* Botón de servicios adicionales */
+.pujar-flete-page .services-btn {
+  position: relative;
+}
+
+.pujar-flete-page .services-btn .services-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: var(--primary);
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+/* El ícono del encabezado acompaña al título */
+.pujar-flete-page .modal-header h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.pujar-flete-page .modal-header h3 svg {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  color: var(--primary-light);
+}
+
+/* Popup de servicios */
+.pujar-flete-page .modal-hint {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  margin-bottom: 16px;
+  line-height: 1.5;
+}
+
+.pujar-flete-page .premium-hint {
+  margin: -6px 0 16px;
+  padding: 10px 12px;
+  border: 1px solid rgba(251, 191, 36, 0.28);
+  border-radius: 10px;
+  background: rgba(251, 191, 36, 0.08);
+  color: #fcd34d;
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+.pujar-flete-page .modal-footer {
+  padding: 16px 24px;
+  border-top: 1px solid var(--glass-border);
+  display: flex;
+  justify-content: flex-end;
+}
+
+.pujar-flete-page .modal-footer .btn {
+  width: auto;
+  min-width: 140px;
+}

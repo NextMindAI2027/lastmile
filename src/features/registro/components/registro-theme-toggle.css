@@ -1,0 +1,55 @@
+.registro-theme-toggle {
+  position: fixed;
+  top: 18px;
+  right: 18px;
+  z-index: 25000;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--ec-border, rgba(255, 255, 255, .14));
+  background: var(--ec-surface-strong, #111936);
+  color: var(--ec-text, #f1f5f9);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, .28);
+  cursor: pointer;
+  transition: border-color .2s, background .2s, color .2s, transform .2s;
+}
+
+.registro-theme-toggle:hover {
+  border-color: var(--ec-primary, #6366f1);
+  transform: translateY(-1px);
+}
+
+.registro-theme-toggle:focus-visible {
+  outline: 2px solid var(--ec-primary-light, #818cf8);
+  outline-offset: 2px;
+}
+
+.registro-theme-toggle svg {
+  width: 20px;
+  height: 20px;
+}
+
+html[data-theme="light"] .registro-theme-toggle {
+  background: var(--ec-surface-strong, #fff);
+  color: var(--ec-text, #172033);
+  border-color: var(--ec-border, rgba(15, 23, 42, .14));
+  box-shadow: 0 8px 22px rgba(15, 23, 42, .12);
+}
+
+@media (max-width: 480px) {
+  .registro-theme-toggle {
+    top: 12px;
+    right: 12px;
+    width: 40px;
+    height: 40px;
+  }
+}
+
+/* Reserva espacio para que el boton de tema no tape las acciones del gate. */
+@media (min-width: 641px) {
+  .registro-gate-header-actions { margin-right: 40px; }
+}

@@ -1,0 +1,847 @@
+/* Estilos del dashboard del remitente.
+   Las clases se conservan para mantener la apariencia del resto del sistema. */
+
+/* envío con incidente: borde rojo en la tabla y en la tarjeta de móvil */
+.dashboard-remitente-page .packages-table tbody tr.row-incident > td {
+  border-top: 1px solid rgba(239, 68, 68, 0.9);
+  border-bottom: 1px solid rgba(239, 68, 68, 0.9);
+}
+
+.dashboard-remitente-page .packages-table tbody tr.row-incident > td:first-child {
+  border-left: 1px solid rgba(239, 68, 68, 0.9);
+}
+
+.dashboard-remitente-page .packages-table tbody tr.row-incident > td:last-child {
+  border-right: 1px solid rgba(239, 68, 68, 0.9);
+}
+
+.dashboard-remitente-page .package-card-mobile.row-incident,
+.dashboard-remitente-page .package-grid-card.row-incident {
+  border: 1px solid rgba(239, 68, 68, 0.9);
+  box-shadow: 0 0 0 1px rgba(239, 68, 68, 0.18);
+}
+
+.dashboard-remitente-page .package-grid-card.row-incident:hover {
+  border-color: rgba(239, 68, 68, 0.9);
+}
+
+.dashboard-remitente-page .package-id[data-timeline-id] {
+  cursor: pointer;
+}
+
+.dashboard-remitente-page .package-id[data-timeline-id]:hover {
+  color: white;
+}
+
+.dashboard-remitente-page .package-id[data-timeline-id]:focus-visible {
+  border-radius: 2px;
+}
+
+/* Ruta recogida -> entrega */
+.dashboard-remitente-page .package-route {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.dashboard-remitente-page .package-route-origin,
+.dashboard-remitente-page .package-route-dest {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.dashboard-remitente-page .package-route svg {
+  width: 14px;
+  height: 14px;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.dashboard-remitente-page .package-route-arrow {
+  color: var(--text-muted);
+  font-weight: 700;
+}
+
+/* El dashboard ocupa el alto disponible; solo la lista de paquetes hace scroll. */
+.dashboard-remitente-page {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.dashboard-remitente-page.embedded {
+  height: 100%;
+}
+
+body.main-navigation-page #view-home:has(> .dashboard-remitente-page.embedded) {
+  overflow-y: hidden;
+}
+
+.dashboard-remitente-page > .main-container {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  width: 100%;
+}
+
+.dashboard-remitente-page .packages-section {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  margin-bottom: 0;
+}
+
+.dashboard-remitente-page .packages-section > .glass-card {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  margin-bottom: 0;
+  overflow: hidden;
+}
+
+.dashboard-remitente-page .packages-header {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  flex: 0 0 auto;
+  margin-bottom: 0;
+  padding-bottom: 12px;
+  background: transparent;
+}
+
+.dashboard-remitente-page .packages-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-gutter: stable;
+}
+
+@media (min-width: 1024px) {
+  .dashboard-remitente-page .packages-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    background: rgba(15, 21, 53, 0.98);
+  }
+}
+
+/* Estados presentes en shipments.estado que el stylesheet global no cubre */
+.dashboard-remitente-page .status-badge.recogida {
+  background: rgba(249, 115, 22, 0.12);
+  color: #fb923c;
+  border: 1px solid rgba(249, 115, 22, 0.25);
+}
+
+.dashboard-remitente-page .status-badge.recogida .status-dot {
+  background: #fb923c;
+}
+
+.dashboard-remitente-page .status-badge.preferente {
+  background: rgba(139, 92, 246, 0.12);
+  color: #a78bfa;
+  border: 1px solid rgba(139, 92, 246, 0.25);
+}
+
+.dashboard-remitente-page .status-badge.preferente .status-dot {
+  background: #a78bfa;
+}
+
+.dashboard-remitente-page .status-badge.entregado {
+  background: rgba(139, 92, 246, 0.15);
+  color: #c4b5fd;
+  border: 1px solid rgba(139, 92, 246, 0.3);
+}
+
+.dashboard-remitente-page .status-badge.entregado .status-dot {
+  background: #c4b5fd;
+}
+
+.dashboard-remitente-page .status-badge.cancelada {
+  background: rgba(239, 68, 68, 0.12);
+  color: #f87171;
+  border: 1px solid rgba(239, 68, 68, 0.25);
+}
+
+.dashboard-remitente-page .status-badge.cancelada .status-dot {
+  background: #f87171;
+}
+
+.dashboard-remitente-page .status-badge.incidente {
+  background: rgba(239, 68, 68, 0.14);
+  color: #f87171;
+  border: 1px solid rgba(239, 68, 68, 0.4);
+}
+
+.dashboard-remitente-page .status-badge.incidente .status-dot {
+  background: #ef4444;
+}
+
+.dashboard-remitente-page .status-badge.no-entregado {
+  background: rgba(245, 158, 11, 0.13);
+  color: #fbbf24;
+  border: 1px solid rgba(245, 158, 11, 0.35);
+}
+
+.dashboard-remitente-page .status-badge.no-entregado .status-dot {
+  background: #f59e0b;
+}
+
+.dashboard-remitente-page .status-badge.devolucion {
+  background: rgba(245, 158, 11, 0.16);
+  color: #fbbf24;
+  border: 1px solid rgba(245, 158, 11, 0.45);
+}
+
+.dashboard-remitente-page .status-badge.devolucion .status-dot {
+  background: #f59e0b;
+}
+
+.dashboard-remitente-page .status-badge.devolucion_en_transito {
+  background: rgba(6, 182, 212, 0.14);
+  color: #67e8f9;
+  border: 1px solid rgba(6, 182, 212, 0.35);
+}
+
+.dashboard-remitente-page .status-badge.devolucion_en_transito .status-dot {
+  background: #06b6d4;
+}
+
+.dashboard-remitente-page .status-badge.devolucion_recibida {
+  background: rgba(16, 185, 129, 0.13);
+  color: #34d399;
+  border: 1px solid rgba(16, 185, 129, 0.35);
+}
+
+.dashboard-remitente-page .status-badge.devolucion_recibida .status-dot {
+  background: #10b981;
+}
+
+/* Tipo de servicio: distingue Paquetería de Carga un viaje bajo el estado. */
+.dashboard-remitente-page .status-stack,
+.dashboard-remitente-page .package-grid-status,
+.dashboard-remitente-page .package-card-status {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.dashboard-remitente-page .status-stack {
+  align-items: flex-start;
+}
+
+.dashboard-remitente-page .package-grid-status,
+.dashboard-remitente-page .package-card-status {
+  align-items: flex-end;
+}
+
+.dashboard-remitente-page .shipment-service-label {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.1);
+  color: var(--text-muted);
+  font-size: 0.66rem;
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.dashboard-remitente-page .shipment-service-label.cargo {
+  border-color: rgba(16, 185, 129, 0.32);
+  background: rgba(16, 185, 129, 0.12);
+  color: #34d399;
+}
+
+/* Filtros de estado ocultos en el dashboard del remitente:
+   tabs en escritorio (#senderFilterTabs) y dropdown en móvil (#senderFilterMobile).
+   (IDs únicos: stateFilterDesktop/Mobile pertenecen al NAV BAR de mainNavigation.) */
+#senderFilterTabs,
+#senderFilterMobile {
+  display: none !important;
+}
+
+/* Filtro de estados: tabs en escritorio, dropdown en móvil */
+.dashboard-remitente-page .filter-select-wrap {
+  display: none;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+}
+
+.dashboard-remitente-page .filter-select-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+}
+
+.dashboard-remitente-page .filter-select-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.dashboard-remitente-page .filter-select {
+  width: 100%;
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  padding: 12px 38px 12px 14px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
+  color: var(--text);
+  font-size: 0.9rem;
+  font-family: inherit;
+  cursor: pointer;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.dashboard-remitente-page .filter-select:focus {
+  outline: none;
+  border-color: var(--primary-light);
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+}
+
+/* Opciones nativas sobre fondo oscuro */
+.dashboard-remitente-page .filter-select option {
+  background: #131a35;
+  color: var(--text);
+}
+
+.dashboard-remitente-page .filter-select-chevron {
+  position: absolute;
+  right: 12px;
+  width: 16px;
+  height: 16px;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+/* Dropdown de ordenamiento en vista grid */
+.dashboard-remitente-page .grid-sort-wrap {
+  display: none;
+  align-items: center;
+  gap: 6px;
+}
+
+.dashboard-remitente-page .grid-sort-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+}
+
+.dashboard-remitente-page .grid-sort-select {
+  width: auto;
+  min-width: 140px;
+  padding: 8px 34px 8px 12px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
+  color: var(--text);
+  font-size: 0.85rem;
+  font-family: inherit;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  background-size: 14px;
+}
+
+.dashboard-remitente-page .grid-sort-select option {
+  background: #131a35;
+  color: var(--text);
+}
+
+/* Filtro por destinatario */
+.dashboard-remitente-page .recipient-filter-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.dashboard-remitente-page .recipient-filter-wrap .grid-sort-select {
+  max-width: 220px;
+}
+
+.dashboard-remitente-page .grid-sort-wrap.visible {
+  display: inline-flex;
+}
+
+/* Switch de vista: lista / grid */
+.dashboard-remitente-page .view-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  flex-shrink: 0;
+  padding: 4px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--glass-border);
+}
+
+.dashboard-remitente-page .view-switch-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.dashboard-remitente-page .view-switch-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+.dashboard-remitente-page .view-switch-btn:hover {
+  color: var(--text);
+}
+
+.dashboard-remitente-page .view-switch-btn.active {
+  background: rgba(99, 102, 241, 0.2);
+  color: #818cf8;
+}
+
+.dashboard-remitente-page .action-cell .package-action-btn,
+.dashboard-remitente-page .package-grid-actions .package-action-btn,
+.dashboard-remitente-page .package-card-footer .package-action-btn {
+  padding: 7px 12px;
+  font-size: 0.74rem;
+  border-radius: 9px;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+/* Grid de envíos */
+.dashboard-remitente-page .packages-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px;
+}
+
+.dashboard-remitente-page .package-grid-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--glass-border);
+  transition: transform 0.2s, border-color 0.2s;
+}
+
+.dashboard-remitente-page .package-grid-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(99, 102, 241, 0.4);
+}
+
+.dashboard-remitente-page .package-grid-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.dashboard-remitente-page .package-grid-id {
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+
+.dashboard-remitente-page .package-grid-route {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.dashboard-remitente-page .package-grid-route .arrow {
+  color: var(--primary-light);
+  font-weight: 700;
+}
+
+.dashboard-remitente-page .package-grid-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.82rem;
+}
+
+.dashboard-remitente-page .package-grid-date {
+  color: var(--text-muted);
+}
+
+.dashboard-remitente-page .package-grid-created {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  font-family: 'SF Mono', Monaco, monospace;
+  margin-top: -6px;
+}
+
+.dashboard-remitente-page .package-grid-price {
+  font-weight: 700;
+  color: var(--text);
+}
+
+.dashboard-remitente-page .package-grid-price.empty {
+  color: var(--text-muted);
+}
+
+.dashboard-remitente-page .package-grid-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+@media (max-width: 640px) {
+  .dashboard-remitente-page .packages-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Headers ordenables */
+.dashboard-remitente-page .packages-table th.sortable {
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+}
+
+.dashboard-remitente-page .packages-table th.sortable:hover {
+  color: var(--primary-light);
+}
+
+.dashboard-remitente-page .packages-table th.sortable.active {
+  color: var(--primary-light);
+}
+
+.dashboard-remitente-page .packages-table th.sortable .sort-indicator {
+  font-size: 0.65rem;
+  margin-left: 4px;
+}
+
+/* Nombre del destinatario */
+.dashboard-remitente-page .recipient-name {
+  font-size: 0.85rem;
+  color: var(--text);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.dashboard-remitente-page .recipient-unregistered-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 5px;
+  padding: 3px 7px;
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  border-radius: 999px;
+  background: rgba(245, 158, 11, 0.12);
+  color: #fbbf24;
+  font-size: 0.64rem;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.dashboard-remitente-page .package-card-recipient {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.dashboard-remitente-page .package-grid-recipient {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+/* Fecha vencida: mismo estilo que el estado pero en rojo */
+.dashboard-remitente-page .delivery-expired-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: 20px;
+  background: rgba(239, 68, 68, 0.12);
+  color: #f87171;
+  border: 1px solid rgba(239, 68, 68, 0.25);
+  font-size: 0.8rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* Badge de conteo en cada filtro */
+.dashboard-remitente-page .filter-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: rgba(99, 102, 241, 0.18);
+  color: #818cf8;
+  font-size: 0.68rem;
+  font-weight: 700;
+  margin-left: 6px;
+}
+
+.dashboard-remitente-page .filter-tab.active .filter-count {
+  background: rgba(99, 102, 241, 0.35);
+  color: #c7d2fe;
+}
+
+@media (max-width: 640px) {
+  .dashboard-remitente-page .filter-tabs { display: none; }
+  .dashboard-remitente-page .filter-select-wrap { display: flex; }
+}
+
+/* Fecha de creación */
+.dashboard-remitente-page .package-date {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.dashboard-remitente-page .package-card-date {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+/* Estado vacío de la lista */
+.dashboard-remitente-page .packages-empty-row td {
+  text-align: center;
+  padding: 28px 16px;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+.dashboard-remitente-page .packages-empty-mobile {
+  text-align: center;
+  padding: 28px 16px;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+/* ========== TEMA CLARO ==========
+   Solo se activa con html[data-theme="light"]; el tema oscuro conserva
+   intactos sus valores originales. */
+html[data-theme="light"] body:has(.dashboard-remitente-page) {
+  background: #f4f7fb;
+  color: var(--text);
+}
+
+html[data-theme="light"] .dashboard-remitente-page .bg-blob {
+  opacity: 0.12;
+}
+
+html[data-theme="light"] .dashboard-remitente-page .glass-card {
+  background: #ffffff;
+  border-color: rgba(15, 23, 42, 0.12);
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+}
+
+html[data-theme="light"] .dashboard-remitente-page .packages-table thead th {
+  background: #ffffff;
+  border-bottom-color: rgba(15, 23, 42, 0.12);
+}
+
+html[data-theme="light"] .dashboard-remitente-page .packages-table tbody td {
+  border-bottom-color: rgba(15, 23, 42, 0.08);
+}
+
+html[data-theme="light"] .dashboard-remitente-page .packages-table tbody tr:hover {
+  background: rgba(15, 23, 42, 0.04);
+}
+
+html[data-theme="light"] .dashboard-remitente-page .package-card-mobile,
+html[data-theme="light"] .dashboard-remitente-page .package-grid-card {
+  background: #ffffff;
+  border-color: rgba(15, 23, 42, 0.12);
+}
+
+html[data-theme="light"] .dashboard-remitente-page .package-card-mobile:hover,
+html[data-theme="light"] .dashboard-remitente-page .package-grid-card:hover {
+  border-color: rgba(79, 70, 229, 0.45);
+}
+
+/* En tema claro el ID del envío se comporta como enlace al timeline. */
+html[data-theme="light"] .dashboard-remitente-page .package-id {
+  color: var(--primary-dark);
+}
+
+html[data-theme="light"] .dashboard-remitente-page .packages-table th.sortable:hover,
+html[data-theme="light"] .dashboard-remitente-page .packages-table th.sortable.active {
+  color: var(--primary-dark);
+}
+
+html[data-theme="light"] .dashboard-remitente-page .package-id[data-timeline-id]:hover,
+html[data-theme="light"] .dashboard-remitente-page .package-id[data-timeline-id]:focus-visible {
+  color: #3730a3;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+html[data-theme="light"] .dashboard-remitente-page .package-action-btn:not(.primary),
+html[data-theme="light"] .dashboard-remitente-page .mini-btn:not(.primary) {
+  background: rgba(15, 23, 42, 0.04);
+  border-color: rgba(15, 23, 42, 0.14);
+  color: var(--text);
+}
+
+html[data-theme="light"] .dashboard-remitente-page .package-action-btn:not(.primary):hover,
+html[data-theme="light"] .dashboard-remitente-page .mini-btn:not(.primary):hover {
+  background: rgba(15, 23, 42, 0.08);
+  border-color: rgba(15, 23, 42, 0.26);
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.12);
+}
+
+/* Los botones primarios conservan el degradado y el texto blanco. */
+html[data-theme="light"] .dashboard-remitente-page .package-action-btn.primary,
+html[data-theme="light"] .dashboard-remitente-page .mini-btn.primary {
+  color: #ffffff;
+}
+
+html[data-theme="light"] .dashboard-remitente-page .view-switch {
+  background: rgba(15, 23, 42, 0.04);
+  border-color: rgba(15, 23, 42, 0.14);
+}
+
+html[data-theme="light"] .dashboard-remitente-page .view-switch-btn {
+  color: #64748b;
+}
+
+html[data-theme="light"] .dashboard-remitente-page .view-switch-btn:hover {
+  color: var(--text);
+}
+
+html[data-theme="light"] .dashboard-remitente-page .view-switch-btn.active {
+  background: rgba(99, 102, 241, 0.14);
+  color: var(--primary-dark);
+}
+
+html[data-theme="light"] .dashboard-remitente-page .filter-select,
+html[data-theme="light"] .dashboard-remitente-page .grid-sort-select {
+  background-color: rgba(15, 23, 42, 0.03);
+  border-color: rgba(15, 23, 42, 0.16);
+  color: var(--text);
+}
+
+html[data-theme="light"] .dashboard-remitente-page .filter-select option,
+html[data-theme="light"] .dashboard-remitente-page .grid-sort-select option {
+  background: #ffffff;
+  color: var(--text);
+}
+
+html[data-theme="light"] .dashboard-remitente-page .chat-icon-btn {
+  border-color: rgba(79, 70, 229, 0.35);
+  background: rgba(99, 102, 241, 0.1);
+  color: var(--primary-dark);
+}
+
+html[data-theme="light"] .dashboard-remitente-page .chat-icon-btn:hover {
+  border-color: rgba(79, 70, 229, 0.6);
+  background: rgba(99, 102, 241, 0.18);
+}
+
+/* Badges de estado: colores de texto y punto legibles sobre claro. */
+html[data-theme="light"] .dashboard-remitente-page .status-badge.en_transito { color: #047857; }
+html[data-theme="light"] .dashboard-remitente-page .status-badge.en_transito .status-dot { background: #059669; box-shadow: 0 0 8px rgba(5, 150, 105, 0.55); }
+
+html[data-theme="light"] .dashboard-remitente-page .status-badge.asignado { color: #1d4ed8; }
+html[data-theme="light"] .dashboard-remitente-page .status-badge.asignado .status-dot { background: #2563eb; box-shadow: 0 0 8px rgba(37, 99, 235, 0.5); }
+
+html[data-theme="light"] .dashboard-remitente-page .status-badge.en_puja { color: #b45309; }
+html[data-theme="light"] .dashboard-remitente-page .status-badge.en_puja .status-dot { background: #d97706; box-shadow: 0 0 8px rgba(217, 119, 6, 0.5); }
+
+html[data-theme="light"] .dashboard-remitente-page .status-badge.creado { color: #475569; }
+html[data-theme="light"] .dashboard-remitente-page .status-badge.creado .status-dot { background: #64748b; }
+
+html[data-theme="light"] .dashboard-remitente-page .status-badge.recogida { color: #c2410c; }
+html[data-theme="light"] .dashboard-remitente-page .status-badge.recogida .status-dot { background: #ea580c; }
+
+html[data-theme="light"] .dashboard-remitente-page .status-badge.preferente { color: #6d28d9; }
+html[data-theme="light"] .dashboard-remitente-page .status-badge.preferente .status-dot { background: #7c3aed; }
+
+html[data-theme="light"] .dashboard-remitente-page .status-badge.entregado { color: #6d28d9; }
+html[data-theme="light"] .dashboard-remitente-page .status-badge.entregado .status-dot { background: #7c3aed; }
+
+html[data-theme="light"] .dashboard-remitente-page .status-badge.cancelada { color: #b91c1c; }
+html[data-theme="light"] .dashboard-remitente-page .status-badge.cancelada .status-dot { background: #dc2626; }
+
+html[data-theme="light"] .dashboard-remitente-page .status-badge.incidente { color: #b91c1c; }
+html[data-theme="light"] .dashboard-remitente-page .status-badge.incidente .status-dot { background: #dc2626; }
+
+html[data-theme="light"] .dashboard-remitente-page .status-badge.no-entregado { color: #b45309; }
+html[data-theme="light"] .dashboard-remitente-page .status-badge.no-entregado .status-dot { background: #d97706; }
+
+html[data-theme="light"] .dashboard-remitente-page .shipment-service-label {
+  border-color: #e2e8f0;
+  background: #f1f5f9;
+  color: #475569;
+}
+
+html[data-theme="light"] .dashboard-remitente-page .shipment-service-label.cargo {
+  border-color: #a7f3d0;
+  background: #ecfdf5;
+  color: #047857;
+}
+
+html[data-theme="light"] .dashboard-remitente-page .filter-count {
+  background: rgba(99, 102, 241, 0.14);
+  color: #4338ca;
+}
+
+html[data-theme="light"] .dashboard-remitente-page .filter-tab.active .filter-count {
+  background: rgba(99, 102, 241, 0.22);
+  color: #3730a3;
+}
+
+html[data-theme="light"] .dashboard-remitente-page .recipient-unregistered-badge {
+  color: #b45309;
+}
+
+html[data-theme="light"] .dashboard-remitente-page .delivery-expired-badge {
+  color: #b91c1c;
+}
+
+html[data-theme="light"] .dashboard-remitente-page .toast {
+  background: rgba(255, 255, 255, 0.97);
+  border-color: rgba(15, 23, 42, 0.12);
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.16);
+  color: var(--text);
+}

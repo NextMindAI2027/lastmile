@@ -1,0 +1,272 @@
+/* Estilos propios del timeline extraídos de legacy/TimeLine.html.
+   Las clases base (.glass-card, .timeline, .timeline-item, etc.) siguen
+   viviendo en template.css como sistema compartido. */
+
+.timeline-progress-card {
+    animation: fadeInUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.2s backwards;
+}
+
+.shipment-close-card {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-top: 16px;
+    padding: 18px 20px;
+    border-color: rgba(16, 185, 129, 0.32);
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.12), rgba(6, 182, 212, 0.08));
+}
+
+.shipment-close-card[hidden] {
+    display: none;
+}
+
+.shipment-close-icon {
+    font-size: 1.6rem;
+    flex-shrink: 0;
+}
+
+.shipment-close-content {
+    flex: 1;
+    min-width: 0;
+}
+
+.shipment-close-content h3 {
+    margin: 0 0 4px;
+    font-size: 1rem;
+    color: var(--text, #f8fafc);
+}
+
+.shipment-close-content p {
+    margin: 0;
+    font-size: 0.84rem;
+    line-height: 1.5;
+    color: var(--text-muted, #94a3b8);
+}
+
+.shipment-close-btn {
+    flex-shrink: 0;
+    padding: 10px 16px;
+    border: 1px solid rgba(16, 185, 129, 0.55);
+    border-radius: 10px;
+    background: rgba(16, 185, 129, 0.16);
+    color: #6ee7b7;
+    font-size: 0.8rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    transition: background 0.2s, border-color 0.2s;
+}
+
+.shipment-close-btn:hover:not(:disabled) {
+    background: rgba(16, 185, 129, 0.28);
+    border-color: rgba(16, 185, 129, 0.85);
+}
+
+.shipment-close-btn:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
+.timeline-node.incident,
+.timeline-node.active.incident {
+    background: linear-gradient(135deg, #ef4444, #b91c1c);
+    box-shadow: 0 4px 14px rgba(239, 68, 68, 0.45);
+    color: #fff;
+}
+
+.timeline-node.no-entregado,
+.timeline-node.active.no-entregado {
+    background: linear-gradient(135deg, #f97316, #c2410c);
+    box-shadow: 0 4px 14px rgba(249, 115, 22, 0.4);
+    color: #fff;
+}
+
+.timeline-item.incident .timeline-content {
+    border-color: rgba(239, 68, 68, 0.42);
+    background: linear-gradient(135deg, rgba(239, 68, 68, 0.12), rgba(127, 29, 29, 0.06));
+}
+
+.timeline-item.no-entregado .timeline-content {
+    border-color: rgba(249, 115, 22, 0.42);
+    background: linear-gradient(135deg, rgba(249, 115, 22, 0.12), rgba(124, 45, 18, 0.06));
+}
+
+.timeline-item.incident .timeline-title {
+    color: #fca5a5;
+}
+
+.timeline-item.no-entregado .timeline-title {
+    color: #fdba74;
+}
+
+.timeline-status.incident {
+    background: rgba(239, 68, 68, 0.16);
+    border: 1px solid rgba(239, 68, 68, 0.42);
+    color: #fca5a5;
+}
+
+.timeline-status.no-entregado {
+    background: rgba(249, 115, 22, 0.16);
+    border: 1px solid rgba(249, 115, 22, 0.42);
+    color: #fdba74;
+}
+
+.timeline-transitions {
+    display: grid;
+    gap: 8px;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.timeline-transitions-label {
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-muted, #94a3b8);
+}
+
+.timeline-transition {
+    padding: 8px 10px;
+    border-radius: 9px;
+    background: rgba(255, 255, 255, 0.035);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.timeline-transition-meta {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-wrap: wrap;
+    font-size: 0.75rem;
+    color: var(--text-muted, #94a3b8);
+}
+
+.timeline-transition-meta .date {
+    font-family: 'SF Mono', Monaco, monospace;
+    font-weight: 600;
+    color: var(--text, #f8fafc);
+}
+
+.timeline-transition p {
+    margin: 5px 0 0;
+    font-size: 0.8rem;
+    line-height: 1.45;
+    color: var(--text, #f8fafc);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 640px) {
+    .shipment-close-card {
+        flex-wrap: wrap;
+        align-items: flex-start;
+    }
+
+    .shipment-close-btn {
+        width: 100%;
+    }
+}
+
+/* ========== TEMA CLARO ==========
+   Solo se aplica con html[data-theme="light"]; el tema oscuro no cambia. */
+html[data-theme="light"] .timeline-page .glass-card {
+    background: #ffffff;
+    border-color: rgba(15, 23, 42, 0.12);
+    box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+}
+
+html[data-theme="light"] .timeline-page .bg-blob {
+    opacity: 0.12;
+}
+
+html[data-theme="light"] .timeline-page .route-badge {
+    background: rgba(15, 23, 42, 0.05);
+    border-color: rgba(15, 23, 42, 0.12);
+    color: #475569;
+}
+
+html[data-theme="light"] .timeline-page .progress-bar {
+    background: rgba(15, 23, 42, 0.08);
+}
+
+html[data-theme="light"] .timeline-page .progress-value,
+html[data-theme="light"] .timeline-page .active-info .info-value,
+html[data-theme="light"] .timeline-page .live-badge {
+    color: var(--primary-dark);
+}
+
+html[data-theme="light"] .timeline-page .progress-summary,
+html[data-theme="light"] .timeline-page .package-id {
+    color: var(--primary-dark);
+}
+
+html[data-theme="light"] .timeline-page .package-banner-meta {
+    color: #475569;
+}
+
+html[data-theme="light"] .timeline-page .timeline-content {
+    background: #ffffff;
+    border-color: rgba(15, 23, 42, 0.12);
+}
+
+html[data-theme="light"] .timeline-page .timeline-content:hover {
+    background: #f8fafc;
+    border-color: rgba(15, 23, 42, 0.24);
+}
+
+html[data-theme="light"] .timeline-page .timeline-item.active .timeline-content {
+    background: linear-gradient(135deg, rgba(236, 72, 153, 0.07), rgba(139, 92, 246, 0.04));
+    border-color: rgba(219, 39, 119, 0.35);
+}
+
+html[data-theme="light"] .timeline-page .timeline-node.pending {
+    background: rgba(15, 23, 42, 0.08);
+    border-color: rgba(15, 23, 42, 0.2);
+}
+
+html[data-theme="light"] .timeline-page .timeline-status.completed {
+    color: #047857;
+}
+
+html[data-theme="light"] .timeline-page .timeline-status.active {
+    color: #be185d;
+}
+
+html[data-theme="light"] .timeline-page .timeline-status.incident {
+    color: #b91c1c;
+}
+
+html[data-theme="light"] .timeline-page .timeline-status.pending {
+    color: #475569;
+}
+
+html[data-theme="light"] .timeline-page .timeline-status.no-entregado {
+    color: #c2410c;
+}
+
+html[data-theme="light"] .timeline-page .timeline-item.incident .timeline-title {
+    color: #b91c1c;
+}
+
+html[data-theme="light"] .timeline-page .timeline-item.no-entregado .timeline-title {
+    color: #c2410c;
+}
+
+html[data-theme="light"] .timeline-page .timeline-transitions {
+    border-top-color: rgba(15, 23, 42, 0.1);
+}
+
+html[data-theme="light"] .timeline-page .timeline-transition {
+    background: rgba(15, 23, 42, 0.03);
+    border-color: rgba(15, 23, 42, 0.08);
+}
+
+html[data-theme="light"] .timeline-page .shipment-close-btn {
+    color: #047857;
+}
+
+html[data-theme="light"] .timeline-page .live-dot {
+    box-shadow: 0 0 6px rgba(219, 39, 119, 0.6);
+}

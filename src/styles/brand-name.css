@@ -1,0 +1,43 @@
+/*
+ * Colores de marca Envío Fácil.
+ *
+ * Los encabezados donde se usa .brand-name / .ec-brand-name / .top-brand-name
+ * tienen fondo oscuro (#0a0e27 aprox.). Se usa un azul #3b82f6, el azul más
+ * oscuro que mantiene contraste AA (>= 4.5:1) sobre ese fondo, y rojo #ef4444.
+ * En tema claro, el header de mainNavigation cambia a fondo claro y se usan
+ * tonos más oscuros para conservar el contraste.
+ */
+
+.brand-name .brand-word-envio,
+.ec-brand-name .brand-word-envio,
+.top-brand-name .brand-word-envio {
+  color: #3b82f6;
+}
+
+.brand-name .brand-word-facil,
+.ec-brand-name .brand-word-facil,
+.top-brand-name .brand-word-facil {
+  color: #ef4444;
+}
+
+/* Los labels .brand-name y .top-brand-name usan texto con relleno transparente
+   y gradiente. Las palabras internas deben recuperar su color sólido. */
+.brand-name .brand-word-envio,
+.brand-name .brand-word-facil,
+.top-brand-name .brand-word-envio,
+.top-brand-name .brand-word-facil {
+  background: none;
+  -webkit-background-clip: border-box;
+  background-clip: border-box;
+  -webkit-text-fill-color: currentColor;
+}
+
+html[data-theme="light"] .brand-name .brand-word-envio {
+  color: #1d4ed8;
+  font-size: 1.25rem;
+}
+
+html[data-theme="light"] .brand-name .brand-word-facil {
+  color: #dc2626;
+  font-size: 1.25rem;
+}

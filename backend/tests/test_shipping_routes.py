@@ -1,0 +1,708 @@
+import json
+import unittest
+from datetime import UTC, datetime
+from decimal import Decimal
+from unittest.mock import patch
+from uuid import UUID, uuid4
+
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine, select
+from sqlalchemy.orm import sessionmaker
+from sqlalchemy.pool import StaticPool
+
+from app.auth.models import AccountType, AppUser
+from app.auth.schemas import AuthenticatedUser
+from app.auth.security import get_current_user
+from app.chat.models import ChatMessageRecord
+from app.db.session import get_db
+from app.locations.models import City, Country
+from app.main import app
+from app.shipments.models import (
+    AddressRecord,
+    ShipmentAddress,
+    ShipmentContact,
+    ShipmentRecord,
+    ShipmentReturn,
+    ShipmentStatusHistory,
+)
+from app.shipping_routes.models import (
+    ShippingRoute,
+    ShippingRouteBid,
+    ShippingRouteBidDelivery,
+    ShippingRouteBidTrip,
+    ShippingRoutePackage,
+    ShippingRouteRecipient,
+)
+
+SENDER_ID = UUID("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa")
+RECIPIENT_ID = UUID("bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb")
+OTHER_RECIPIENT_ID = UUID("cccccccc-cccc-4ccc-8ccc-cccccccccccc")
+CARRIER_ID = UUID("dddddddd-dddd-4ddd-8ddd-dddddddddddd")
+OTHER_USER_ID = UUID("eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee")
+
+
+def make_user(
+    user_id: UUID,
+    role: str,
+    name: str,
+    usage_type: str = "personal",
+) -> AuthenticatedUser:
+    return AuthenticatedUser(
+        id=str(user_id),
+        email=f"{user_id}@example.com",
+        name=name,
+        role=role,
+        is_admin=False,
+        usage_type=usage_type,
+    )
+
+
+SENDER = make_user(SENDER_ID, "remitente", "Remitente Ruta", "empresarial")
+RECIPIENT = make_user(RECIPIENT_ID, "receptor", "Destinatario Ruta")
+OTHER_RECIPIENT = make_user(OTHER_RECIPIENT_ID, "receptor", "Otro Destinatario")
+CARRIER = make_user(CARRIER_ID, "transportista", "Transportador Ruta")
+OTHER_USER = make_user(OTHER_USER_ID, "receptor", "Usuario Ajeno")
+
+
+class ShippingRouteEndpointTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.engine = create_engine(
+            "sqlite://",
+            connect_args={"check_same_thread": False},
+            poolclass=StaticPool,
+        )
+        for table in (
+            AccountType.__table__,
+            Country.__table__,
+            City.__table__,
+            AppUser.__table__,
+            AddressRecord.__table__,
+            ShipmentRecord.__table__,
+            ShipmentContact.__table__,
+            ShipmentAddress.__table__,
+            ShipmentStatusHistory.__table__,
+            ShipmentReturn.__table__,
+            ShippingRoute.__table__,
+            ShippingRouteRecipient.__table__,
+            ShippingRoutePackage.__table__,
+            ShippingRouteBid.__table__,
+            ShippingRouteBidTrip.__table__,
+            ShippingRouteBidDelivery.__table__,
+            ChatMessageRecord.__table__,
+        ):
+            table.create(self.engine)
+        self.Session = sessionmaker(bind=self.engine, expire_on_commit=False)
+        now = datetime.now(UTC)
+        with self.Session() as db:
+            for user_id, role, name, email in (
+                (SENDER_ID, "remitente", "Remitente Ruta", "sender@routecheck.test"),
+                (RECIPIENT_ID, "destinatario", "Destinatario Ruta", "recipient@routecheck.test"),
+                (OTHER_RECIPIENT_ID, "destinatario", "Otro Destinatario", "other@routecheck.test"),
+                (CARRIER_ID, "transportista", "Transportador Ruta", "carrier@routecheck.test"),
+                (OTHER_USER_ID, "destinatario", "Usuario Ajeno", "stranger@routecheck.test"),
+            ):
+                db.add(
+                    AppUser(
+                        id=user_id,
+                        email=email,
+                        name=name,
+                        password_hash="x",
+                        role=role,
+                        company="",
+                        phone="",
+                        bc_node_id="",
+                        public_key_b64="",
+                        rating_avg=Decimal("0.00"),
+                        rating_count=0,
+                        is_active=True,
+                        is_staff=False,
+                        is_superuser=False,
+                        is_verified=True,
+                        usage_type="empresarial" if user_id == SENDER_ID else "personal",
+                        created_at=now,
+                        updated_at=now,
+                    )
+                )
+            db.commit()
+        self.client = TestClient(app)
+        self.addCleanup(self.client.close)
+        self.addCleanup(self.engine.dispose)
+        self.addCleanup(app.dependency_overrides.clear)
+        app.dependency_overrides[get_db] = self._override_db
+        patcher = patch(
+            "app.shipments.router.elapsed_since_previous_transition",
+            return_value=None,
+        )
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        pickup_patcher = patch(
+            "app.shipments.router.pickup_to_delivery_seconds",
+            return_value=None,
+        )
+        pickup_patcher.start()
+        self.addCleanup(pickup_patcher.stop)
+        delay_patcher = patch(
+            "app.shipments.router.record_carrier_delivery_delay",
+            return_value=None,
+        )
+        delay_patcher.start()
+        self.addCleanup(delay_patcher.stop)
+
+    def _override_db(self):
+        with self.Session() as db:
+            yield db
+
+    def _as(self, user: AuthenticatedUser) -> None:
+        app.dependency_overrides[get_current_user] = lambda: user
+
+    def _route_payload(
+        self,
+        email: str = "recipient@routecheck.test",
+        publish: bool | None = None,
+    ) -> dict:
+        payload = {
+            "origin_contact": "Remitente Ruta",
+            "origin_phone": "3001234567",
+            "origin_address": {
+                "country_code": "CO",
+                "department": "Cundinamarca",
+                "city": "Bogota",
+                "address_line": "Calle 100 # 15-20",
+            },
+            "payment_timing": "contra_entrega",
+            "payment_method": "efectivo",
+            "recipients": [
+                {
+                    "recipient_name": "Destinatario Ruta",
+                    "recipient_email": email,
+                    "recipient_phone": "3007654321",
+                    "address": {
+                        "country_code": "CO",
+                        "department": "Cundinamarca",
+                        "city": "Bogota",
+                        "address_line": "Carrera 15 # 20-30",
+                    },
+                    "packages": [
+                        {
+                            "description": "Viaje ruta 1",
+                            "cargo_nature": "Carga Pesada",
+                            "weight_kg": 10,
+                        },
+                        {
+                            "description": "Viaje ruta 2",
+                            "cargo_nature": "Carga Pesada",
+                            "weight_kg": 10,
+                        },
+                    ],
+                }
+            ],
+        }
+        if publish is not None:
+            payload["publish"] = publish
+        return payload
+
+    def _create_route(self, publish: bool = True) -> dict:
+        self._as(SENDER)
+        response = self.client.post(
+            "/api/v1/shipping-routes",
+            json=self._route_payload(publish=publish),
+        )
+        self.assertEqual(201, response.status_code, response.text)
+        return response.json()
+
+    def _create_two_recipient_route(self) -> dict:
+        payload = self._route_payload()
+        payload["recipients"] = [
+            {
+                "recipient_name": "Destinatario Ruta",
+                "recipient_email": "recipient@routecheck.test",
+                "recipient_phone": "3007654321",
+                "address": {
+                    "country_code": "CO",
+                    "department": "Cundinamarca",
+                    "city": "Bogota",
+                    "address_line": "Carrera 15 # 20-30",
+                },
+                "packages": [
+                    {
+                        "description": "Parada A",
+                        "cargo_nature": "Carga Pesada",
+                        "weight_kg": 10,
+                    }
+                ],
+            },
+            {
+                "recipient_name": "Otro Destinatario",
+                "recipient_email": "other@routecheck.test",
+                "recipient_phone": "3001111111",
+                "address": {
+                    "country_code": "CO",
+                    "department": "Cundinamarca",
+                    "city": "Bogota",
+                    "address_line": "Calle 45 # 10-20",
+                },
+                "packages": [
+                    {
+                        "description": "Parada B",
+                        "cargo_nature": "Carga Pesada",
+                        "weight_kg": 8,
+                    }
+                ],
+            },
+        ]
+        self._as(SENDER)
+        response = self.client.post("/api/v1/shipping-routes", json=payload)
+        self.assertEqual(201, response.status_code, response.text)
+        return response.json()
+
+    def _bid(self, route: dict) -> dict:
+        self._as(CARRIER)
+        response = self.client.post(
+            f"/api/v1/shipping-routes/{route['id']}/bids",
+            json={
+                "trips": [
+                    {"package_id": package["id"], "amount": 50000}
+                    for recipient in route["recipients"]
+                    for package in recipient["packages"]
+                ],
+                "note": "Puja de prueba",
+            },
+        )
+        self.assertEqual(201, response.status_code, response.text)
+        return response.json()
+
+    def _accept(self, route: dict) -> dict:
+        bid = self._bid(route)
+        self._as(SENDER)
+        response = self.client.post(
+            f"/api/v1/shipping-routes/{route['id']}/bids/{bid['id']}/accept"
+        )
+        self.assertEqual(200, response.status_code, response.text)
+        return bid
+
+    def _shipment_ids(self, route: dict) -> list[str]:
+        return [
+            package["shipment_id"]
+            for recipient in route["recipients"]
+            for package in recipient["packages"]
+        ]
+
+    def test_create_route_requires_registered_recipient(self) -> None:
+        self._as(SENDER)
+        response = self.client.post(
+            "/api/v1/shipping-routes",
+            json=self._route_payload("nadie-registrado@routecheck.test"),
+        )
+        self.assertEqual(422, response.status_code)
+        self.assertIn("no tiene una cuenta registrada", response.json()["detail"])
+
+    def test_premium_sender_can_create_route(self) -> None:
+        with self.Session() as db:
+            sender = db.get(AppUser, SENDER_ID)
+            sender.usage_type = "personal"
+            sender.account_type_id = 2
+            db.commit()
+        self._as(make_user(SENDER_ID, "remitente", "Remitente Premium", "personal"))
+        response = self.client.post("/api/v1/shipping-routes", json=self._route_payload())
+        self.assertEqual(201, response.status_code, response.text)
+
+    def test_personal_sender_without_premium_is_blocked(self) -> None:
+        with self.Session() as db:
+            sender = db.get(AppUser, SENDER_ID)
+            sender.usage_type = "personal"
+            sender.account_type_id = 1
+            db.commit()
+        self._as(make_user(SENDER_ID, "remitente", "Remitente Personal", "personal"))
+        response = self.client.post("/api/v1/shipping-routes", json=self._route_payload())
+        self.assertEqual(403, response.status_code)
+        self.assertIn("Empresarial o cuenta Premium", response.json()["detail"])
+
+    def test_draft_route_can_be_published(self) -> None:
+        route = self._create_route(publish=False)
+        self.assertEqual("BORRADOR", route["status"])
+        self.assertEqual("BORRADOR", route["recipients"][0]["status"])
+
+        self._as(SENDER)
+        published = self.client.post(f"/api/v1/shipping-routes/{route['id']}/publish")
+        self.assertEqual(200, published.status_code, published.text)
+        self.assertEqual("EN_PUJA", published.json()["status"])
+
+    def test_append_route_recipient_is_blocked_after_first_bid(self) -> None:
+        route = self._create_route()
+        self._bid(route)
+
+        self._as(SENDER)
+        response = self.client.post(
+            f"/api/v1/shipping-routes/{route['id']}/recipients",
+            json={
+                "recipient_name": "Otro Destinatario",
+                "recipient_email": "other@routecheck.test",
+                "recipient_phone": "3001111111",
+                "address": {
+                    "country_code": "CO",
+                    "department": "Cundinamarca",
+                    "city": "Bogota",
+                    "address_line": "Calle 45 # 10-20",
+                },
+                "packages": [
+                    {
+                        "description": "Parada tardía",
+                        "cargo_nature": "Carga Pesada",
+                        "weight_kg": 5,
+                    }
+                ],
+            },
+        )
+        self.assertEqual(409, response.status_code)
+        self.assertIn("pujas", response.json()["detail"])
+
+    def test_sender_cannot_pickup_or_deliver_route_packages(self) -> None:
+        route = self._create_route()
+        self._accept(route)
+
+        self._as(SENDER)
+        package_ids = [
+            package["id"]
+            for recipient in route["recipients"]
+            for package in recipient["packages"]
+        ]
+        pickup = self.client.post(
+            f"/api/v1/shipping-routes/{route['id']}/packages/action",
+            json={"action": "RECOGER", "package_ids": package_ids},
+        )
+        self.assertEqual(403, pickup.status_code)
+        delivery = self.client.post(
+            f"/api/v1/shipping-routes/{route['id']}/packages/action",
+            json={"action": "ENTREGAR", "package_ids": package_ids},
+        )
+        self.assertEqual(403, delivery.status_code)
+
+    def test_route_status_aggregates_return_states(self) -> None:
+        route = self._create_route()
+        self._accept(route)
+        shipment_ids = self._shipment_ids(route)
+        with self.Session() as db:
+            shipments = list(
+                db.scalars(
+                    select(ShipmentRecord).where(
+                        ShipmentRecord.id.in_([UUID(x) for x in shipment_ids])
+                    )
+                )
+            )
+            for index, shipment in enumerate(shipments):
+                shipment.estado = "DEVOLUCION"
+                shipment.destinatario_id = RECIPIENT_ID
+                shipment.transportador_id = CARRIER_ID
+                db.add(
+                    ShipmentReturn(
+                        id=uuid4(),
+                        shipment_id=shipment.id,
+                        recipient_id=RECIPIENT_ID,
+                        comment="Devolución de prueba",
+                        unchecked_checks="[]",
+                        created_at=datetime.now(UTC),
+                    )
+                )
+            db.commit()
+
+        self._as(SENDER)
+        response = self.client.get("/api/v1/shipping-routes")
+        self.assertEqual(200, response.status_code, response.text)
+        current = next(item for item in response.json() if item["id"] == route["id"])
+        self.assertEqual("DEVOLUCION", current["status"])
+        self.assertEqual("DEVOLUCION", current["recipients"][0]["status"])
+
+        with self.Session() as db:
+            for shipment in db.scalars(
+                select(ShipmentRecord).where(ShipmentRecord.id.in_([UUID(x) for x in shipment_ids]))
+            ):
+                shipment.estado = "DEVOLUCION_EN_TRANSITO"
+            db.commit()
+        current = next(
+            item for item in self.client.get("/api/v1/shipping-routes").json()
+            if item["id"] == route["id"]
+        )
+        self.assertEqual("DEVOLUCION_EN_TRANSITO", current["status"])
+
+        with self.Session() as db:
+            for shipment in db.scalars(
+                select(ShipmentRecord).where(ShipmentRecord.id.in_([UUID(x) for x in shipment_ids]))
+            ):
+                shipment.estado = "DEVOLUCION_RECIBIDA"
+            db.commit()
+        current = next(
+            item for item in self.client.get("/api/v1/shipping-routes").json()
+            if item["id"] == route["id"]
+        )
+        self.assertEqual("DEVOLUCION_RECIBIDA", current["status"])
+
+        with self.Session() as db:
+            first_shipment = db.scalar(
+                select(ShipmentRecord).where(
+                    ShipmentRecord.id == UUID(shipment_ids[0])
+                )
+            )
+            first_shipment.estado = "CERRADO"
+            db.commit()
+        current = next(
+            item for item in self.client.get("/api/v1/shipping-routes").json()
+            if item["id"] == route["id"]
+        )
+        self.assertEqual("DEVOLUCION_RECIBIDA", current["status"])
+
+    def test_group_return_flow_closes_route(self) -> None:
+        route = self._create_route()
+        self._accept(route)
+        route_id = route["id"]
+        recipient_id = route["recipients"][0]["id"]
+        shipment_ids = self._shipment_ids(route)
+
+        self._as(CARRIER)
+        pickup = self.client.post(
+            "/api/v1/shipments/recoger-grupal",
+            json={
+                "route_id": route_id,
+                "recipient_id": recipient_id,
+                "shipment_ids": shipment_ids,
+                "carrier_id": str(CARRIER_ID),
+                "group_code": f"{route['code']}-P1",
+            },
+        )
+        self.assertEqual(200, pickup.status_code, pickup.text)
+
+        self._as(RECIPIENT)
+        rejected = self.client.post(
+            "/api/v1/shipments/devolucion-grupal",
+            json={
+                "route_id": route_id,
+                "recipient_id": recipient_id,
+                "shipment_ids": shipment_ids,
+                "comment": "La carga no corresponde",
+                "unchecked_checks": ["contentsMatchRequest"],
+            },
+        )
+        self.assertEqual(200, rejected.status_code, rejected.text)
+        self.assertTrue(all(item["status"] == "DEVOLUCION" for item in rejected.json()))
+
+        return_qr = self.client.post(
+            f"/api/v1/shipping-routes/{route_id}/recipients/{recipient_id}/return-qr",
+            json={
+                "latitude": 4.6521,
+                "longitude": -74.0512,
+                "accuracy_m": 12,
+                "shipment_ids": shipment_ids,
+            },
+        )
+        self.assertEqual(200, return_qr.status_code, return_qr.text)
+        self.assertEqual("EC1_DEVOLUCION_GRUPAL", json.loads(return_qr.json()["payload"])["tipo"])
+
+        self._as(CARRIER)
+        accepted = self.client.post(
+            f"/api/v1/shipping-routes/{route_id}/recipients/{recipient_id}/return-accept",
+            json={"shipment_ids": shipment_ids},
+        )
+        self.assertEqual(200, accepted.status_code, accepted.text)
+        self.assertEqual("DEVOLUCION_EN_TRANSITO", accepted.json()["status"])
+
+        delivery_qr = self.client.post(
+            f"/api/v1/shipping-routes/{route_id}/recipients/{recipient_id}/return-delivery-qr",
+            json={
+                "latitude": 4.6521,
+                "longitude": -74.0512,
+                "accuracy_m": 12,
+                "shipment_ids": shipment_ids,
+            },
+        )
+        self.assertEqual(200, delivery_qr.status_code, delivery_qr.text)
+        self.assertEqual(
+            "EC1_DEVOLUCION_ENTREGA_GRUPAL",
+            json.loads(delivery_qr.json()["payload"])["tipo"],
+        )
+
+        self._as(SENDER)
+        received = self.client.post(
+            f"/api/v1/shipping-routes/{route_id}/recipients/{recipient_id}/return-receive",
+            json={"shipment_ids": shipment_ids},
+        )
+        self.assertEqual(200, received.status_code, received.text)
+        self.assertEqual("DEVOLUCION_RECIBIDA", received.json()["status"])
+
+        closed = self.client.post(
+            f"/api/v1/shipping-routes/{route_id}/recipients/{recipient_id}/close"
+        )
+        self.assertEqual(200, closed.status_code, closed.text)
+        self.assertEqual("CERRADO", closed.json()["status"])
+        self.assertTrue(
+            all(
+                package["status"] == "CERRADO"
+                for recipient in closed.json()["recipients"]
+                for package in recipient["packages"]
+            )
+        )
+
+    def test_multi_recipient_route_keeps_stops_independent(self) -> None:
+        route = self._create_two_recipient_route()
+        route_id = route["id"]
+        self._accept(route)
+
+        self._as(SENDER)
+        current = next(
+            item for item in self.client.get("/api/v1/shipping-routes").json()
+            if item["id"] == route_id
+        )
+        stop_a, stop_b = current["recipients"]
+        ids_a = [pkg["shipment_id"] for pkg in stop_a["packages"]]
+        ids_b = [pkg["shipment_id"] for pkg in stop_b["packages"]]
+
+        self._as(CARRIER)
+        for stop, shipment_ids in ((stop_a, ids_a), (stop_b, ids_b)):
+            pickup = self.client.post(
+                "/api/v1/shipments/recoger-grupal",
+                json={
+                    "route_id": route_id,
+                    "recipient_id": stop["id"],
+                    "shipment_ids": shipment_ids,
+                    "carrier_id": str(CARRIER_ID),
+                    "group_code": f"{route['code']}-{stop['name']}",
+                },
+            )
+            self.assertEqual(200, pickup.status_code, pickup.text)
+
+        self._as(RECIPIENT)
+        receive_a = self.client.post(
+            "/api/v1/shipments/entregar-grupal",
+            json={
+                "route_id": route_id,
+                "recipient_id": stop_a["id"],
+                "shipment_ids": ids_a,
+                "observacion": "Recibido A",
+            },
+        )
+        self.assertEqual(200, receive_a.status_code, receive_a.text)
+        self.assertTrue(all(item["status"] == "ENTREGADO" for item in receive_a.json()))
+
+        self._as(SENDER)
+        partial = next(
+            item for item in self.client.get("/api/v1/shipping-routes").json()
+            if item["id"] == route_id
+        )
+        self.assertEqual("EN_TRANSITO", partial["status"])
+        self.assertEqual("ENTREGADO", partial["recipients"][0]["status"])
+        self.assertEqual("EN_TRANSITO", partial["recipients"][1]["status"])
+
+        self._as(OTHER_RECIPIENT)
+        reject_b = self.client.post(
+            "/api/v1/shipments/devolucion-grupal",
+            json={
+                "route_id": route_id,
+                "recipient_id": stop_b["id"],
+                "shipment_ids": ids_b,
+                "comment": "La parada B no corresponde",
+                "unchecked_checks": ["contentsMatchRequest"],
+            },
+        )
+        self.assertEqual(200, reject_b.status_code, reject_b.text)
+        self.assertTrue(all(item["status"] == "DEVOLUCION" for item in reject_b.json()))
+
+        self._as(SENDER)
+        mixed = next(
+            item for item in self.client.get("/api/v1/shipping-routes").json()
+            if item["id"] == route_id
+        )
+        self.assertEqual("INCIDENTE", mixed["status"])
+        self.assertEqual("ENTREGADO", mixed["recipients"][0]["status"])
+        self.assertEqual("DEVOLUCION", mixed["recipients"][1]["status"])
+
+        self._as(OTHER_RECIPIENT)
+        return_qr = self.client.post(
+            f"/api/v1/shipping-routes/{route_id}/recipients/{stop_b['id']}/return-qr",
+            json={
+                "latitude": 4.6521,
+                "longitude": -74.0512,
+                "shipment_ids": ids_b,
+            },
+        )
+        self.assertEqual(200, return_qr.status_code, return_qr.text)
+
+        self._as(CARRIER)
+        accept_return = self.client.post(
+            f"/api/v1/shipping-routes/{route_id}/recipients/{stop_b['id']}/return-accept",
+            json={"shipment_ids": ids_b},
+        )
+        self.assertEqual(200, accept_return.status_code, accept_return.text)
+        delivery_qr = self.client.post(
+            f"/api/v1/shipping-routes/{route_id}/recipients/{stop_b['id']}/return-delivery-qr",
+            json={
+                "latitude": 4.6521,
+                "longitude": -74.0512,
+                "shipment_ids": ids_b,
+            },
+        )
+        self.assertEqual(200, delivery_qr.status_code, delivery_qr.text)
+
+        self._as(SENDER)
+        receive_return = self.client.post(
+            f"/api/v1/shipping-routes/{route_id}/recipients/{stop_b['id']}/return-receive",
+            json={"shipment_ids": ids_b},
+        )
+        self.assertEqual(200, receive_return.status_code, receive_return.text)
+        close_b = self.client.post(
+            f"/api/v1/shipping-routes/{route_id}/recipients/{stop_b['id']}/close"
+        )
+        self.assertEqual(200, close_b.status_code, close_b.text)
+        after_close_b = close_b.json()
+        self.assertEqual("ENTREGADO", after_close_b["status"])
+        self.assertEqual("ENTREGADO", after_close_b["recipients"][0]["status"])
+        self.assertEqual("CERRADO", after_close_b["recipients"][1]["status"])
+
+        close_a = self.client.post(
+            f"/api/v1/shipping-routes/{route_id}/recipients/{stop_a['id']}/close"
+        )
+        self.assertEqual(200, close_a.status_code, close_a.text)
+        self.assertEqual("CERRADO", close_a.json()["status"])
+
+    def test_cancel_route_before_pickup(self) -> None:
+        route = self._create_route()
+        bid = self._accept(route)
+        self._as(SENDER)
+        response = self.client.post(
+            f"/api/v1/shipping-routes/{route['id']}/cancel",
+            json={"reason": "Creada por error"},
+        )
+        self.assertEqual(200, response.status_code, response.text)
+        self.assertEqual("CANCELADA", response.json()["status"])
+        self.assertTrue(
+            all(
+                package["status"] == "CANCELADA"
+                for recipient in response.json()["recipients"]
+                for package in recipient["packages"]
+            )
+        )
+        with self.Session() as db:
+            stored_bid = db.get(ShippingRouteBid, UUID(bid["id"]))
+            self.assertIsNotNone(stored_bid)
+            self.assertEqual("CANCELADA", stored_bid.status)
+
+    def test_release_route_reopens_bidding(self) -> None:
+        route = self._create_route()
+        bid = self._accept(route)
+        self._as(SENDER)
+        response = self.client.post(f"/api/v1/shipping-routes/{route['id']}/release")
+        self.assertEqual(200, response.status_code, response.text)
+        self.assertEqual("EN_PUJA", response.json()["status"])
+        self.assertIsNone(response.json()["carrier_id"])
+        self.assertTrue(
+            all(
+                package["status"] == "EN_PUJA"
+                for recipient in response.json()["recipients"]
+                for package in recipient["packages"]
+            )
+        )
+        with self.Session() as db:
+            stored_bid = db.get(ShippingRouteBid, UUID(bid["id"]))
+            self.assertIsNotNone(stored_bid)
+            self.assertEqual("LIBERADA", stored_bid.status)
+
+
+if __name__ == "__main__":
+    unittest.main()

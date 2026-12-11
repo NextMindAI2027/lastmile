@@ -1,0 +1,934 @@
+/* Estilos migrados de ConfirmacionTransaccion.
+   Se mantienen los nombres de clases originales y se limita su alcance a la página
+   para evitar que otros módulos del template global los sobrescriban. */
+
+.confirmacion-transaccion-page, .confirmacion-transaccion-page * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body.confirmacion-transaccion-body, .confirmacion-transaccion-page {
+            --primary: #6366f1;
+            --primary-light: #818cf8;
+            --primary-dark: #4f46e5;
+            --accent: #06b6d4;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --text: #f1f5f9;
+            --text-muted: #94a3b8;
+            --glass-bg: rgba(255, 255, 255, 0.06);
+            --glass-border: rgba(255, 255, 255, 0.12);
+            --glass-hover: rgba(255, 255, 255, 0.1);
+        }
+
+        html.confirmacion-transaccion-html {
+            scroll-behavior: smooth;
+        }
+
+        body.confirmacion-transaccion-body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: #0a0e27;
+            color: var(--text);
+            min-height: 100vh;
+            position: relative;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+            padding-bottom: 40px;
+        }
+
+        /* Animated background blobs */
+        .confirmacion-transaccion-page .bg-blob {
+            position: fixed;
+            border-radius: 50%;
+            filter: blur(80px);
+            opacity: 0.4;
+            pointer-events: none;
+            z-index: 0;
+            animation: ct-float 20s ease-in-out infinite;
+        }
+
+        .confirmacion-transaccion-page .blob-1 {
+            width: 500px;
+            height: 500px;
+            background: #6366f1;
+            top: -150px;
+            left: -150px;
+        }
+
+        .confirmacion-transaccion-page .blob-2 {
+            width: 450px;
+            height: 450px;
+            background: #06b6d4;
+            bottom: -100px;
+            right: -100px;
+            animation-delay: -7s;
+        }
+
+        .confirmacion-transaccion-page .blob-3 {
+            width: 350px;
+            height: 350px;
+            background: #a855f7;
+            top: 40%;
+            left: 30%;
+            animation-delay: -14s;
+            opacity: 0.25;
+        }
+
+        @keyframes ct-float {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            33% { transform: translate(40px, -30px) scale(1.1); }
+            66% { transform: translate(-30px, 40px) scale(0.95); }
+        }
+
+        body.confirmacion-transaccion-body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image: 
+                linear-gradient(rgba(255, 255, 255, 0.015) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.015) 1px, transparent 1px);
+            background-size: 40px 40px;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        /* Header */
+        .confirmacion-transaccion-page .header {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: rgba(10, 14, 39, 0.7);
+            backdrop-filter: blur(20px) saturate(180%);
+            -webkit-backdrop-filter: blur(20px) saturate(180%);
+            border-bottom: 1px solid var(--glass-border);
+            padding: 16px;
+            animation: ct-slideDown 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        @keyframes ct-slideDown {
+            from { transform: translateY(-100%); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .confirmacion-transaccion-page .header-content {
+            max-width: 900px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .confirmacion-transaccion-page .back-btn {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 10px;
+            color: var(--text);
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 0.85rem;
+            font-weight: 500;
+            font-family: inherit;
+        }
+
+        .confirmacion-transaccion-page .back-btn:hover {
+            background: var(--glass-hover);
+            transform: translateX(-2px);
+        }
+
+        .confirmacion-transaccion-page .back-btn svg {
+            width: 16px;
+            height: 16px;
+        }
+
+        .confirmacion-transaccion-page .header-title {
+            font-size: 0.95rem;
+            font-weight: 700;
+            letter-spacing: -0.3px;
+            background: linear-gradient(135deg, #fff 0%, #cbd5e1 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-align: center;
+            flex: 1;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .confirmacion-transaccion-page .header-spacer {
+            width: 80px;
+        }
+
+        /* Main container */
+        .confirmacion-transaccion-page .main-container {
+            position: relative;
+            z-index: 2;
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 24px 16px;
+        }
+
+        /* Success banner */
+        .confirmacion-transaccion-page .success-banner {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 18px 20px;
+            background: rgba(16, 185, 129, 0.08);
+            border: 1px solid rgba(16, 185, 129, 0.25);
+            border-radius: 16px;
+            margin-bottom: 20px;
+            animation: ct-fadeInUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.1s backwards;
+        }
+
+        .confirmacion-transaccion-page .success-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--success), #059669);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            box-shadow: 0 8px 20px rgba(16, 185, 129, 0.3);
+            animation: ct-successPulse 2s ease-in-out infinite;
+        }
+
+        @keyframes ct-successPulse {
+            0%, 100% { box-shadow: 0 8px 20px rgba(16, 185, 129, 0.3); }
+            50% { box-shadow: 0 8px 30px rgba(16, 185, 129, 0.5); }
+        }
+
+        .confirmacion-transaccion-page .success-icon svg {
+            width: 24px;
+            height: 24px;
+            color: white;
+        }
+
+        .confirmacion-transaccion-page .success-text h2 {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #6ee7b7;
+            margin-bottom: 2px;
+        }
+
+        .confirmacion-transaccion-page .success-text p {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        /* Glass card */
+        .confirmacion-transaccion-page .glass-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(24px) saturate(180%);
+            -webkit-backdrop-filter: blur(24px) saturate(180%);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 24px 20px;
+            box-shadow: 
+                0 10px 40px rgba(0, 0, 0, 0.2),
+                0 0 0 1px rgba(255, 255, 255, 0.05) inset;
+            position: relative;
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+
+        .confirmacion-transaccion-page .glass-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+        }
+
+        /* Transaction details card */
+        .confirmacion-transaccion-page .transaction-card {
+            animation: ct-fadeInUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.2s backwards;
+        }
+
+        .confirmacion-transaccion-page .transaction-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .confirmacion-transaccion-page .transaction-header .icon {
+            font-size: 1.3rem;
+        }
+
+        .confirmacion-transaccion-page .transaction-header h3 {
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--text);
+        }
+
+        .confirmacion-transaccion-page .detail-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .confirmacion-transaccion-page .detail-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 14px;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 10px;
+            gap: 10px;
+        }
+
+        .confirmacion-transaccion-page .detail-label {
+            font-size: 0.82rem;
+            color: var(--text-muted);
+            font-weight: 500;
+            flex-shrink: 0;
+        }
+
+        .confirmacion-transaccion-page .detail-value {
+            font-size: 0.88rem;
+            font-weight: 600;
+            color: var(--text);
+            text-align: right;
+            word-break: break-word;
+        }
+
+        .confirmacion-transaccion-page .detail-value.highlight {
+            color: var(--primary-light);
+        }
+
+        .confirmacion-transaccion-page .detail-value.mono {
+            font-family: 'SF Mono', Monaco, monospace;
+            font-size: 0.82rem;
+        }
+
+        .confirmacion-transaccion-page .section-divider {
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--glass-border), transparent);
+            margin: 20px 0;
+        }
+
+        /* Package info section */
+        .confirmacion-transaccion-page .package-section {
+            margin-bottom: 20px;
+        }
+
+        .confirmacion-transaccion-page .package-section-title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.9rem;
+            font-weight: 700;
+            color: var(--text);
+            margin-bottom: 14px;
+        }
+
+        .confirmacion-transaccion-page .package-section-title .icon {
+            font-size: 1.1rem;
+        }
+
+        /* Blockchain section */
+        .confirmacion-transaccion-page .blockchain-section {
+            margin-bottom: 20px;
+        }
+
+        .confirmacion-transaccion-page .blockchain-section-title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.9rem;
+            font-weight: 700;
+            color: var(--text);
+            margin-bottom: 14px;
+        }
+
+        .confirmacion-transaccion-page .blockchain-section-title .icon {
+            font-size: 1.1rem;
+        }
+
+        .confirmacion-transaccion-page .confirmations-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            background: rgba(16, 185, 129, 0.12);
+            border: 1px solid rgba(16, 185, 129, 0.25);
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: #34d399;
+        }
+
+        .confirmacion-transaccion-page .confirmations-badge svg {
+            width: 12px;
+            height: 12px;
+        }
+
+        .confirmacion-transaccion-page .signatures-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+        }
+
+        .confirmacion-transaccion-page .signature-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 4px 10px;
+            border-radius: 8px;
+            font-size: 0.72rem;
+            font-weight: 600;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: var(--text-muted);
+        }
+
+        .confirmacion-transaccion-page .signature-chip.signed {
+            background: rgba(16, 185, 129, 0.12);
+            border-color: rgba(16, 185, 129, 0.3);
+            color: #6ee7b7;
+        }
+
+        /* Warning banner */
+        .confirmacion-transaccion-page .warning-banner {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            padding: 16px 18px;
+            background: rgba(245, 158, 11, 0.08);
+            border: 1px solid rgba(245, 158, 11, 0.25);
+            border-radius: 14px;
+            margin-bottom: 20px;
+            animation: ct-fadeInUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.3s backwards;
+        }
+
+        .confirmacion-transaccion-page .warning-icon {
+            font-size: 1.3rem;
+            flex-shrink: 0;
+            line-height: 1;
+        }
+
+        .confirmacion-transaccion-page .warning-text {
+            font-size: 0.85rem;
+            color: #fde68a;
+            line-height: 1.5;
+            font-weight: 500;
+        }
+
+        /* Action buttons */
+        .confirmacion-transaccion-page .action-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 20px;
+            animation: ct-fadeInUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.4s backwards;
+        }
+
+        .confirmacion-transaccion-page .action-btn {
+            padding: 16px 20px;
+            border: none;
+            border-radius: 14px;
+            font-size: 0.9rem;
+            font-weight: 700;
+            font-family: inherit;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .confirmacion-transaccion-page .action-btn svg {
+            width: 18px;
+            height: 18px;
+        }
+
+        .confirmacion-transaccion-page .action-btn.reject {
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            color: #fca5a5;
+        }
+
+        .confirmacion-transaccion-page .action-btn.reject:hover {
+            background: rgba(239, 68, 68, 0.15);
+            border-color: rgba(239, 68, 68, 0.5);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(239, 68, 68, 0.2);
+        }
+
+        .confirmacion-transaccion-page .action-btn.confirm {
+            background: linear-gradient(135deg, var(--success), #059669);
+            color: white;
+            box-shadow: 0 8px 20px rgba(16, 185, 129, 0.3);
+        }
+
+        .confirmacion-transaccion-page .action-btn.confirm::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, #34d399, var(--success));
+            opacity: 0;
+            transition: opacity 0.25s;
+        }
+
+        .confirmacion-transaccion-page .action-btn.confirm:hover::before {
+            opacity: 1;
+        }
+
+        .confirmacion-transaccion-page .action-btn.confirm:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 28px rgba(16, 185, 129, 0.4);
+        }
+
+        .confirmacion-transaccion-page .action-btn span,
+        .confirmacion-transaccion-page .action-btn svg {
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Biometric auth card */
+        .confirmacion-transaccion-page .biometric-card {
+            animation: ct-fadeInUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.5s backwards;
+        }
+
+        .confirmacion-transaccion-page .biometric-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+
+        .confirmacion-transaccion-page .biometric-header .icon {
+            font-size: 1.3rem;
+        }
+
+        .confirmacion-transaccion-page .biometric-header h3 {
+            font-size: 0.95rem;
+            font-weight: 700;
+            color: var(--text);
+        }
+
+        .confirmacion-transaccion-page .biometric-description {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-bottom: 16px;
+            line-height: 1.5;
+        }
+
+        .confirmacion-transaccion-page .biometric-options {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .confirmacion-transaccion-page .biometric-btn {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            padding: 20px 16px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--glass-border);
+            border-radius: 14px;
+            color: var(--text);
+            font-size: 0.85rem;
+            font-weight: 600;
+            font-family: inherit;
+            cursor: pointer;
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .confirmacion-transaccion-page .biometric-btn::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.1), rgba(6, 182, 212, 0.05));
+            opacity: 0;
+            transition: opacity 0.25s;
+        }
+
+        .confirmacion-transaccion-page .biometric-btn:hover::before {
+            opacity: 1;
+        }
+
+        .confirmacion-transaccion-page .biometric-btn:hover {
+            border-color: rgba(255, 255, 255, 0.25);
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+        }
+
+        .confirmacion-transaccion-page .biometric-btn:active {
+            transform: translateY(-1px);
+        }
+
+        .confirmacion-transaccion-page .biometric-icon {
+            width: 56px;
+            height: 56px;
+            border-radius: 16px;
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 8px 20px rgba(99, 102, 241, 0.3);
+            transition: all 0.3s;
+        }
+
+        .confirmacion-transaccion-page .biometric-btn:hover .biometric-icon {
+            transform: scale(1.05);
+            box-shadow: 0 10px 25px rgba(99, 102, 241, 0.4);
+        }
+
+        .confirmacion-transaccion-page .biometric-icon svg {
+            width: 28px;
+            height: 28px;
+            color: white;
+        }
+
+        .confirmacion-transaccion-page .biometric-label {
+            position: relative;
+            z-index: 1;
+            text-align: center;
+            line-height: 1.3;
+        }
+
+        /* Modal */
+        .confirmacion-transaccion-page .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(8px);
+            z-index: 200;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+        }
+
+        .confirmacion-transaccion-page .modal-overlay.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .confirmacion-transaccion-page .modal {
+            background: rgba(15, 23, 42, 0.95);
+            backdrop-filter: blur(24px);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 28px 24px;
+            max-width: 420px;
+            width: 100%;
+            transform: scale(0.9) translateY(20px);
+            transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+        }
+
+        .confirmacion-transaccion-page .modal-overlay.active .modal {
+            transform: scale(1) translateY(0);
+        }
+
+        .confirmacion-transaccion-page .modal-icon {
+            width: 64px;
+            height: 64px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--success), #059669);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 16px;
+            box-shadow: 0 10px 30px rgba(16, 185, 129, 0.3);
+        }
+
+        .confirmacion-transaccion-page .modal-icon svg {
+            width: 32px;
+            height: 32px;
+            color: white;
+        }
+
+        .confirmacion-transaccion-page .modal h3 {
+            text-align: center;
+            font-size: 1.2rem;
+            font-weight: 700;
+            margin-bottom: 8px;
+            color: var(--text);
+        }
+
+        .confirmacion-transaccion-page .modal p {
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 0.88rem;
+            line-height: 1.5;
+            margin-bottom: 20px;
+        }
+
+        .confirmacion-transaccion-page .modal-details {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            padding: 14px;
+            margin-bottom: 20px;
+        }
+
+        .confirmacion-transaccion-page .modal-detail-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 6px 0;
+            font-size: 0.85rem;
+        }
+
+        .confirmacion-transaccion-page .modal-detail-row:not(:last-child) {
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            padding-bottom: 10px;
+            margin-bottom: 10px;
+        }
+
+        .confirmacion-transaccion-page .modal-detail-row .label {
+            color: var(--text-muted);
+        }
+
+        .confirmacion-transaccion-page .modal-detail-row .value {
+            font-weight: 700;
+            color: var(--text);
+        }
+
+        .confirmacion-transaccion-page .modal-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .confirmacion-transaccion-page .modal-btn {
+            flex: 1;
+            padding: 14px;
+            border-radius: 12px;
+            font-size: 0.9rem;
+            font-weight: 700;
+            font-family: inherit;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: none;
+        }
+
+        .confirmacion-transaccion-page .modal-btn.cancel {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--glass-border);
+            color: var(--text);
+        }
+
+        .confirmacion-transaccion-page .modal-btn.cancel:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .confirmacion-transaccion-page .modal-btn.confirm {
+            background: linear-gradient(135deg, var(--success), #059669);
+            color: white;
+            box-shadow: 0 6px 16px rgba(16, 185, 129, 0.3);
+        }
+
+        .confirmacion-transaccion-page .modal-btn.confirm:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 24px rgba(16, 185, 129, 0.4);
+        }
+
+        /* Toast */
+        .confirmacion-transaccion-page .toast {
+            position: fixed;
+            top: 80px;
+            left: 50%;
+            transform: translate(-50%, calc(-100% - 100px));
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+            background: rgba(15, 23, 42, 0.95);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 12px 20px;
+            border-radius: 12px;
+            font-size: 0.875rem;
+            color: var(--text);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            z-index: 1000;
+            transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s ease, visibility 0s linear 0.4s;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+            max-width: 90vw;
+        }
+
+        .confirmacion-transaccion-page .toast.show {
+            transform: translate(-50%, 0);
+        
+            opacity: 1;
+            visibility: visible;
+            pointer-events: auto;
+            transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s ease, visibility 0s;
+        }
+
+        .confirmacion-transaccion-page .toast.success {
+            border-color: rgba(16, 185, 129, 0.3);
+        }
+
+        .confirmacion-transaccion-page .toast.info {
+            border-color: rgba(99, 102, 241, 0.3);
+        }
+
+        .confirmacion-transaccion-page .toast.warning {
+            border-color: rgba(245, 158, 11, 0.3);
+        }
+
+        @keyframes ct-fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Responsive - Tablet */
+        @media (min-width: 640px) {
+            .confirmacion-transaccion-page .main-container {
+                padding: 32px 24px;
+            }
+
+            .confirmacion-transaccion-page .header {
+                padding: 18px 24px;
+            }
+
+            .confirmacion-transaccion-page .glass-card {
+                padding: 28px 24px;
+            }
+
+            .confirmacion-transaccion-page .header-title {
+                font-size: 1.1rem;
+            }
+
+            .confirmacion-transaccion-page .detail-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .confirmacion-transaccion-page .success-banner {
+                padding: 22px 28px;
+            }
+
+            .confirmacion-transaccion-page .success-text h2 {
+                font-size: 1.25rem;
+            }
+
+            .confirmacion-transaccion-page .biometric-options {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        /* Responsive - Desktop */
+        @media (min-width: 1024px) {
+            .confirmacion-transaccion-page .main-container {
+                padding: 40px 32px;
+            }
+
+            .confirmacion-transaccion-page .header {
+                padding: 20px 32px;
+            }
+
+            .confirmacion-transaccion-page .glass-card {
+                padding: 32px 28px;
+            }
+
+            .confirmacion-transaccion-page .header-title {
+                font-size: 1.2rem;
+            }
+
+            .confirmacion-transaccion-page .detail-grid {
+                grid-template-columns: 1fr 1fr 1fr;
+            }
+
+            .confirmacion-transaccion-page .action-buttons {
+                max-width: 500px;
+                margin-left: auto;
+                margin-right: auto;
+            }
+        }
+
+        /* Reduced motion */
+        @media (prefers-reduced-motion: reduce) {
+            .confirmacion-transaccion-page, .confirmacion-transaccion-page *, .confirmacion-transaccion-page *::before, .confirmacion-transaccion-page *::after {
+                animation-duration: 0.01ms !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
+
+        /* Focus visible */
+        .confirmacion-transaccion-page button:focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
+        }
+
+        /* Scrollbar */
+        .confirmacion-transaccion-page ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        .confirmacion-transaccion-page ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .confirmacion-transaccion-page ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+        }
+
+        .confirmacion-transaccion-page ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+/* La página es independiente del shell: restaura el flujo normal y el scroll del documento. */
+html.confirmacion-transaccion-html {
+  height: auto;
+  min-height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+  background: #0a0e27;
+}
+
+body.confirmacion-transaccion-body {
+  display: block;
+  height: auto;
+  min-height: 100vh;
+  margin: 0;
+  padding: 0 0 40px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  align-items: initial;
+  justify-content: initial;
+  /* Otros módulos del template dejan perspective en body; eso rompe position: fixed. */
+  perspective: none;
+}
+
+.confirmacion-transaccion-page {
+  width: 100%;
+  min-height: 100vh;
+}

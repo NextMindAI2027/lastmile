@@ -1,0 +1,56 @@
+/*
+ * Ajustes de la ruta /monitor y /monitor-copia.
+ * Las clases visuales viven en template.css; aquí solo se restauran las reglas
+ * que otras pantallas del template global sobrescriben (body, ancho y header).
+ */
+body.monitor-page-standalone {
+  display: block;
+  width: 100%;
+  height: auto;
+  min-height: 100vh;
+  margin: 0;
+  padding: 0 0 40px;
+  overflow-x: hidden;
+  overflow-y: visible;
+  align-items: initial;
+  justify-content: initial;
+}
+
+.monitor-page {
+  width: 100%;
+  min-height: 100vh;
+}
+
+.monitor-page .header {
+  margin: 0;
+  padding: 16px;
+}
+
+.monitor-page .header-content,
+.monitor-page .main-container {
+  max-width: 1400px;
+}
+
+.monitor-page .main-container {
+  padding: 24px 16px;
+}
+
+@media (min-width: 640px) {
+  .monitor-page .header {
+    padding: 14px 24px;
+  }
+
+  .monitor-page .main-container {
+    padding: 28px 24px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .monitor-page .header {
+    padding: 14px 32px;
+  }
+
+  .monitor-page .main-container {
+    padding: 32px;
+  }
+}

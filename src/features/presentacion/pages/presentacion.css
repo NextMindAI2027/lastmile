@@ -1,0 +1,135 @@
+/* Ajustes de pantalla completa para la presentación migrada. Los estilos
+   visuales base viven en template.css; este archivo restaura el layout de la
+   vista y los botones que hoy colisionan con otras pantallas globales. */
+
+html.presentacion-page,
+body.presentacion-page {
+  height: 100%;
+  overflow: hidden;
+}
+
+body.presentacion-page {
+  display: block;
+  align-items: initial;
+  justify-content: initial;
+  height: 100vh;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background: #0a0e27;
+  color: var(--text);
+}
+
+.presentacion-screen {
+  position: relative;
+  width: 100%;
+  height: 100vh;
+  overflow: hidden;
+  background: #0a0e27;
+}
+
+.presentacion-screen .bg-blob {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(100px);
+  opacity: 0.35;
+  animation: float 20s ease-in-out infinite;
+}
+
+.presentacion-screen .blob-1 {
+  width: 600px;
+  height: 600px;
+  background: #6366f1;
+  top: -200px;
+  left: -200px;
+}
+
+.presentacion-screen .blob-2 {
+  width: 500px;
+  height: 500px;
+  background: #06b6d4;
+  bottom: -150px;
+  right: -150px;
+  animation-delay: -7s;
+}
+
+.presentacion-screen .blob-3 {
+  width: 400px;
+  height: 400px;
+  background: #8b5cf6;
+  top: 40%;
+  left: 30%;
+  animation-delay: -14s;
+  opacity: 0.2;
+}
+
+/* .btn se reutiliza en varias pantallas legacy; se recupera la variante de
+   presentación dentro de su raíz para no alterar las demás vistas. */
+.presentacion-screen .btn {
+  flex: 0 1 auto;
+  width: auto;
+  padding: 14px 28px;
+  border-radius: 14px;
+  font-size: 0.92rem;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  border: none;
+  text-decoration: none;
+}
+
+.presentacion-screen .btn svg {
+  width: 18px;
+  height: 18px;
+}
+
+.presentacion-screen .btn-primary {
+  background: linear-gradient(135deg, var(--primary), var(--purple));
+  color: white;
+  box-shadow: 0 8px 24px rgba(99, 102, 241, 0.4);
+  position: relative;
+  overflow: hidden;
+}
+
+.presentacion-screen .btn-primary::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, var(--primary-light), var(--primary));
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.presentacion-screen .btn-primary:hover::before {
+  opacity: 1;
+}
+
+.presentacion-screen .btn-primary:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 32px rgba(99, 102, 241, 0.5);
+}
+
+.presentacion-screen .btn-primary span,
+.presentacion-screen .btn-primary svg {
+  position: relative;
+  z-index: 1;
+}
+
+.presentacion-screen .btn-ghost {
+  background: var(--glass-bg);
+  backdrop-filter: blur(20px);
+  border: 1px solid var(--glass-border);
+  color: var(--text);
+}
+
+.presentacion-screen .btn-ghost:hover {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.25);
+  transform: translateY(-3px);
+}

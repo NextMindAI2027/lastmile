@@ -1,0 +1,569 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Navigate, useNavigate } from 'react-router-dom';
+import {
+  clearSession,
+  getSession,
+  logout,
+  type AdminEvent,
+  type AdminNode,
+  type AdminSummary,
+  type AdminUser,
+  type AuthSession,
+  type VisibleShipment,
+} from '../../../services/auth';
+import ApoyoIncidentePage from '../../apoyoincidente/pages/ApoyoIncidentePage';
+import MetricsPage from '../../metricas/pages/MetricsPage';
+import MetricasEstandarPage from '../../metricas/pages/MetricasEstandarPage';
+import ShippingRouteListPage from '../../shippingroute/pages/ShippingRouteListPage';
+import AdminDashboardView from '../components/AdminDashboardView';
+import AdminNodesView from '../components/AdminNodesView';
+import AdminPackagesView from '../components/AdminPackagesView';
+import AdminShipmentChatModal from '../components/AdminShipmentChatModal';
+import AdminShipmentTimelineModal from '../components/AdminShipmentTimelineModal';
+import AdminUserInfoModal from '../components/AdminUserInfoModal';
+import PanelAdminIcon from '../components/PanelAdminIcon';
+import PanelAdminSidebar from '../components/PanelAdminSidebar';
+import PanelAdminTopbar from '../components/PanelAdminTopbar';
+import AdminTransactionsView from '../components/AdminTransactionsView';
+import AdminUsersView from '../components/AdminUsersView';
+import NextMindLogo from '../../../shared/brand/NextMindLogo';
+import type {
+  PanelAdminNavTarget,
+  PanelAdminParticipant,
+  PanelAdminToastState,
+  PanelAdminToastType,
+  PanelAdminView,
+} from '../models/paneladmin.model';
+import { paneladminService } from '../services/paneladmin.service';
+import {
+  dispatchShipmentTracking,
+  downloadCsv,
+  errorMessage,
+  initialsOf,
+  roleLabel,
+  shipmentTrackingDetail,
+  statusLabel,
+  VIEW_META,
+} from '../utils/paneladmin.helpers';
+import './paneladmin.css';
+
+type Props = { embedded?: boolean };
+
+export default function PanelAdminPage({ embedded = false }: Props) {
+  const session = useMemo(() => getSession(), []);
+
+  if (!session) return <Navigate to="/login" replace />;
+  if (!session.user.is_admin && session.user.role !== 'administrador') {
+    return <Navigate to="/app/home" replace />;
+  }
+
+  return <PanelAdminContent session={session} embedded={embedded} />;
+}
+
+function PanelAdminContent({ session, embedded }: { session: AuthSession; embedded: boolean }) {
+  const navigate = useNavigate();
+  const mounted = useRef(true);
+  const toastTimer = useRef<number | null>(null);
+  const summaryRequest = useRef(0);
+  const usersRequest = useRef(0);
+  const packagesRequest = useRef(0);
+  const eventsRequest = useRef(0);
+  const nodesRequest = useRef(0);
+  const usersViewActive = useRef(false);
+
+  const [view, setView] = useState<PanelAdminView>('dashboard');
+  const [days, setDays] = useState(7);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const [toast, setToast] = useState<PanelAdminToastState | null>(null);
+
+  const [summary, setSummary] = useState<AdminSummary | null>(null);
+  const [summaryLoading, setSummaryLoading] = useState(true);
+  const [summaryError, setSummaryError] = useState<string | null>(null);
+
+  const [users, setUsers] = useState<AdminUser[]>([]);
+  const [usersQuery, setUsersQuery] = useState('');
+  const [usersLoading, setUsersLoading] = useState(false);
+  const [usersError, setUsersError] = useState<string | null>(null);
+
+  const [packages, setPackages] = useState<VisibleShipment[]>([]);
+  const [packageFilter, setPackageFilter] = useState('');
+  const [packagesLoading, setPackagesLoading] = useState(false);
+  const [packagesError, setPackagesError] = useState<string | null>(null);
+  const [chatShipment, setChatShipment] = useState<VisibleShipment | null>(null);
+  const [timelineShipment, setTimelineShipment] = useState<VisibleShipment | null>(null);
+  const [userInfoParticipant, setUserInfoParticipant] = useState<PanelAdminParticipant | null>(null);
+
+  const [events, setEvents] = useState<AdminEvent[]>([]);
+  const [eventsLoading, setEventsLoading] = useState(false);
+  const [eventsError, setEventsError] = useState<string | null>(null);
+
+  const [nodes, setNodes] = useState<AdminNode[]>([]);
+  const [nodesLoading, setNodesLoading] = useState(false);
+  const [nodesError, setNodesError] = useState<string | null>(null);
+
+  const userName = String(session.user.name || 'Administrador');
+
+  const showToast = useCallback((message: string, type: PanelAdminToastType = 'info') => {
+    setToast({ message, type });
+    if (toastTimer.current !== null) window.clearTimeout(toastTimer.current);
+    toastTimer.current = window.setTimeout(() => {
+      setToast(null);
+      toastTimer.current = null;
+    }, 3000);
+  }, []);
+
+  const loadSummary = useCallback(async (range = days) => {
+    const requestId = ++summaryRequest.current;
+    setSummaryLoading(true);
+    setSummaryError(null);
+    try {
+      const data = await paneladminService.getSummary(session, range);
+      if (!mounted.current || requestId !== summaryRequest.current) return;
+      setSummary(data);
+    } catch (error) {
+      if (!mounted.current || requestId !== summaryRequest.current) return;
+      const message = errorMessage(error, 'No fue posible cargar las métricas');
+      setSummaryError(message);
+      showToast(`⚠️ ${message}`, 'error');
+    } finally {
+      if (mounted.current && requestId === summaryRequest.current) setSummaryLoading(false);
+    }
+  }, [days, session, showToast]);
+
+  const loadUsers = useCallback(async (query: string) => {
+    const requestId = ++usersRequest.current;
+    setUsersLoading(true);
+    setUsersError(null);
+    try {
+      const data = await paneladminService.getUsers(session, query);
+      if (!mounted.current || requestId !== usersRequest.current) return;
+      setUsers(Array.isArray(data) ? data : []);
+    } catch (error) {
+      if (!mounted.current || requestId !== usersRequest.current) return;
+      setUsers([]);
+      setUsersError(errorMessage(error, 'No fue posible cargar los usuarios'));
+    } finally {
+      if (mounted.current && requestId === usersRequest.current) setUsersLoading(false);
+    }
+  }, [session]);
+
+  const loadPackages = useCallback(async () => {
+    const requestId = ++packagesRequest.current;
+    setPackagesLoading(true);
+    setPackagesError(null);
+    try {
+      const data = await paneladminService.getPackages(session);
+      if (!mounted.current || requestId !== packagesRequest.current) return;
+      setPackages(Array.isArray(data) ? data : []);
+    } catch (error) {
+      if (!mounted.current || requestId !== packagesRequest.current) return;
+      setPackages([]);
+      setPackagesError(errorMessage(error, 'No fue posible cargar los paquetes'));
+    } finally {
+      if (mounted.current && requestId === packagesRequest.current) setPackagesLoading(false);
+    }
+  }, [session]);
+
+  const loadEvents = useCallback(async () => {
+    const requestId = ++eventsRequest.current;
+    setEventsLoading(true);
+    setEventsError(null);
+    try {
+      const data = await paneladminService.getEvents(session);
+      if (!mounted.current || requestId !== eventsRequest.current) return;
+      setEvents(Array.isArray(data) ? data : []);
+    } catch (error) {
+      if (!mounted.current || requestId !== eventsRequest.current) return;
+      setEvents([]);
+      setEventsError(errorMessage(error, 'No fue posible cargar las transacciones'));
+    } finally {
+      if (mounted.current && requestId === eventsRequest.current) setEventsLoading(false);
+    }
+  }, [session]);
+
+  const loadNodes = useCallback(async (silent = false) => {
+    const requestId = ++nodesRequest.current;
+    setNodesLoading(true);
+    setNodesError(null);
+    try {
+      const data = await paneladminService.getNodes(session);
+      if (!mounted.current || requestId !== nodesRequest.current) return;
+      setNodes(Array.isArray(data) ? data : []);
+    } catch (error) {
+      if (!mounted.current || requestId !== nodesRequest.current) return;
+      const message = errorMessage(error, 'No fue posible cargar los nodos');
+      setNodesError(message);
+      if (!silent) showToast(`⚠️ ${message}`, 'error');
+    } finally {
+      if (mounted.current && requestId === nodesRequest.current) setNodesLoading(false);
+    }
+  }, [session, showToast]);
+
+  useEffect(() => {
+    if (embedded) return;
+    document.body.classList.add('panel-admin-standalone-page');
+    return () => {
+      document.body.classList.remove('panel-admin-standalone-page');
+    };
+  }, [embedded]);
+
+  useEffect(() => {
+    mounted.current = true;
+    void Promise.all([loadSummary(), loadNodes(true)]);
+
+    const welcomeTimer = window.setTimeout(() => {
+      if (mounted.current) showToast('👋 Bienvenido al Panel de Administración', 'success');
+    }, 600);
+
+    return () => {
+      mounted.current = false;
+      window.clearTimeout(welcomeTimer);
+      if (toastTimer.current !== null) window.clearTimeout(toastTimer.current);
+    };
+    // Solo se ejecuta al montar la pantalla; las recargas las disparan las acciones.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    const active = view === 'users';
+    const wasActive = usersViewActive.current;
+    usersViewActive.current = active;
+    if (!active || !wasActive) return;
+    const timer = window.setTimeout(() => {
+      void loadUsers(usersQuery);
+    }, 350);
+    return () => window.clearTimeout(timer);
+  }, [loadUsers, usersQuery, view]);
+
+  const switchView = useCallback((target: PanelAdminNavTarget) => {
+    if (target === 'rate-management') {
+      navigate('/ratemanagement');
+      return;
+    }
+    if (target === 'config') {
+      showToast('La configuración del sistema estará disponible próximamente', 'info');
+      return;
+    }
+
+    setView(target);
+    if (window.innerWidth < 1024) setSidebarOpen(false);
+
+    if (target === 'dashboard') void loadSummary();
+    else if (target === 'users') void loadUsers(usersQuery);
+    else if (target === 'packages') void loadPackages();
+    else if (target === 'transactions') void loadEvents();
+    else if (target === 'nodes') void loadNodes(false);
+  }, [loadEvents, loadNodes, loadPackages, loadSummary, loadUsers, navigate, showToast, usersQuery]);
+
+  const changeDays = (nextDays: number) => {
+    setDays(nextDays);
+    void loadSummary(nextDays);
+  };
+
+  const refreshDashboard = async () => {
+    setRefreshing(true);
+    showToast('Actualizando métricas...', 'info');
+    try {
+      await Promise.all([loadSummary(), loadNodes(true)]);
+    } finally {
+      if (mounted.current) {
+        setRefreshing(false);
+        showToast('✅ Métricas actualizadas', 'success');
+      }
+    }
+  };
+
+  const handleMetricClick = (metric: string) => {
+    if (metric === 'packages') switchView('packages');
+    else if (metric === 'routes') switchView('routes');
+    else if (metric === 'transactions') switchView('transactions');
+    else if (metric === 'block') switchView('nodes');
+    else if (metric === 'incidents') switchView('metrics');
+  };
+
+  const handleNotifications = () => {
+    if (summary?.recent_events?.length) switchView('transactions');
+    else showToast('Sin eventos recientes', 'info');
+  };
+
+  const handleProfile = () => {
+    showToast(`Perfil: ${userName} — Administrador`, 'info');
+  };
+
+  const handleLogout = async () => {
+    if (!window.confirm('¿Deseas cerrar sesión de administrador?')) return;
+    const session = getSession();
+    if (session) await logout(session);
+    clearSession();
+    navigate('/login');
+  };
+
+  const exportCurrentView = () => {
+    const stamp = new Date().toISOString().slice(0, 10);
+
+    if (view === 'users') {
+      downloadCsv(`admin-usuarios-${stamp}.csv`, [
+        ['Nombre', 'Email', 'Rol', 'Empresa', 'Ciudad', 'Calificación', 'Reseñas', 'Estado', 'Registro'],
+        ...users.map(user => [
+          user.name,
+          user.email,
+          roleLabel(user.role),
+          user.company || '',
+          user.city || '',
+          user.rating_avg ?? '',
+          user.rating_count ?? 0,
+          user.is_active ? 'Activo' : 'Inactivo',
+          user.created_at || '',
+        ]),
+      ]);
+    } else if (view === 'packages') {
+      const filtered = packageFilter
+        ? packages.filter(shipment => shipment.status === packageFilter)
+        : packages;
+      downloadCsv(`admin-paquetes-${stamp}.csv`, [
+        ['Código', 'Estado', 'Origen', 'Destino', 'Remitente', 'Receptor', 'Transportista', 'Valor', 'Moneda', 'Creado'],
+        ...filtered.map(shipment => [
+          shipment.code,
+          statusLabel(shipment.status),
+          shipment.origin,
+          shipment.destination,
+          shipment.sender_name || '',
+          shipment.recipient_name || '',
+          shipment.carrier_name || '',
+          shipment.accepted_value ?? shipment.declared_value ?? '',
+          shipment.declared_value_currency || 'COP',
+          shipment.created_at || '',
+        ]),
+      ]);
+    } else if (view === 'transactions') {
+      downloadCsv(`admin-transacciones-${stamp}.csv`, [
+        ['Fecha', 'Evento', 'Agregado', 'ID agregado', 'Actor', 'Rol actor', 'Versión'],
+        ...events.map(event => [
+          event.occurred_at || '',
+          event.event_type,
+          event.aggregate_type,
+          event.aggregate_id,
+          event.actor_name || event.actor_id || '',
+          event.actor_role ? roleLabel(event.actor_role) : '',
+          event.version,
+        ]),
+      ]);
+    } else if (view === 'nodes') {
+      downloadCsv(`admin-nodos-${stamp}.csv`, [
+        ['Nombre', 'Email', 'Rol', 'Estado', 'ID de nodo', 'Registro'],
+        ...nodes.map(node => [
+          node.name,
+          node.email,
+          roleLabel(node.role),
+          node.is_active ? 'Activo' : 'Inactivo',
+          node.bc_node_id || '',
+          node.created_at || '',
+        ]),
+      ]);
+    } else if (summary) {
+      const totals = summary.totals || {};
+      downloadCsv(`admin-dashboard-${days}d-${stamp}.csv`, [
+        ['Métrica', 'Valor'],
+        ['Paquetes', totals.packages ?? 0],
+        ['Rutas', totals.routes ?? 0],
+        ['Usuarios', totals.users ?? 0],
+        ['Nodos', totals.nodes ?? 0],
+        ['Nodos activos', totals.active_nodes ?? 0],
+        ['Transacciones', totals.transactions ?? 0],
+        [`Transacciones últimos ${days} días`, totals.transactions_period ?? 0],
+        ['Eventos hoy', totals.events_today ?? 0],
+        ['Entregados', totals.delivered ?? 0],
+        ['En tránsito', totals.in_transit ?? 0],
+        ['Pendientes', totals.pending ?? 0],
+        ['Cancelados', totals.cancelled ?? 0],
+        [],
+        ['Fecha', 'Paquetes', 'Transacciones', 'Entregas'],
+        ...(summary.series || []).map(point => [point.date, point.packages, point.transactions, point.deliveries]),
+      ]);
+    } else {
+      showToast('Sin datos para exportar todavía', 'info');
+      return;
+    }
+
+    showToast('✅ Exportación generada', 'success');
+  };
+
+  const handleTracking = (shipment: VisibleShipment) => {
+    dispatchShipmentTracking(shipmentTrackingDetail(shipment));
+  };
+
+  const handleChat = (shipment: VisibleShipment) => {
+    setChatShipment(shipment);
+  };
+
+  const handleTimeline = (shipment: VisibleShipment) => {
+    setTimelineShipment(shipment);
+  };
+
+  const handleUserInfo = (participant: PanelAdminParticipant) => {
+    setUserInfoParticipant(participant);
+  };
+
+  const meta = VIEW_META[view];
+
+  return (
+    <div className={`panel-admin-page${embedded ? ' embedded' : ''}`}>
+      <div className="bg-blob blob-1" />
+      <div className="bg-blob blob-2" />
+      <div className="bg-blob blob-3" />
+
+      <div className={`toast${toast ? ` ${toast.type} show` : ''}`} id="toast">
+        <PanelAdminIcon name="check" strokeWidth={2.5} style={{ width: 18, height: 18 }} />
+        <span id="toastMessage">{toast?.message ?? 'Mensaje'}</span>
+      </div>
+
+      <PanelAdminTopbar
+        userName={userName}
+        initials={initialsOf(userName)}
+        onToggleSidebar={() => setSidebarOpen(open => !open)}
+        onNotifications={handleNotifications}
+        onProfile={handleProfile}
+        onLogout={handleLogout}
+      />
+
+      <div className="layout">
+        <PanelAdminSidebar
+          activeView={view}
+          usersCount={summary?.totals.users ?? 0}
+          packagesCount={summary?.totals.packages ?? 0}
+          open={sidebarOpen}
+          onClose={() => setSidebarOpen(false)}
+          onNavigate={switchView}
+        />
+
+        <main className="main">
+          <div className="page-header" style={{ display: view === 'routes' ? 'none' : undefined }}>
+            <div className="page-title-group">
+              <h1 id="adminPageTitle">{meta.title}</h1>
+              <p id="adminPageSubtitle">{meta.subtitle}</p>
+            </div>
+            <div className="page-actions">
+              <button className="btn btn-ghost" id="refreshBtn" type="button" onClick={() => void refreshDashboard()}>
+                <PanelAdminIcon name="refresh" className={refreshing ? 'is-spinning' : undefined} />
+                <span>Actualizar</span>
+              </button>
+              <button className="btn btn-primary" id="exportBtn" type="button" onClick={exportCurrentView}>
+                <PanelAdminIcon name="export" />
+                <span>Exportar</span>
+              </button>
+            </div>
+          </div>
+
+          <section className="admin-view" data-admin-view="dashboard" hidden={view !== 'dashboard'}>
+            <AdminDashboardView
+              summary={summary}
+              summaryLoading={summaryLoading}
+              summaryError={summaryError}
+              nodes={nodes}
+              nodesLoading={nodesLoading}
+              nodesError={nodesError}
+              days={days}
+              onDaysChange={changeDays}
+              onMetricClick={handleMetricClick}
+              onRefreshNodes={() => void loadNodes(false)}
+              onRecentEventClick={() => switchView('transactions')}
+              onChartPoint={message => showToast(message, 'info')}
+            />
+          </section>
+
+          <section className="admin-view" data-admin-view="users" hidden={view !== 'users'}>
+            <AdminUsersView
+              users={users}
+              query={usersQuery}
+              loading={usersLoading}
+              error={usersError}
+              onQueryChange={setUsersQuery}
+              onRefresh={() => void loadUsers(usersQuery)}
+            />
+          </section>
+
+          <section className="admin-view" data-admin-view="packages" hidden={view !== 'packages'}>
+            <AdminPackagesView
+              packages={packages}
+              filter={packageFilter}
+              loading={packagesLoading}
+              error={packagesError}
+              onFilterChange={setPackageFilter}
+              onRefresh={() => void loadPackages()}
+              onTracking={handleTracking}
+              onChat={handleChat}
+              onTimeline={handleTimeline}
+              onUserInfo={handleUserInfo}
+            />
+          </section>
+
+          <section className="admin-view" data-admin-view="transactions" hidden={view !== 'transactions'}>
+            <AdminTransactionsView
+              events={events}
+              loading={eventsLoading}
+              error={eventsError}
+              onRefresh={() => void loadEvents()}
+            />
+          </section>
+
+          <section className="admin-view" data-admin-view="nodes" hidden={view !== 'nodes'}>
+            <AdminNodesView
+              nodes={nodes}
+              loading={nodesLoading}
+              error={nodesError}
+              onRefresh={() => void loadNodes(false)}
+            />
+          </section>
+
+          <section className="admin-view" data-admin-view="metrics" hidden={view !== 'metrics'}>
+            <div id="adminMetricsMount"><MetricsPage /></div>
+          </section>
+
+          <section className="admin-view" data-admin-view="standard-metrics" hidden={view !== 'standard-metrics'}>
+            <div id="adminStandardMetricsMount"><MetricasEstandarPage /></div>
+          </section>
+
+          <section className="admin-view" data-admin-view="incident-support" hidden={view !== 'incident-support'}>
+            <div id="adminIncidentSupportMount"><ApoyoIncidentePage /></div>
+          </section>
+
+          <section className="admin-view" data-admin-view="routes" hidden={view !== 'routes'}>
+            <div id="adminRoutesMount"><ShippingRouteListPage /></div>
+          </section>
+        </main>
+      </div>
+
+      <footer className="panel-admin-footer" id="panelAdminFooter">
+        <span className="panel-admin-footer-copy">
+          © {new Date().getFullYear()} NextMindAI S.A.S. Todos los derechos reservados.
+        </span>
+        <NextMindLogo className="panel-admin-nextmind-logo" />
+      </footer>
+
+      {chatShipment && (
+        <AdminShipmentChatModal
+          session={session}
+          shipment={chatShipment}
+          onClose={() => setChatShipment(null)}
+        />
+      )}
+
+      {timelineShipment && (
+        <AdminShipmentTimelineModal
+          session={session}
+          shipment={timelineShipment}
+          onClose={() => setTimelineShipment(null)}
+        />
+      )}
+
+      {userInfoParticipant && (
+        <AdminUserInfoModal
+          session={session}
+          participant={userInfoParticipant}
+          onClose={() => setUserInfoParticipant(null)}
+        />
+      )}
+    </div>
+  );
+}

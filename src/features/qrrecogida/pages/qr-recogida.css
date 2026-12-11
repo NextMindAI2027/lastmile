@@ -1,0 +1,42 @@
+/* Ajustes de la ruta /qrrecogida. Las clases base viven en template.css. */
+body.qr-recogida-standalone {
+  display: block;
+  width: 100%;
+  padding: 0 0 40px;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.qr-recogida-page {
+  min-height: 100vh;
+}
+
+.qr-recogida-page .header-content,
+.qr-recogida-page .main-container {
+  max-width: 900px;
+}
+
+.qr-recogida-page .history-item {
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  appearance: none;
+}
+
+.qr-recogida-page .history-empty {
+  padding: 30px 20px;
+  color: var(--text-muted);
+  font-size: 0.88rem;
+  text-align: center;
+}
+
+.qr-recogida-page .history-empty-icon {
+  margin-bottom: 8px;
+  font-size: 2.5rem;
+  opacity: 0.5;
+}
+
+.qr-recogida-page .history-empty p {
+  margin: 0;
+}

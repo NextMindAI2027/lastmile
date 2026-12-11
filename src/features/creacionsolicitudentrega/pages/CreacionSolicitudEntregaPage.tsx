@@ -1,0 +1,1667 @@
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from 'react';
+import { useNavigate } from 'react-router-dom';
+import AddressModal from '../../address/components/AddressModal';
+import AddressStandardWarning from '../../address/components/AddressStandardWarning';
+import { COLOMBIA_DEPARTMENTS } from '../../address/data/colombia';
+import {
+  formatAddressValue,
+  validateAddress,
+  type AddressTarget,
+  type AddressValue,
+} from '../../address/models/address.model';
+import UploadFiles, { type UploadFilesHandle } from '../../uploadfiles/components/UploadFiles';
+import DeliveryDate, {
+  EMPTY_DELIVERY_DATE,
+  parseDeliveryDateValue,
+  type DeliveryDateError,
+  type DeliveryDateValue,
+} from '../components/deliveryDate';
+import { creacionsolicitudentregaService } from '../services/creacionsolicitudentrega.service';
+import {
+  clearSession,
+  getSession,
+  type ShipmentAddressInput,
+  type ShipmentAttachmentUpload,
+  type ShipmentCreatePayload,
+  type VisibleShipment,
+} from '../../../services/auth';
+import { isValidPhone, sanitizePhoneInput } from '../../../utils/phone';
+import './creacion-solicitud-entrega.css';
+
+export type ShipmentRequestVariant = 'paquete' | 'carga';
+
+type Props = {
+  embedded?: boolean;
+  cargoNature?: 'Paquetería' | 'Carga Pesada';
+  variant?: ShipmentRequestVariant;
+};
+
+type Step = 1 | 2 | 3 | 4 | 5;
+
+type FieldKey =
+  | 'description'
+  | 'weight'
+  | 'declaredValue'
+  | 'originAddress'
+  | 'senderName'
+  | 'senderPhone'
+  | 'destinationAddress'
+  | 'recipientName'
+  | 'recipientPhone'
+  | 'recipientEmail'
+  | 'deliveryDate'
+  | 'deliveryHour'
+  | 'deliveryMinute'
+  | 'deliveryMeridiem'
+  | 'paymentTiming'
+  | 'paymentMethod'
+  | 'paymentProvider';
+
+type FieldErrors = Partial<Record<FieldKey, boolean>>;
+type PaymentTiming = NonNullable<ShipmentCreatePayload['payment_timing']>;
+type PaymentMethod = NonNullable<ShipmentCreatePayload['payment_method']>;
+type PaymentProvider = NonNullable<ShipmentCreatePayload['payment_provider']>;
+
+type ToastState = {
+  message: string;
+  type: 'success' | 'info' | 'error';
+};
+
+type RecipientHintState = 'idle' | 'checking' | 'registered' | 'unregistered' | 'error';
+
+type ValidationResult = {
+  valid: boolean;
+  labels: string[];
+  errors: FieldErrors;
+  deliveryError: DeliveryDateError;
+  focusSelector?: string;
+};
+
+type PreviousShipmentsState = {
+  status: 'idle' | 'loading' | 'ready' | 'error';
+  shipments: VisibleShipment[];
+  error?: string;
+};
+
+const TOTAL_STEPS = 5;
+const STEP_NUMBERS: Step[] = [1, 2, 3, 4, 5];
+
+const STEP_FIELDS: Record<Step, FieldKey[]> = {
+  1: ['description', 'weight', 'declaredValue'],
+  2: ['originAddress', 'senderName', 'senderPhone'],
+  3: [
+    'destinationAddress',
+    'recipientName',
+    'recipientPhone',
+    'recipientEmail',
+    'deliveryDate',
+    'deliveryHour',
+    'deliveryMinute',
+    'deliveryMeridiem',
+  ],
+  4: [],
+  5: ['paymentTiming', 'paymentMethod', 'paymentProvider'],
+};
+
+const IDLE_RECIPIENT_HINT = 'Validaremos si el correo pertenece a un receptor registrado.';
+const REGISTERED_RECIPIENT_HINT = (name: string) => `Receptor registrado: ${name}. Completamos sus datos de entrega.`;
+const UNREGISTERED_RECIPIENT_HINT = 'Correo sin cuenta de receptor: el envío se marcará como “Receptor no registrado” y el transportista entregará a un tercero.';
+const RECIPIENT_LOOKUP_ERROR_HINT = 'No pudimos validar el correo ahora. Puedes continuar; se verificará al crear el envío.';
+
+function toNumber(value: string): number | null {
+  if (!value.trim()) return null;
+  const parsed = Number.parseFloat(value.replace(',', '.'));
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+function formatDeclaredValue(value: string): string {
+  const digits = value.replace(/\D/g, '').slice(0, 12);
+  return digits ? `$ ${Number(digits).toLocaleString('es-CO')}` : '';
+}
+
+function parseDeclaredValue(value: string): number | null {
+  const digits = value.replace(/\D/g, '');
+  const parsed = Number.parseInt(digits, 10);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+function isValidEmail(value: string): boolean {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
+}
+
+function toShipmentAddress(value: AddressValue): ShipmentAddressInput {
+  return {
+    country_code: 'CO',
+    department: value.departamento,
+    city: value.ciudad,
+    address_line: value.direccion,
+  };
+}
+
+function buildAddressInitialValue(
+  formattedAddress: string,
+  data: AddressValue | null,
+): Partial<AddressValue> {
+  if (data) {
+    return {
+      departamento: data.departamento,
+      ciudad: data.ciudad,
+      direccion: data.direccion,
+      indicacion: data.indicacion,
+    };
+  }
+  const parts = formattedAddress.split(',').map(part => part.trim()).filter(Boolean);
+  if (parts.length === 3 && COLOMBIA_DEPARTMENTS[parts[2]]) {
+    return {
+      direccion: parts[0],
+      ciudad: parts[1],
+      departamento: parts[2],
+    };
+  }
+  return { direccion: formattedAddress.trim() };
+}
+
+function focusSelectorForField(key: FieldKey): string {
+  if (key === 'paymentTiming') return 'input[name="paymentTiming"]';
+  if (key === 'paymentMethod') return 'input[name="paymentMethod"]';
+  if (key === 'paymentProvider') return '#transferProviders';
+  return `#${key}`;
+}
+
+function PackageIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
+      <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
+      <line x1="12" y1="22.08" x2="12" y2="12" />
+    </svg>
+  );
+}
+
+function UserIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+      <circle cx="12" cy="7" r="4" />
+    </svg>
+  );
+}
+
+function MapPinIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+      <circle cx="12" cy="10" r="3" />
+    </svg>
+  );
+}
+
+function CardIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="1" y="4" width="22" height="16" rx="2" ry="2" />
+      <line x1="1" y1="10" x2="23" y2="10" />
+    </svg>
+  );
+}
+
+function CheckIcon({ size = 18 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <polyline points="20 6 9 17 4 12" />
+    </svg>
+  );
+}
+
+function CloseIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <line x1="18" y1="6" x2="6" y2="18" />
+      <line x1="6" y1="6" x2="18" y2="18" />
+    </svg>
+  );
+}
+
+function WarningIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+      <line x1="12" y1="9" x2="12" y2="13" />
+      <line x1="12" y1="17" x2="12.01" y2="17" />
+    </svg>
+  );
+}
+
+function ArrowLeftIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <line x1="19" y1="12" x2="5" y2="12" />
+      <polyline points="12 19 5 12 12 5" />
+    </svg>
+  );
+}
+
+function ArrowRightIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <line x1="5" y1="12" x2="19" y2="12" />
+      <polyline points="12 5 19 12 12 19" />
+    </svg>
+  );
+}
+
+function FileTextIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+      <polyline points="14 2 14 8 20 8" />
+      <line x1="16" y1="13" x2="8" y2="13" />
+      <line x1="16" y1="17" x2="8" y2="17" />
+    </svg>
+  );
+}
+
+function CopyIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+    </svg>
+  );
+}
+
+function HomeIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+      <polyline points="9 22 9 12 15 12 15 22" />
+    </svg>
+  );
+}
+
+function DollarIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <line x1="12" y1="1" x2="12" y2="23" />
+      <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
+    </svg>
+  );
+}
+
+function SectionHeader({ icon, title }: { icon: ReactNode; title: ReactNode }) {
+  return (
+    <div className="section-header">
+      <div className="section-icon">{icon}</div>
+      <div className="section-title">{title}</div>
+    </div>
+  );
+}
+
+export default function CreacionSolicitudEntregaPage({
+  embedded = false,
+  cargoNature = 'Paquetería',
+  variant = cargoNature === 'Carga Pesada' ? 'carga' : 'paquete',
+}: Props) {
+  const navigate = useNavigate();
+  const rootRef = useRef<HTMLDivElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+  const descriptionRef = useRef<HTMLTextAreaElement>(null);
+  const uploadFilesRef = useRef<UploadFilesHandle>(null);
+  const toastTimerRef = useRef<number | null>(null);
+  const closeTimerRef = useRef<number | null>(null);
+  const recipientEmailTouchedRef = useRef(false);
+  const skipRecipientAutofillRef = useRef(false);
+
+  const [currentStep, setCurrentStep] = useState<Step>(1);
+  const [description, setDescription] = useState('');
+  const [weight, setWeight] = useState('');
+  const [declaredValue, setDeclaredValue] = useState('');
+  const [length, setLength] = useState('');
+  const [width, setWidth] = useState('');
+  const [height, setHeight] = useState('');
+  const [distanceKm, setDistanceKm] = useState('');
+
+  const [originAddress, setOriginAddress] = useState('');
+  const [originAddressData, setOriginAddressData] = useState<AddressValue | null>(null);
+  const [senderName, setSenderName] = useState('');
+  const [senderPhone, setSenderPhone] = useState('');
+
+  const [destinationAddress, setDestinationAddress] = useState('');
+  const [destinationAddressData, setDestinationAddressData] = useState<AddressValue | null>(null);
+  const [recipientName, setRecipientName] = useState('');
+  const [recipientPhone, setRecipientPhone] = useState('');
+  const [recipientEmail, setRecipientEmail] = useState('');
+  const [recipientHint, setRecipientHint] = useState<{ state: RecipientHintState; message: string }>({
+    state: 'idle',
+    message: IDLE_RECIPIENT_HINT,
+  });
+
+  const [delivery, setDelivery] = useState<DeliveryDateValue>(EMPTY_DELIVERY_DATE);
+  const [deliveryError, setDeliveryError] = useState<DeliveryDateError>('');
+
+  const [paymentTiming, setPaymentTiming] = useState<PaymentTiming>('contra_entrega');
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('efectivo');
+  const [paymentProvider, setPaymentProvider] = useState<PaymentProvider | ''>('');
+  const [paymentObservation, setPaymentObservation] = useState('');
+
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
+  const [warningOpen, setWarningOpen] = useState(false);
+  const [warningLabels, setWarningLabels] = useState<string[]>([]);
+  const [addressTarget, setAddressTarget] = useState<AddressTarget | null>(null);
+  const [addressStandardWarningTarget, setAddressStandardWarningTarget] = useState<AddressTarget | null>(null);
+
+  const [previousOpen, setPreviousOpen] = useState(false);
+  const [previous, setPrevious] = useState<PreviousShipmentsState>({ status: 'idle', shipments: [] });
+
+  const [toast, setToast] = useState<ToastState | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [createdShipment, setCreatedShipment] = useState<VisibleShipment | null>(null);
+  const [confirmationOpen, setConfirmationOpen] = useState(false);
+
+  const isCargo = variant === 'carga';
+  const packageSingular = isCargo ? 'la carga' : 'el paquete';
+  const packageInformationTitle = isCargo ? '[Información de la Carga]' : '[Información del Paquete]';
+  const stepLabels: ReactNode[] = [
+    isCargo ? <>Datos de la<br />Carga</> : <>Datos del<br />Paquete</>,
+    <>Datos del<br />Remitente</>,
+    <>Datos del<br />Destinatario</>,
+    <>Adjuntos<br />Envío</>,
+    <>Pago<br />Flete</>,
+  ];
+
+  const showToast = useCallback((message: string, type: ToastState['type'] = 'info') => {
+    setToast({ message, type });
+    if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = window.setTimeout(() => setToast(null), 3000);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
+      if (closeTimerRef.current !== null) window.clearTimeout(closeTimerRef.current);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (embedded) return;
+    document.body.classList.add('creation-request-page');
+    return () => document.body.classList.remove('creation-request-page');
+  }, [embedded]);
+
+  useEffect(() => {
+    const session = getSession();
+    if (!session) return;
+    let cancelled = false;
+
+    setSenderName(previousName => previousName.trim() ? previousName : session.user.name || '');
+
+    creacionsolicitudentregaService
+      .getProfile(session)
+      .then(profile => {
+        if (cancelled) return;
+        setSenderName(previousName => previousName.trim() ? previousName : profile.name || '');
+        setSenderPhone(previousPhone => previousPhone.trim() ? previousPhone : sanitizePhoneInput(profile.phone));
+        setOriginAddress(previousAddress => previousAddress.trim() ? previousAddress : profile.address || '');
+      })
+      .catch(() => {
+        // Sin perfil disponible se conserva lo que haya en la sesión.
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    const email = recipientEmail.trim().toLowerCase();
+    if (!email) {
+      setRecipientHint({
+        state: 'idle',
+        message: recipientEmailTouchedRef.current
+          ? 'Ingresa el correo del destinatario para validarlo.'
+          : IDLE_RECIPIENT_HINT,
+      });
+      return;
+    }
+    if (!isValidEmail(email)) {
+      setRecipientHint({ state: 'error', message: 'Ingresa un correo electrónico válido.' });
+      return;
+    }
+
+    let cancelled = false;
+    setRecipientHint({ state: 'checking', message: 'Verificando si el correo está registrado…' });
+    const timer = window.setTimeout(async () => {
+      const session = getSession();
+      if (!session) {
+        if (!cancelled) setRecipientHint({ state: 'error', message: RECIPIENT_LOOKUP_ERROR_HINT });
+        return;
+      }
+      try {
+        const result = await creacionsolicitudentregaService.lookupRecipient(session, email);
+        if (cancelled) return;
+        if (result.registered) {
+          setRecipientHint({
+            state: 'registered',
+            message: REGISTERED_RECIPIENT_HINT(result.name || email),
+          });
+          const skipAutofill = skipRecipientAutofillRef.current;
+          skipRecipientAutofillRef.current = false;
+          if (!skipAutofill) {
+            if (result.name) setRecipientName(result.name);
+            if (result.phone) setRecipientPhone(sanitizePhoneInput(result.phone));
+            if (result.address) {
+              setDestinationAddress(result.address);
+              setDestinationAddressData(null);
+            }
+            clearFieldErrors('destinationAddress', 'recipientName', 'recipientPhone');
+          }
+        } else {
+          setRecipientHint({ state: 'unregistered', message: UNREGISTERED_RECIPIENT_HINT });
+        }
+      } catch {
+        if (!cancelled) setRecipientHint({ state: 'error', message: RECIPIENT_LOOKUP_ERROR_HINT });
+      }
+    }, 420);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [recipientEmail]);
+
+  useEffect(() => {
+    if (!warningOpen && !previousOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      if (warningOpen) {
+        setWarningOpen(false);
+        setWarningLabels([]);
+        return;
+      }
+      setPreviousOpen(false);
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [warningOpen, previousOpen]);
+
+  useLayoutEffect(() => {
+    const field = descriptionRef.current;
+    if (!field) return;
+    field.style.height = 'auto';
+    field.style.height = `${Math.min(field.scrollHeight, 220)}px`;
+    field.style.overflowY = field.scrollHeight > 220 ? 'auto' : 'hidden';
+  }, [description]);
+
+  const clearFieldErrors = (...keys: FieldKey[]) => {
+    setFieldErrors(previousErrors => {
+      if (!keys.some(key => previousErrors[key])) return previousErrors;
+      const next = { ...previousErrors };
+      for (const key of keys) delete next[key];
+      return next;
+    });
+  };
+
+  const updateDelivery = (value: DeliveryDateValue) => {
+    setDelivery(value);
+    setDeliveryError('');
+    clearFieldErrors('deliveryDate', 'deliveryHour', 'deliveryMinute', 'deliveryMeridiem');
+  };
+
+  const openWarning = (labels: string[]) => {
+    setWarningLabels([...new Set(labels)]);
+    setWarningOpen(true);
+  };
+
+  const addressValueFor = (target: AddressTarget) => (
+    target === 'originAddress' ? originAddress : destinationAddress
+  );
+
+  const invalidAddressForStep = (step: Step): AddressTarget | null => {
+    if (step === 2 && originAddress.trim() && !validateAddress(originAddress).isValid) {
+      return 'originAddress';
+    }
+    if (step === 3 && destinationAddress.trim() && !validateAddress(destinationAddress).isValid) {
+      return 'destinationAddress';
+    }
+    return null;
+  };
+
+  const showAddressStandardWarning = (target: AddressTarget) => {
+    setFieldErrors(previous => (previous[target] ? previous : { ...previous, [target]: true }));
+    setAddressStandardWarningTarget(target);
+  };
+
+  const focusAddressField = (target: AddressTarget) => {
+    window.setTimeout(() => {
+      formRef.current?.querySelector<HTMLElement>(`#${target}`)?.focus();
+    }, 0);
+  };
+
+  const closeAddressStandardWarning = () => {
+    const target = addressStandardWarningTarget;
+    setAddressStandardWarningTarget(null);
+    if (target) focusAddressField(target);
+  };
+
+  const openAddressValidationFromWarning = () => {
+    const target = addressStandardWarningTarget;
+    setAddressStandardWarningTarget(null);
+    if (target) setAddressTarget(target);
+  };
+
+  const checkAddressStandard = (target: AddressTarget): boolean => {
+    const value = addressValueFor(target).trim();
+    if (!value || validateAddress(value).isValid) return false;
+    showAddressStandardWarning(target);
+    return true;
+  };
+
+  const focusInvalidField = (selector?: string) => {
+    if (!selector) return;
+    window.setTimeout(() => {
+      const element = formRef.current?.querySelector<HTMLElement>(selector);
+      if (!element) return;
+      element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      element.focus({ preventScroll: true });
+    }, 40);
+  };
+
+  const scrollFormToTop = () => {
+    rootRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const validateStep = (step: Step): ValidationResult => {
+    const result: ValidationResult = {
+      valid: true,
+      labels: [],
+      errors: {},
+      deliveryError: '',
+    };
+
+    const fail = (key: FieldKey, label: string) => {
+      result.valid = false;
+      result.errors[key] = true;
+      if (!result.labels.includes(label)) result.labels.push(label);
+      if (!result.focusSelector) result.focusSelector = focusSelectorForField(key);
+    };
+
+    if (step === 1) {
+      if (!description.trim()) fail('description', 'Descripción');
+      if (!weight.trim() || !Number.isFinite(Number(weight))) fail('weight', 'Peso (kg)');
+      if (!declaredValue.trim()) fail('declaredValue', 'Valor Declarado');
+    }
+
+    if (step === 2) {
+      if (!originAddress.trim()) {
+        fail('originAddress', 'Dirección de Origen');
+      } else if (!validateAddress(originAddress).isValid) {
+        fail('originAddress', 'Dirección de Origen (formato estándar)');
+      }
+      if (!senderName.trim()) fail('senderName', 'Contacto del remitente');
+      if (!senderPhone.trim()) {
+        fail('senderPhone', 'Teléfono del remitente');
+      } else if (!isValidPhone(senderPhone)) {
+        fail('senderPhone', 'Teléfono del remitente (10 números)');
+      }
+    }
+
+    if (step === 3) {
+      if (!destinationAddress.trim()) {
+        fail('destinationAddress', 'Dirección de Destino');
+      } else if (!validateAddress(destinationAddress).isValid) {
+        fail('destinationAddress', 'Dirección de Destino (formato estándar)');
+      }
+      if (!recipientName.trim()) fail('recipientName', 'Contacto del destinatario');
+      if (!recipientPhone.trim()) {
+        fail('recipientPhone', 'Teléfono del destinatario');
+      } else if (!isValidPhone(recipientPhone)) {
+        fail('recipientPhone', 'Teléfono del destinatario (10 números)');
+      }
+      if (!recipientEmail.trim() || !isValidEmail(recipientEmail)) {
+        fail('recipientEmail', 'Correo del destinatario');
+      }
+
+      const selectedDelivery = parseDeliveryDateValue(delivery);
+      const deliveryInPast = selectedDelivery !== null && selectedDelivery.getTime() < Date.now();
+      const deliveryDateTimeValid = selectedDelivery !== null && !deliveryInPast;
+      if (!deliveryDateTimeValid) {
+        for (const key of ['deliveryDate', 'deliveryHour', 'deliveryMinute', 'deliveryMeridiem'] as FieldKey[]) {
+          result.errors[key] = true;
+        }
+        result.valid = false;
+        result.deliveryError = deliveryInPast ? 'past' : 'incomplete';
+        result.labels.push(
+          deliveryInPast
+            ? 'Fecha y Hora de Entrega Deseada (debe ser igual o posterior a la fecha y hora actual)'
+            : 'Fecha y Hora de Entrega Deseada',
+        );
+        if (!result.focusSelector) {
+          result.focusSelector = deliveryInPast ? '#deliveryDate' : '#deliveryHour';
+        }
+      }
+    }
+
+    if (step === 5) {
+      if (!paymentTiming) fail('paymentTiming', 'Momento del pago');
+      if (!paymentMethod) fail('paymentMethod', 'Forma de pago');
+      if (paymentMethod === 'transferencia' && !paymentProvider) {
+        fail('paymentProvider', 'Plataforma de transferencia');
+      }
+    }
+
+    return result;
+  };
+
+  const applyStepValidation = (step: Step, result: ValidationResult) => {
+    setFieldErrors(previousErrors => {
+      const next = { ...previousErrors };
+      for (const key of STEP_FIELDS[step]) delete next[key];
+      for (const key of Object.keys(result.errors) as FieldKey[]) next[key] = true;
+      return next;
+    });
+    if (step === 3) setDeliveryError(result.deliveryError);
+  };
+
+  const handleNext = () => {
+    const result = validateStep(currentStep);
+    applyStepValidation(currentStep, result);
+    if (!result.valid) {
+      const invalidAddress = invalidAddressForStep(currentStep);
+      if (invalidAddress) {
+        showAddressStandardWarning(invalidAddress);
+        return;
+      }
+      openWarning(result.labels);
+      focusInvalidField(result.focusSelector);
+      return;
+    }
+    if (currentStep < TOTAL_STEPS) {
+      setCurrentStep((currentStep + 1) as Step);
+      scrollFormToTop();
+    }
+  };
+
+  const handlePrevious = () => {
+    if (currentStep > 1) {
+      setCurrentStep((currentStep - 1) as Step);
+      scrollFormToTop();
+    }
+  };
+
+  const handleAddressValidated = (value: AddressValue) => {
+    const target = addressTarget;
+    if (!target) return;
+    const formatted = formatAddressValue(value);
+    if (target === 'originAddress') {
+      setOriginAddress(formatted);
+      setOriginAddressData(value);
+      clearFieldErrors('originAddress');
+    } else {
+      setDestinationAddress(formatted);
+      setDestinationAddressData(value);
+      clearFieldErrors('destinationAddress');
+    }
+    setAddressTarget(null);
+    setAddressStandardWarningTarget(null);
+    window.setTimeout(() => {
+      formRef.current?.querySelector<HTMLElement>(`#${target}`)?.focus();
+    }, 0);
+  };
+
+  const closeAddressModal = () => {
+    const target = addressTarget;
+    setAddressTarget(null);
+    if (!target) return;
+    window.setTimeout(() => {
+      formRef.current?.querySelector<HTMLElement>(`#${target}Validate`)?.focus();
+    }, 0);
+  };
+
+  const openPreviousShipments = async () => {
+    setPreviousOpen(true);
+    setPrevious({ status: 'loading', shipments: [] });
+    const session = getSession();
+    if (!session) {
+      setPrevious({ status: 'error', shipments: [], error: 'Sesión no disponible' });
+      return;
+    }
+    try {
+      const shipments = await creacionsolicitudentregaService.listPreviousShipments(session);
+      setPrevious({ status: 'ready', shipments });
+    } catch (cause) {
+      setPrevious({
+        status: 'error',
+        shipments: [],
+        error: cause instanceof Error ? cause.message : 'No fue posible cargar los envíos.',
+      });
+    }
+  };
+
+  const selectPreviousShipment = (shipment: VisibleShipment) => {
+    setDestinationAddress(shipment.destination);
+    setDestinationAddressData(null);
+    setRecipientName(shipment.recipient_name);
+    if (shipment.recipient_email) {
+      recipientEmailTouchedRef.current = true;
+      skipRecipientAutofillRef.current = true;
+      setRecipientEmail(shipment.recipient_email);
+    }
+    clearFieldErrors('destinationAddress', 'recipientName', 'recipientEmail');
+    setPreviousOpen(false);
+    showToast(
+      shipment.recipient_email
+        ? 'Datos del destinatario completados, incluido el correo'
+        : 'Datos del destinatario completados; ingresa el correo manualmente',
+      shipment.recipient_email ? 'success' : 'info',
+    );
+  };
+
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (isSubmitting) return;
+
+    for (const step of STEP_NUMBERS) {
+      const result = validateStep(step);
+      applyStepValidation(step, result);
+      if (!result.valid) {
+        setCurrentStep(step);
+        const invalidAddress = invalidAddressForStep(step);
+        if (invalidAddress) {
+          showAddressStandardWarning(invalidAddress);
+          return;
+        }
+        openWarning(result.labels);
+        focusInvalidField(result.focusSelector);
+        return;
+      }
+    }
+
+    const parsedDelivery = parseDeliveryDateValue(delivery);
+    if (!parsedDelivery) {
+      showToast('Selecciona una fecha y hora de entrega válidas', 'error');
+      return;
+    }
+    const parsedWeight = toNumber(weight);
+    if (parsedWeight === null) {
+      showToast('Ingresa un peso válido', 'error');
+      return;
+    }
+
+    const payload: ShipmentCreatePayload = {
+      description: description.trim(),
+      cargo_nature: cargoNature,
+      weight_kg: parsedWeight,
+      declared_value: parseDeclaredValue(declaredValue),
+      declared_value_currency: 'COP',
+      origin_address: originAddress.trim(),
+      origin_address_data: originAddressData ? toShipmentAddress(originAddressData) : undefined,
+      origin_contact: senderName.trim(),
+      origin_phone: senderPhone.trim(),
+      destination_address: destinationAddress.trim(),
+      destination_address_data: destinationAddressData ? toShipmentAddress(destinationAddressData) : undefined,
+      destination_contact: recipientName.trim(),
+      destination_phone: recipientPhone.trim(),
+      destination_email: recipientEmail.trim(),
+      dimension_length_cm: toNumber(length),
+      dimension_width_cm: toNumber(width),
+      dimension_height_cm: toNumber(height),
+      distancia_km: distanceKm.trim() ? toNumber(distanceKm) : null,
+      delivery_date: delivery.date,
+      delivery_datetime: parsedDelivery.toISOString(),
+      payment_timing: paymentTiming,
+      payment_method: paymentMethod,
+      payment_provider: paymentMethod === 'transferencia' ? (paymentProvider || null) : null,
+      payment_observation: paymentObservation.trim(),
+    };
+
+    const attachments: ShipmentAttachmentUpload[] = uploadFilesRef.current?.getAttachments() ?? [];
+
+    setIsSubmitting(true);
+    try {
+      const session = getSession();
+      if (!session) {
+        navigate('/login', { replace: true });
+        throw new Error('Tu sesión ha expirado. Inicia sesión nuevamente.');
+      }
+
+      const created = await creacionsolicitudentregaService.createWithAttachments(session, payload, attachments);
+      setCreatedShipment(created);
+      setConfirmationOpen(true);
+
+      if (created.idempotent_replay) {
+        showToast('Ya existía una solicitud con estos datos; se reutilizó el envío existente.', 'info');
+      }
+      if (created.recipient_not_registered) {
+        showToast('El envío quedó marcado como “Receptor no registrado”; el transportista deberá entregarlo a un tercero.', 'info');
+      }
+    } catch (cause) {
+      const message = cause instanceof Error ? cause.message : 'No fue posible crear la solicitud';
+      if (/sesión|token|autenticación|401/i.test(message)) {
+        clearSession();
+        navigate('/login', { replace: true });
+      }
+      showToast(message, 'error');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const copyShipmentNumber = async () => {
+    const number = createdShipment?.code ?? '';
+    try {
+      await navigator.clipboard.writeText(number);
+      showToast('Número de envío copiado al portapapeles', 'success');
+    } catch {
+      showToast('No se pudo copiar el número', 'error');
+    }
+  };
+
+  const acceptConfirmation = () => {
+    setConfirmationOpen(false);
+    showToast('Solicitud creada correctamente', 'success');
+    if (closeTimerRef.current !== null) window.clearTimeout(closeTimerRef.current);
+    closeTimerRef.current = window.setTimeout(() => {
+      if (embedded) {
+        window.dispatchEvent(new CustomEvent('close-create-request'));
+      } else {
+        window.history.back();
+      }
+    }, 800);
+  };
+
+  const warningMessage = warningLabels.length === 1
+    ? 'Por favor, completa el siguiente campo obligatorio:'
+    : warningLabels.length > 1
+      ? 'Por favor, completa los siguientes campos obligatorios:'
+      : 'Por favor, completa todos los campos obligatorios antes de continuar.';
+
+  const paymentTimingLabel = paymentTiming === 'pago_recogida' ? 'Pago en recogida' : 'Pago contra entrega';
+  const paymentProviderLabel = paymentProvider === 'nequi'
+    ? 'NEQUI'
+    : paymentProvider === 'daviplata'
+      ? 'Daviplata'
+      : paymentProvider === 'otros'
+        ? 'Otros'
+        : '';
+  const paymentMethodLabel = paymentMethod === 'transferencia'
+    ? `Transferencia${paymentProviderLabel ? ` · ${paymentProviderLabel}` : ''}`
+    : 'Efectivo';
+  const summaryPayment = `${paymentTimingLabel} · ${paymentMethodLabel}`;
+  const summaryValue = parseDeclaredValue(declaredValue);
+
+  return (
+    <div ref={rootRef} className={`creation-request-page${embedded ? ' embedded' : ''}`}>
+      <div className="bg-blob blob-1" />
+      <div className="bg-blob blob-2" />
+      <div className="bg-blob blob-3" />
+
+      <div className={`toast ${toast?.type ?? 'info'}${toast ? ' show' : ''}`} id="toast" role="status" aria-live="polite">
+        <CheckIcon size={18} />
+        <span id="toastMessage">{toast?.message ?? ''}</span>
+      </div>
+
+      <div
+        className={`modal-overlay${previousOpen ? ' active' : ''}`}
+        id="modalOverlay"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="previousShipmentsTitle"
+        aria-hidden={!previousOpen}
+        onClick={event => {
+          if (event.target === event.currentTarget) setPreviousOpen(false);
+        }}
+      >
+        <div className="modal">
+          <div className="modal-header">
+            <div className="modal-title" id="previousShipmentsTitle">
+              <PackageIcon />
+              Envíos Anteriores
+            </div>
+            <button type="button" className="modal-close" id="modalClose" onClick={() => setPreviousOpen(false)} aria-label="Cerrar envíos anteriores">
+              <CloseIcon />
+            </button>
+          </div>
+          <div className="modal-body" id="modalBody">
+            {previous.status === 'loading' && (
+              <p className="modal-state-message">Cargando envíos anteriores…</p>
+            )}
+            {previous.status === 'error' && (
+              <p className="modal-state-message error">{previous.error}</p>
+            )}
+            {previous.status === 'ready' && previous.shipments.length === 0 && (
+              <p className="modal-state-message">No tienes envíos entregados anteriores.</p>
+            )}
+            {previous.status === 'ready' && previous.shipments.map(shipment => (
+              <div
+                key={shipment.id}
+                className="shipment-item"
+                role="button"
+                tabIndex={0}
+                onClick={() => selectPreviousShipment(shipment)}
+                onKeyDown={event => {
+                  if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    selectPreviousShipment(shipment);
+                  }
+                }}
+              >
+                <div className="shipment-header">
+                  <div className="package-id shipment-id">{shipment.code}</div>
+                  <div className="shipment-date">{new Date(shipment.created_at).toLocaleString('es-CO')}</div>
+                </div>
+                <div className="shipment-details">
+                  <div className="shipment-detail">
+                    <div>
+                      <div className="shipment-detail-label">Origen</div>
+                      <div className="shipment-detail-value">{shipment.origin}</div>
+                    </div>
+                  </div>
+                  <div className="shipment-detail">
+                    <div>
+                      <div className="shipment-detail-label">Destino</div>
+                      <div className="shipment-detail-value">{shipment.destination}</div>
+                    </div>
+                  </div>
+                  <div className="shipment-detail">
+                    <div>
+                      <div className="shipment-detail-label">Remitente</div>
+                      <div className="shipment-detail-value">{shipment.sender_name}</div>
+                    </div>
+                  </div>
+                  <div className="shipment-detail">
+                    <div>
+                      <div className="shipment-detail-label">Destinatario</div>
+                      <div className="shipment-detail-value">{shipment.recipient_name}</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <div
+        className={`modal-overlay${warningOpen ? ' active' : ''}`}
+        id="warningOverlay"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="warningTitle"
+        aria-hidden={!warningOpen}
+        onClick={event => {
+          if (event.target === event.currentTarget) {
+            setWarningOpen(false);
+            setWarningLabels([]);
+          }
+        }}
+      >
+        <div className="modal warning-modal">
+          <div className="modal-header">
+            <h3 id="warningTitle">
+              <WarningIcon />
+              Campos Incompletos
+            </h3>
+            <button
+              type="button"
+              className="modal-close"
+              id="warningClose"
+              aria-label="Cerrar advertencia"
+              onClick={() => {
+                setWarningOpen(false);
+                setWarningLabels([]);
+              }}
+            >
+              <CloseIcon />
+            </button>
+          </div>
+          <div className="modal-body">
+            <p id="warningMessage">{warningMessage}</p>
+            <ul className="warning-field-list" id="warningMissingFields" hidden={warningLabels.length === 0}>
+              {warningLabels.map(label => <li key={label}>{label}</li>)}
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div
+        className={`modal-overlay${confirmationOpen ? ' active' : ''}`}
+        id="confirmationOverlay"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="confirmationTitle"
+        aria-hidden={!confirmationOpen}
+      >
+        <div className="modal confirmation-modal">
+          <div className="modal-body">
+            <div className="confirmation-success-icon">
+              <CheckIcon size={44} />
+            </div>
+
+            <h2 className="confirmation-title" id="confirmationTitle">¡Solicitud Creada!</h2>
+
+            <div className="shipment-number-box">
+              <div className="shipment-number-label">
+                Número de Envío:
+                <div className="shipment-number-value">
+                  <span className="package-id" id="newShipmentNumber">{createdShipment?.code ?? ''}</span>
+                  <button type="button" className="copy-btn" id="copyNumberBtn" title="Copiar número" onClick={copyShipmentNumber}>
+                    <CopyIcon />
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div className="confirmation-summary">
+              <div className="summary-title">
+                <FileTextIcon />
+                Resumen del Envío
+              </div>
+              <div className="summary-grid">
+                <div className="summary-item">
+                  <div className="summary-item-icon"><MapPinIcon /></div>
+                  <div className="summary-item-content">
+                    <div className="summary-item-label">Origen</div>
+                    <div className="summary-item-value" id="summaryOrigin">{createdShipment?.origin ?? '-'}</div>
+                  </div>
+                </div>
+                <div className="summary-item">
+                  <div className="summary-item-icon"><MapPinIcon /></div>
+                  <div className="summary-item-content">
+                    <div className="summary-item-label">Destino</div>
+                    <div className="summary-item-value" id="summaryDestination">{createdShipment?.destination ?? '-'}</div>
+                  </div>
+                </div>
+                <div className="summary-item">
+                  <div className="summary-item-icon"><UserIcon /></div>
+                  <div className="summary-item-content">
+                    <div className="summary-item-label">Remitente</div>
+                    <div className="summary-item-value" id="summarySender">{createdShipment?.sender_name ?? '-'}</div>
+                  </div>
+                </div>
+                <div className="summary-item">
+                  <div className="summary-item-icon"><UserIcon /></div>
+                  <div className="summary-item-content">
+                    <div className="summary-item-label">Destinatario</div>
+                    <div className="summary-item-value" id="summaryRecipient">{createdShipment?.recipient_name || '-'}</div>
+                  </div>
+                </div>
+                <div className="summary-item">
+                  <div className="summary-item-icon"><PackageIcon /></div>
+                  <div className="summary-item-content">
+                    <div className="summary-item-label">Peso</div>
+                    <div className="summary-item-value" id="summaryWeight">
+                      {createdShipment ? `${createdShipment.weight_kg} kg` : '-'}
+                    </div>
+                  </div>
+                </div>
+                <div className="summary-item">
+                  <div className="summary-item-icon"><DollarIcon /></div>
+                  <div className="summary-item-content">
+                    <div className="summary-item-label">Valor Declarado</div>
+                    <div className="summary-item-value" id="summaryValue">
+                      {summaryValue != null ? `$${summaryValue.toLocaleString('es-CO')}` : '-'}
+                    </div>
+                  </div>
+                </div>
+                <div className="summary-item">
+                  <div className="summary-item-icon"><CardIcon /></div>
+                  <div className="summary-item-content">
+                    <div className="summary-item-label">Pago Flete</div>
+                    <div className="summary-item-value" id="summaryPayment">{summaryPayment}</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="confirmation-actions">
+              <button type="button" className="btn btn-secondary" id="viewDashboardBtn" onClick={acceptConfirmation}>
+                <HomeIcon />
+                <span>Aceptar</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="container">
+        <div className="stepper">
+          <div className="step-line">
+            <div
+              className="step-line-progress"
+              id="stepProgress"
+              style={{ width: `${((currentStep - 1) / (TOTAL_STEPS - 1)) * 100}%` }}
+            />
+          </div>
+          <div className="stepper-container">
+            {stepLabels.map((label, index) => {
+              const number = index + 1;
+              const completed = currentStep > number;
+              const active = currentStep === number;
+              return (
+                <div
+                  key={number}
+                  className={`step${active ? ' active' : ''}${completed ? ' completed' : ''}`}
+                  data-step={number}
+                >
+                  <div className="step-circle">{completed ? <CheckIcon size={18} /> : number}</div>
+                  <div className="step-label">{label}</div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="form-card">
+          <form ref={formRef} id="shipmentForm" className="app-form" noValidate onSubmit={handleSubmit}>
+            <div className={`form-section${currentStep === 1 ? ' active' : ''}`} data-section="1">
+              <SectionHeader icon={<PackageIcon />} title={packageInformationTitle} />
+
+              <div className="form-group">
+                <label className="form-label" htmlFor="description">Descripción <span className="required">*</span></label>
+                <textarea
+                  ref={descriptionRef}
+                  className={`form-textarea${fieldErrors.description ? ' error' : ''}`}
+                  id="description"
+                  name="description"
+                  rows={1}
+                  placeholder="Ej: Caja con documentos y equipos electrónicos"
+                  value={description}
+                  onChange={event => {
+                    setDescription(event.target.value);
+                    clearFieldErrors('description');
+                  }}
+                  required
+                />
+              </div>
+
+              <div className="form-row cols-4">
+                <div className="form-group">
+                  <label className="form-label" htmlFor="weight">Peso (kg) <span className="required">*</span></label>
+                  <input
+                    type="number"
+                    className={`form-input${fieldErrors.weight ? ' error' : ''}`}
+                    id="weight"
+                    name="weight"
+                    placeholder="15.5"
+                    step="0.1"
+                    value={weight}
+                    onChange={event => {
+                      setWeight(event.target.value);
+                      clearFieldErrors('weight');
+                    }}
+                    required
+                  />
+                </div>
+                <div className="form-group">
+                  <label className="form-label" htmlFor="length">Largo (cm)</label>
+                  <input
+                    type="number"
+                    className="form-input"
+                    id="length"
+                    step="0.1"
+                    value={length}
+                    onChange={event => setLength(event.target.value)}
+                  />
+                </div>
+                <div className="form-group">
+                  <label className="form-label" htmlFor="width">Ancho (cm)</label>
+                  <input
+                    type="number"
+                    className="form-input"
+                    id="width"
+                    step="0.1"
+                    value={width}
+                    onChange={event => setWidth(event.target.value)}
+                  />
+                </div>
+                <div className="form-group">
+                  <label className="form-label" htmlFor="height">Alto (cm)</label>
+                  <input
+                    type="number"
+                    className="form-input"
+                    id="height"
+                    step="0.1"
+                    value={height}
+                    onChange={event => setHeight(event.target.value)}
+                  />
+                </div>
+              </div>
+
+              <div className="form-row cols-2">
+                <div className="form-group">
+                  <label className="form-label" htmlFor="declaredValue">Valor Declarado <span className="required">*</span></label>
+                  <input
+                    type="text"
+                    className={`form-input${fieldErrors.declaredValue ? ' error' : ''}`}
+                    id="declaredValue"
+                    name="declaredValue"
+                    placeholder="$ 2.500.000"
+                    value={declaredValue}
+                    onChange={event => {
+                      setDeclaredValue(formatDeclaredValue(event.target.value));
+                      clearFieldErrors('declaredValue');
+                    }}
+                    onBlur={() => setDeclaredValue(formatDeclaredValue(declaredValue))}
+                    required
+                  />
+                </div>
+                <div className="form-group">
+                  <label className="form-label" htmlFor="distanceKm">Distancia estimada (km)</label>
+                  <input
+                    type="number"
+                    className="form-input"
+                    id="distanceKm"
+                    name="distanceKm"
+                    placeholder="Ej: 395"
+                    step="0.1"
+                    min="0"
+                    value={distanceKm}
+                    onChange={event => setDistanceKm(event.target.value)}
+                  />
+                  <div className="form-hint">Ayuda a los transportistas a calcular su oferta.</div>
+                </div>
+              </div>
+            </div>
+
+            <div className={`form-section${currentStep === 2 ? ' active' : ''}`} data-section="2">
+              <SectionHeader icon={<UserIcon />} title="Datos del Remitente" />
+
+              <div className="form-group">
+                <label className="form-label" htmlFor="originAddress">Dirección de Origen <span className="required">*</span></label>
+                <div className="address-field-row">
+                  <input
+                    type="text"
+                    className={`form-input${fieldErrors.originAddress ? ' error' : ''}`}
+                    id="originAddress"
+                    name="originAddress"
+                    placeholder="KR 7 # 45-12, Bogotá D.C."
+                    value={originAddress}
+                    onChange={event => {
+                      setOriginAddress(event.target.value);
+                      setOriginAddressData(null);
+                      clearFieldErrors('originAddress');
+                    }}
+                    onBlur={event => {
+                      const next = event.relatedTarget as HTMLElement | null;
+                      if (next?.id === 'originAddressValidate') return;
+                      checkAddressStandard('originAddress');
+                    }}
+                    required
+                  />
+                  <button
+                    type="button"
+                    className="address-validate-btn"
+                    id="originAddressValidate"
+                    aria-label="Validar dirección de origen"
+                    onClick={() => setAddressTarget('originAddress')}
+                  >
+                    <MapPinIcon />
+                    Validar
+                  </button>
+                </div>
+              </div>
+
+              <div className="contact-row">
+                <div className="form-group">
+                  <label className="form-label" htmlFor="senderName">Contacto <span className="required">*</span></label>
+                  <input
+                    type="text"
+                    className={`form-input${fieldErrors.senderName ? ' error' : ''}`}
+                    id="senderName"
+                    name="senderName"
+                    placeholder="Juan Pérez"
+                    value={senderName}
+                    onChange={event => {
+                      setSenderName(event.target.value);
+                      clearFieldErrors('senderName');
+                    }}
+                    required
+                  />
+                </div>
+                <div className="form-group">
+                  <label className="form-label" htmlFor="senderPhone">Teléfono <span className="required">*</span></label>
+                  <input
+                    type="tel"
+                    className={`form-input${fieldErrors.senderPhone ? ' error' : ''}`}
+                    id="senderPhone"
+                    name="senderPhone"
+                    placeholder="3001234567"
+                    inputMode="numeric"
+                    autoComplete="tel-national"
+                    value={senderPhone}
+                    onChange={event => {
+                      const value = sanitizePhoneInput(event.target.value);
+                      setSenderPhone(value);
+                      if (isValidPhone(value)) clearFieldErrors('senderPhone');
+                    }}
+                    required
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className={`form-section${currentStep === 3 ? ' active' : ''}`} data-section="3">
+              <SectionHeader icon={<MapPinIcon />} title="Datos del Destinatario" />
+
+              <div className="recipient-top-row">
+                <button type="button" className="prev-shipments-btn" id="prevShipmentsBtn" onClick={openPreviousShipments}>
+                  <FileTextIcon />
+                  Envío Anterior
+                </button>
+                <div className="form-group">
+                  <label className="form-label" htmlFor="recipientEmail">Correo del destinatario <span className="required">*</span></label>
+                  <input
+                    type="email"
+                    className={`form-input${fieldErrors.recipientEmail ? ' error' : ''}`}
+                    id="recipientEmail"
+                    name="recipientEmail"
+                    placeholder="destinatario@correo.com"
+                    value={recipientEmail}
+                    onChange={event => {
+                      recipientEmailTouchedRef.current = true;
+                      skipRecipientAutofillRef.current = false;
+                      setRecipientEmail(event.target.value);
+                      clearFieldErrors('recipientEmail');
+                    }}
+                    required
+                  />
+                </div>
+              </div>
+              <div
+                className="recipient-lookup-hint"
+                id="recipientLookupHint"
+                data-state={recipientHint.state}
+                role="status"
+                aria-live="polite"
+              >
+                {recipientHint.message}
+              </div>
+
+              <div className="form-group">
+                <label className="form-label" htmlFor="destinationAddress">Dirección de Destino <span className="required">*</span></label>
+                <div className="address-field-row">
+                  <input
+                    type="text"
+                    className={`form-input${fieldErrors.destinationAddress ? ' error' : ''}`}
+                    id="destinationAddress"
+                    name="destinationAddress"
+                    placeholder="Cra 45 # 10-20, Medellín"
+                    value={destinationAddress}
+                    onChange={event => {
+                      setDestinationAddress(event.target.value);
+                      setDestinationAddressData(null);
+                      clearFieldErrors('destinationAddress');
+                    }}
+                    onBlur={event => {
+                      const next = event.relatedTarget as HTMLElement | null;
+                      if (next?.id === 'destinationAddressValidate') return;
+                      checkAddressStandard('destinationAddress');
+                    }}
+                    required
+                  />
+                  <button
+                    type="button"
+                    className="address-validate-btn"
+                    id="destinationAddressValidate"
+                    aria-label="Validar dirección de destino"
+                    onClick={() => setAddressTarget('destinationAddress')}
+                  >
+                    <MapPinIcon />
+                    Validar
+                  </button>
+                </div>
+              </div>
+
+              <div className="contact-row">
+                <div className="form-group">
+                  <label className="form-label" htmlFor="recipientName">Contacto <span className="required">*</span></label>
+                  <input
+                    type="text"
+                    className={`form-input${fieldErrors.recipientName ? ' error' : ''}`}
+                    id="recipientName"
+                    name="recipientName"
+                    placeholder="María Gómez"
+                    value={recipientName}
+                    onChange={event => {
+                      setRecipientName(event.target.value);
+                      clearFieldErrors('recipientName');
+                    }}
+                    required
+                  />
+                </div>
+                <div className="form-group">
+                  <label className="form-label" htmlFor="recipientPhone">Teléfono <span className="required">*</span></label>
+                  <input
+                    type="tel"
+                    className={`form-input${fieldErrors.recipientPhone ? ' error' : ''}`}
+                    id="recipientPhone"
+                    name="recipientPhone"
+                    placeholder="3109876543"
+                    inputMode="numeric"
+                    autoComplete="tel-national"
+                    value={recipientPhone}
+                    onChange={event => {
+                      const value = sanitizePhoneInput(event.target.value);
+                      setRecipientPhone(value);
+                      if (isValidPhone(value)) clearFieldErrors('recipientPhone');
+                    }}
+                    required
+                  />
+                </div>
+              </div>
+
+              <div id="deliveryDateHost">
+                <DeliveryDate value={delivery} error={deliveryError} onChange={updateDelivery} />
+              </div>
+            </div>
+
+            <div className={`form-section${currentStep === 4 ? ' active' : ''}`} data-section="4">
+              <div id="uploadFilesHost">
+                <UploadFiles ref={uploadFilesRef} />
+              </div>
+            </div>
+
+            <div className={`form-section${currentStep === 5 ? ' active' : ''}`} data-section="5">
+              <SectionHeader icon={<CardIcon />} title="Pago del Flete" />
+
+              <div className="form-group">
+                <label className="form-label">Momento del pago <span className="required">*</span></label>
+                <div className="payment-options cols-2">
+                  <label className="payment-option">
+                    <input
+                      type="radio"
+                      name="paymentTiming"
+                      value="contra_entrega"
+                      checked={paymentTiming === 'contra_entrega'}
+                      onChange={() => {
+                        setPaymentTiming('contra_entrega');
+                        clearFieldErrors('paymentTiming');
+                      }}
+                    />
+                    <span className="payment-option-body">
+                      <span className="payment-option-title">Pago Contra Entrega</span>
+                      <span className="payment-option-desc">El pago al transportador lo realiza el receptor al recibir {packageSingular}.</span>
+                    </span>
+                  </label>
+                  <label className="payment-option">
+                    <input
+                      type="radio"
+                      name="paymentTiming"
+                      value="pago_recogida"
+                      checked={paymentTiming === 'pago_recogida'}
+                      onChange={() => {
+                        setPaymentTiming('pago_recogida');
+                        clearFieldErrors('paymentTiming');
+                      }}
+                    />
+                    <span className="payment-option-body">
+                      <span className="payment-option-title">Pago Recogida</span>
+                      <span className="payment-option-desc">El pago lo realiza el remitente al entregar {packageSingular} al transportador.</span>
+                    </span>
+                  </label>
+                </div>
+              </div>
+
+              <div className="form-group">
+                <label className="form-label">Forma de pago <span className="required">*</span></label>
+                <div className="payment-options cols-2">
+                  <label className="payment-option">
+                    <input
+                      type="radio"
+                      name="paymentMethod"
+                      value="efectivo"
+                      checked={paymentMethod === 'efectivo'}
+                      onChange={() => {
+                        setPaymentMethod('efectivo');
+                        clearFieldErrors('paymentMethod', 'paymentProvider');
+                      }}
+                    />
+                    <span className="payment-option-body">
+                      <span className="payment-option-title">Efectivo</span>
+                      <span className="payment-option-desc">El pago se entrega en mano al transportador.</span>
+                    </span>
+                  </label>
+                  <label className="payment-option">
+                    <input
+                      type="radio"
+                      name="paymentMethod"
+                      value="transferencia"
+                      checked={paymentMethod === 'transferencia'}
+                      onChange={() => {
+                        setPaymentMethod('transferencia');
+                        clearFieldErrors('paymentMethod');
+                      }}
+                    />
+                    <span className="payment-option-body">
+                      <span className="payment-option-title">Transferencia</span>
+                      <span className="payment-option-desc">El pago se realiza por medios digitales.</span>
+                    </span>
+                  </label>
+                </div>
+              </div>
+
+              <div className="form-group" id="transferProviders" hidden={paymentMethod !== 'transferencia'} tabIndex={-1}>
+                <label className="form-label">Plataforma de transferencia <span className="required">*</span></label>
+                <div className="payment-options cols-3">
+                  <label className="payment-option payment-provider-option">
+                    <input
+                      type="radio"
+                      name="paymentProvider"
+                      value="nequi"
+                      checked={paymentProvider === 'nequi'}
+                      onChange={() => {
+                        setPaymentProvider('nequi');
+                        clearFieldErrors('paymentProvider');
+                      }}
+                    />
+                    <span className="payment-option-body">
+                      <span className="payment-option-title">NEQUI</span>
+                    </span>
+                  </label>
+                  <label className="payment-option payment-provider-option">
+                    <input
+                      type="radio"
+                      name="paymentProvider"
+                      value="daviplata"
+                      checked={paymentProvider === 'daviplata'}
+                      onChange={() => {
+                        setPaymentProvider('daviplata');
+                        clearFieldErrors('paymentProvider');
+                      }}
+                    />
+                    <span className="payment-option-body">
+                      <span className="payment-option-title">Daviplata</span>
+                    </span>
+                  </label>
+                  <label className="payment-option payment-provider-option">
+                    <input
+                      type="radio"
+                      name="paymentProvider"
+                      value="otros"
+                      checked={paymentProvider === 'otros'}
+                      onChange={() => {
+                        setPaymentProvider('otros');
+                        clearFieldErrors('paymentProvider');
+                      }}
+                    />
+                    <span className="payment-option-body">
+                      <span className="payment-option-title">Otros</span>
+                    </span>
+                  </label>
+                </div>
+              </div>
+
+              <div className="form-hint">Esta información se comparte con el transportista para coordinar el pago del flete.</div>
+
+              <div className="form-group">
+                <label className="form-label" htmlFor="paymentObservation">Observación del pago</label>
+                <textarea
+                  className="form-textarea"
+                  id="paymentObservation"
+                  name="paymentObservation"
+                  rows={3}
+                  maxLength={1000}
+                  placeholder="Ej: Acordar el pago con el transportista al momento de la recogida"
+                  value={paymentObservation}
+                  onChange={event => setPaymentObservation(event.target.value)}
+                />
+                <div className="form-hint">Opcional. Se guardará en la transición de estado del envío.</div>
+              </div>
+            </div>
+
+            <div className="form-actions">
+              {currentStep > 1 && (
+                <button type="button" className="btn btn-primary" id="prevBtn" onClick={handlePrevious}>
+                  <ArrowLeftIcon />
+                  <span>Anterior</span>
+                </button>
+              )}
+              {currentStep < TOTAL_STEPS && (
+                <button type="button" className="btn btn-primary" id="nextBtn" onClick={handleNext}>
+                  <span>Continuar</span>
+                  <ArrowRightIcon />
+                </button>
+              )}
+              {currentStep === TOTAL_STEPS && (
+                <button type="submit" className={`btn btn-primary${isSubmitting ? ' loading' : ''}`} id="submitBtn" disabled={isSubmitting}>
+                  <span>{isSubmitting ? 'Creando solicitud…' : 'Crear Solicitud'}</span>
+                  <CheckIcon size={18} />
+                </button>
+              )}
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <AddressStandardWarning
+        open={addressStandardWarningTarget !== null}
+        onClose={closeAddressStandardWarning}
+        onCorrect={closeAddressStandardWarning}
+        onValidate={openAddressValidationFromWarning}
+      />
+
+      {addressTarget !== null && (
+        <AddressModal
+          open
+          targetLabel={addressTarget === 'originAddress' ? 'origen' : 'destino'}
+          initialValue={
+            addressTarget === 'originAddress'
+              ? buildAddressInitialValue(originAddress, originAddressData)
+              : buildAddressInitialValue(destinationAddress, destinationAddressData)
+          }
+          onClose={closeAddressModal}
+          onValidated={handleAddressValidated}
+        />
+      )}
+    </div>
+  );
+}

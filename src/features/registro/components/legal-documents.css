@@ -1,0 +1,90 @@
+.legal-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 40000;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: #0a0e27;
+}
+
+.legal-modal-document {
+  min-height: 100%;
+}
+
+.legal-document-host {
+  display: block;
+  min-height: 100vh;
+}
+
+.legal-modal-close {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 10px 14px;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  border-radius: 12px;
+  background: rgba(10, 14, 39, 0.82);
+  backdrop-filter: blur(16px);
+  color: #e2e8f0;
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 12px 30px rgba(2, 6, 23, 0.4);
+  transition: all 0.2s ease;
+}
+
+.legal-modal-close:hover {
+  border-color: rgba(129, 140, 248, 0.55);
+  background: rgba(99, 102, 241, 0.2);
+  color: #fff;
+}
+
+.legal-modal-close:focus-visible {
+  outline: 2px solid #22d3ee;
+  outline-offset: 2px;
+}
+
+.legal-modal-close svg {
+  width: 16px;
+  height: 16px;
+}
+
+.checkbox-wrapper.legal-locked {
+  cursor: not-allowed;
+}
+
+.checkbox-wrapper.legal-locked .checkmark {
+  opacity: 0.45;
+}
+
+.checkbox-wrapper.legal-locked .checkbox-text {
+  color: rgba(148, 163, 184, 0.62);
+}
+
+.legal-validation-hint {
+  margin: -6px 0 16px;
+  color: var(--text-muted, #94a3b8);
+  font-size: 0.72rem;
+  line-height: 1.5;
+}
+
+.legal-validation-hint.is-complete {
+  color: var(--success, #10b981);
+}
+
+@media (max-width: 760px) {
+  .legal-document-host {
+    padding-top: 64px;
+  }
+
+  .legal-modal-close {
+    top: 12px;
+    right: 12px;
+    padding: 9px 12px;
+  }
+}

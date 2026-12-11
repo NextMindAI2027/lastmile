@@ -1,0 +1,44 @@
+/* Ajustes de la ruta /qrasignacion. Las clases visuales viven en template.css. */
+body.qr-asignacion-standalone {
+  display: block;
+  width: 100%;
+  padding: 0 0 40px;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.qr-asignacion-page {
+  min-height: 100vh;
+}
+
+.qr-asignacion-page .header-content,
+.qr-asignacion-page .main-container {
+  max-width: 900px;
+}
+
+.qr-asignacion-page .transporter-meta {
+  justify-content: flex-start;
+}
+
+.qr-asignacion-page .verified-badge {
+  position: static;
+  top: auto;
+  right: auto;
+  width: auto;
+  white-space: nowrap;
+}
+
+.qr-asignacion-page .history-header {
+  justify-content: flex-start;
+}
+
+.qr-asignacion-page .history-header h3 {
+  flex: 0 1 auto;
+  text-align: left;
+}
+
+.qr-asignacion-page .qr-center-logo .corporate-logo {
+  display: block;
+  width: 32px;
+  height: 32px;
+}

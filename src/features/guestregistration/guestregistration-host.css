@@ -1,0 +1,32 @@
+/* Resets globales mínimos para la página pública de invitados.
+   El contenido React se renderiza dentro de .guest-registration-page. */
+html.guest-registration-html {
+  height: auto;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scroll-behavior: smooth;
+}
+
+body.guest-registration-page-body {
+  display: block;
+  height: auto;
+  min-height: 100vh;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  perspective: none;
+  background: #f8fafc;
+  color: #0f172a;
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+}
+
+html[data-theme="dark"] body.guest-registration-page-body {
+  background: #0a0f1c;
+  color: #f1f5f9;
+}
+
+.guest-registration-host {
+  display: block;
+  width: 100%;
+  min-height: 100vh;
+}

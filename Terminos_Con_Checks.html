@@ -1,0 +1,1452 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Términos y Condiciones - Entrega-Chain</title>
+    <link href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5.0.8/index.min.css" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --primary: #6366f1;
+            --primary-light: #818cf8;
+            --primary-dark: #4f46e5;
+            --accent: #06b6d4;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --text: #f1f5f9;
+            --text-muted: #94a3b8;
+            --glass-bg: rgba(255, 255, 255, 0.06);
+            --glass-border: rgba(255, 255, 255, 0.12);
+            --glass-hover: rgba(255, 255, 255, 0.1);
+        }
+
+        html { scroll-behavior: smooth; }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: #0a0e27;
+            color: var(--text);
+            min-height: 100vh;
+            position: relative;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+            padding: 20px 16px 40px;
+            line-height: 1.7;
+        }
+
+        .bg-blob {
+            position: fixed;
+            border-radius: 50%;
+            filter: blur(80px);
+            opacity: 0.4;
+            pointer-events: none;
+            z-index: 0;
+            animation: float 20s ease-in-out infinite;
+        }
+
+        .blob-1 { width: 500px; height: 500px; background: #6366f1; top: -150px; left: -150px; }
+        .blob-2 { width: 450px; height: 450px; background: #06b6d4; bottom: -100px; right: -100px; animation-delay: -7s; }
+        .blob-3 { width: 350px; height: 350px; background: #a855f7; top: 40%; left: 30%; animation-delay: -14s; opacity: 0.25; }
+
+        @keyframes float {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            33% { transform: translate(40px, -30px) scale(1.1); }
+            66% { transform: translate(-30px, 40px) scale(0.95); }
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image: 
+                linear-gradient(rgba(255, 255, 255, 0.015) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.015) 1px, transparent 1px);
+            background-size: 40px 40px;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .container {
+            position: relative;
+            z-index: 2;
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        /* Header */
+        .page-header {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 24px;
+            animation: fadeInUp 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .back-btn {
+            width: 44px; height: 44px; border-radius: 12px;
+            background: var(--glass-bg); backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border); color: var(--text);
+            cursor: pointer; display: flex; align-items: center; justify-content: center;
+            transition: all 0.2s; flex-shrink: 0;
+        }
+
+        .back-btn:hover { background: var(--glass-hover); transform: translateX(-2px); }
+        .back-btn svg { width: 20px; height: 20px; }
+
+        .page-title { flex: 1; }
+        .page-title h1 {
+            font-size: 1.5rem; font-weight: 700; letter-spacing: -0.5px; margin-bottom: 2px;
+            background: linear-gradient(135deg, #fff 0%, #cbd5e1 100%);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+        }
+        .page-title p { font-size: 0.85rem; color: var(--text-muted); }
+
+        /* Glass card */
+        .glass-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(24px) saturate(180%);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 32px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2), 0 0 0 1px rgba(255, 255, 255, 0.05) inset;
+            position: relative;
+            overflow: hidden;
+            margin-bottom: 20px;
+            animation: fadeInUp 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .glass-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+        }
+
+        /* Hero banner */
+        .hero-banner {
+            padding: 40px 32px;
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.15) 0%, rgba(6, 182, 212, 0.08) 100%);
+            border: 1px solid rgba(99, 102, 241, 0.3);
+            border-radius: 20px;
+            margin-bottom: 24px;
+            position: relative;
+            overflow: hidden;
+            animation: fadeInUp 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .hero-banner::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+        }
+
+        .hero-icon {
+            width: 64px; height: 64px;
+            border-radius: 16px;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--accent) 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 16px;
+            box-shadow: 0 8px 24px rgba(99, 102, 241, 0.4);
+        }
+
+        .hero-icon svg { width: 32px; height: 32px; color: white; }
+
+        .hero-banner h1 {
+            font-size: 1.8rem;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            margin-bottom: 8px;
+            background: linear-gradient(135deg, #fff 0%, #cbd5e1 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .hero-banner .subtitle {
+            font-size: 0.95rem;
+            color: var(--text-muted);
+            line-height: 1.6;
+        }
+
+        .hero-meta {
+            display: flex;
+            gap: 16px;
+            margin-top: 16px;
+            flex-wrap: wrap;
+        }
+
+        .hero-meta-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 12px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            font-size: 0.78rem;
+            color: var(--text-muted);
+        }
+
+        .hero-meta-item svg { width: 12px; height: 12px; color: var(--primary-light); }
+
+        /* Navigation tabs */
+        .nav-tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 24px;
+            overflow-x: auto;
+            padding-bottom: 4px;
+            scrollbar-width: none;
+        }
+
+        .nav-tabs::-webkit-scrollbar { display: none; }
+
+        .nav-tab {
+            padding: 8px 16px;
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: all 0.2s;
+            white-space: nowrap;
+            text-decoration: none;
+        }
+
+        .nav-tab:hover {
+            background: var(--glass-hover);
+            color: var(--text);
+            border-color: rgba(255, 255, 255, 0.25);
+        }
+
+        .nav-tab.active {
+            background: rgba(99, 102, 241, 0.15);
+            border-color: rgba(99, 102, 241, 0.4);
+            color: var(--primary-light);
+        }
+
+        /* Sections */
+        .terms-section {
+            margin-bottom: 32px;
+            scroll-margin-top: 20px;
+        }
+
+        .section-number {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 28px;
+            height: 28px;
+            border-radius: 8px;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--accent) 100%);
+            color: white;
+            font-size: 0.78rem;
+            font-weight: 800;
+            margin-right: 10px;
+            flex-shrink: 0;
+        }
+
+        .section-title {
+            display: flex;
+            align-items: center;
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: var(--text);
+            margin-bottom: 16px;
+            letter-spacing: -0.3px;
+        }
+
+        .section-content {
+            color: var(--text-muted);
+            font-size: 0.92rem;
+            line-height: 1.8;
+            padding-left: 38px;
+        }
+
+        .section-content p { margin-bottom: 12px; }
+        .section-content strong { color: var(--text); font-weight: 600; }
+
+        .section-content ul {
+            margin: 12px 0;
+            padding-left: 20px;
+        }
+
+        .section-content li { margin-bottom: 8px; }
+        .section-content li::marker { color: var(--primary-light); }
+
+        /* Customizable conditions area - READ ONLY */
+        .custom-conditions {
+            padding: 20px;
+            background: rgba(245, 158, 11, 0.04);
+            border: 1px solid rgba(245, 158, 11, 0.2);
+            border-radius: 12px;
+            margin: 16px 0;
+        }
+
+        .custom-condition-item {
+            display: flex;
+            gap: 12px;
+            padding: 14px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--glass-border);
+            border-radius: 10px;
+            margin-bottom: 10px;
+            align-items: flex-start;
+        }
+
+        .custom-condition-item:last-child { margin-bottom: 0; }
+
+        .custom-condition-number {
+            width: 28px;
+            height: 28px;
+            border-radius: 8px;
+            background: rgba(245, 158, 11, 0.15);
+            border: 1px solid rgba(245, 158, 11, 0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+            font-weight: 800;
+            color: #fbbf24;
+            flex-shrink: 0;
+            font-family: 'SF Mono', Monaco, monospace;
+        }
+
+        .custom-condition-text {
+            flex: 1;
+            font-size: 0.88rem;
+            color: var(--text);
+            line-height: 1.6;
+        }
+
+        .custom-condition-text strong {
+            color: var(--text);
+            font-weight: 700;
+        }
+
+        /* Privacy & SLA section */
+        .info-block {
+            margin: 16px 0 16px 38px;
+            padding: 18px;
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+        }
+
+        .info-block-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--text);
+            margin-bottom: 14px;
+            padding-bottom: 10px;
+            border-bottom: 1px dashed var(--glass-border);
+        }
+
+        .info-block-title .block-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .info-block-title .block-icon.privacy {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--accent) 100%);
+        }
+
+        .info-block-title .block-icon.sla {
+            background: linear-gradient(135deg, #10b981 0%, #06b6d4 100%);
+        }
+
+        .info-block-title .block-icon svg { width: 16px; height: 16px; color: white; }
+
+        /* ====== INFO ITEM CON CHECKBOX ====== */
+        .info-item {
+            display: flex;
+            gap: 12px;
+            padding: 14px;
+            background: rgba(255, 255, 255, 0.02);
+            border-radius: 10px;
+            margin-bottom: 10px;
+            border-left: 3px solid var(--primary);
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+            user-select: none;
+        }
+
+        .info-item:hover {
+            background: rgba(255, 255, 255, 0.04);
+            transform: translateX(2px);
+        }
+
+        .info-item.checked {
+            background: rgba(16, 185, 129, 0.06);
+            border-left-color: var(--success);
+        }
+
+        .info-item.sla-item {
+            border-left-color: var(--success);
+        }
+
+        .info-item.sla-item.checked {
+            background: rgba(16, 185, 129, 0.08);
+        }
+
+        /* Custom Checkbox */
+        .custom-checkbox {
+            width: 24px;
+            height: 24px;
+            border-radius: 6px;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            background: rgba(255, 255, 255, 0.03);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            margin-top: 2px;
+            cursor: pointer;
+        }
+
+        .info-item:hover .custom-checkbox {
+            border-color: rgba(255, 255, 255, 0.4);
+            background: rgba(255, 255, 255, 0.06);
+        }
+
+        .info-item.checked .custom-checkbox {
+            background: linear-gradient(135deg, var(--success) 0%, #059669 100%);
+            border-color: var(--success);
+            box-shadow: 0 2px 8px rgba(16, 185, 129, 0.4);
+            animation: checkBounce 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        @keyframes checkBounce {
+            0% { transform: scale(0.8); }
+            50% { transform: scale(1.15); }
+            100% { transform: scale(1); }
+        }
+
+        .custom-checkbox svg {
+            width: 14px;
+            height: 14px;
+            color: white;
+            opacity: 0;
+            transform: scale(0.5);
+            transition: all 0.2s;
+        }
+
+        .info-item.checked .custom-checkbox svg {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        .info-item-number {
+            width: 28px;
+            height: 28px;
+            border-radius: 8px;
+            background: rgba(99, 102, 241, 0.15);
+            border: 1px solid rgba(99, 102, 241, 0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+            font-weight: 800;
+            color: var(--primary-light);
+            flex-shrink: 0;
+            font-family: 'SF Mono', Monaco, monospace;
+        }
+
+        .info-item.sla-item .info-item-number {
+            background: rgba(16, 185, 129, 0.15);
+            border-color: rgba(16, 185, 129, 0.3);
+            color: #34d399;
+        }
+
+        .info-item-content { flex: 1; min-width: 0; }
+
+        .info-item-title {
+            font-size: 0.88rem;
+            font-weight: 700;
+            color: var(--text);
+            margin-bottom: 4px;
+        }
+
+        .info-item-text {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            line-height: 1.6;
+        }
+
+        /* Progress indicator */
+        .check-progress {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px;
+            background: rgba(99, 102, 241, 0.06);
+            border: 1px solid rgba(99, 102, 241, 0.2);
+            border-radius: 10px;
+            margin-top: 16px;
+            font-size: 0.85rem;
+        }
+
+        .check-progress.privacy-progress {
+            background: rgba(99, 102, 241, 0.06);
+            border-color: rgba(99, 102, 241, 0.2);
+        }
+
+        .check-progress.sla-progress {
+            background: rgba(16, 185, 129, 0.06);
+            border-color: rgba(16, 185, 129, 0.2);
+        }
+
+        .check-progress-icon {
+            width: 28px;
+            height: 28px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .check-progress-icon.privacy {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--accent) 100%);
+        }
+
+        .check-progress-icon.sla {
+            background: linear-gradient(135deg, #10b981 0%, #06b6d4 100%);
+        }
+
+        .check-progress-icon svg { width: 14px; height: 14px; color: white; }
+
+        .check-progress-text {
+            flex: 1;
+            color: var(--text-muted);
+            font-size: 0.82rem;
+        }
+
+        .check-progress-text strong {
+            color: var(--text);
+        }
+
+        .check-progress-bar {
+            width: 80px;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .check-progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--success) 0%, #34d399 100%);
+            border-radius: 3px;
+            transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .check-progress-fill.privacy { background: linear-gradient(90deg, var(--primary-light) 0%, var(--accent) 100%); }
+        .check-progress-fill.sla { background: linear-gradient(90deg, #34d399 0%, #06b6d4 100%); }
+
+        /* Acceptance section */
+        .acceptance-section {
+            padding: 32px;
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.08) 0%, rgba(6, 182, 212, 0.04) 100%);
+            border: 1px solid rgba(16, 185, 129, 0.25);
+            border-radius: 20px;
+            margin-top: 32px;
+            text-align: center;
+        }
+
+        .acceptance-icon {
+            width: 72px;
+            height: 72px;
+            margin: 0 auto 16px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.2), rgba(6, 182, 212, 0.1));
+            border: 2px solid rgba(16, 185, 129, 0.4);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .acceptance-icon svg { width: 36px; height: 36px; color: #34d399; }
+
+        .acceptance-title {
+            font-size: 1.3rem;
+            font-weight: 800;
+            margin-bottom: 8px;
+            background: linear-gradient(135deg, #fff 0%, #cbd5e1 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .acceptance-text {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            line-height: 1.6;
+            margin-bottom: 20px;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .accept-btn {
+            padding: 14px 32px;
+            background: linear-gradient(135deg, var(--success) 0%, #059669 100%);
+            border: none;
+            border-radius: 12px;
+            color: white;
+            font-size: 0.95rem;
+            font-weight: 700;
+            font-family: inherit;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 8px 24px rgba(16, 185, 129, 0.35);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .accept-btn::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, #34d399 0%, var(--success) 100%);
+            opacity: 0;
+            transition: opacity 0.25s;
+        }
+
+        .accept-btn:hover::before { opacity: 1; }
+        .accept-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 32px rgba(16, 185, 129, 0.5);
+        }
+
+        .accept-btn:active { transform: translateY(0); }
+        .accept-btn span, .accept-btn svg { position: relative; z-index: 1; }
+        .accept-btn svg { width: 18px; height: 18px; }
+
+        .accept-btn.accepted {
+            background: linear-gradient(135deg, #059669 0%, #047857 100%);
+            cursor: default;
+        }
+
+        .accept-btn.accepted:hover { transform: none; }
+
+        .accept-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .accept-btn:disabled:hover { transform: none; }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            top: 24px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-100px);
+            background: rgba(15, 23, 42, 0.95);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 12px 20px;
+            border-radius: 12px;
+            font-size: 0.875rem;
+            color: var(--text);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            z-index: 1200;
+            transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+            max-width: 90vw;
+        }
+
+        .toast.show { transform: translateX(-50%) translateY(0); }
+        .toast.success { border-color: rgba(16, 185, 129, 0.3); }
+        .toast.error { border-color: rgba(239, 68, 68, 0.3); }
+        .toast.info { border-color: rgba(99, 102, 241, 0.3); }
+
+        /* Footer */
+        .footer-note {
+            text-align: center;
+            padding: 24px;
+            color: var(--text-muted);
+            font-size: 0.8rem;
+        }
+
+        .footer-note a {
+            color: var(--primary-light);
+            text-decoration: none;
+        }
+
+        .footer-note a:hover { text-decoration: underline; }
+
+        @media (min-width: 640px) {
+            body { padding: 32px 24px 60px; }
+            .page-title h1 { font-size: 1.8rem; }
+            .glass-card { padding: 40px; }
+            .hero-banner { padding: 48px 40px; }
+        }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+        }
+
+        button:focus-visible, a:focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
+        }
+
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.1); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.2); }
+    </style>
+</head>
+<body>
+    <div class="bg-blob blob-1"></div>
+    <div class="bg-blob blob-2"></div>
+    <div class="bg-blob blob-3"></div>
+
+    <!-- Toast -->
+    <div class="toast" id="toast">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width:18px;height:18px;">
+            <polyline points="20 6 9 17 4 12"></polyline>
+        </svg>
+        <span id="toastMessage">Mensaje</span>
+    </div>
+
+    <div class="container">
+        <!-- Header -->
+        <div class="page-header">
+            <button class="back-btn" id="backBtn" title="Volver">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="19" y1="12" x2="5" y2="12"></line>
+                    <polyline points="12 19 5 12 12 5"></polyline>
+                </svg>
+            </button>
+            <div class="page-title">
+                <h1>📜 Términos y Condiciones</h1>
+                <p>Última actualización: 30 de octubre de 2026</p>
+            </div>
+        </div>
+
+        <!-- Hero banner -->
+        <div class="hero-banner">
+            <div class="hero-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                    <polyline points="14 2 14 8 20 8"></polyline>
+                    <line x1="16" y1="13" x2="8" y2="13"></line>
+                    <line x1="16" y1="17" x2="8" y2="17"></line>
+                    <polyline points="10 9 9 9 8 9"></polyline>
+                </svg>
+            </div>
+            <h1>Términos y Condiciones de Uso</h1>
+            <p class="subtitle">
+                Bienvenido a <strong style="color: var(--primary-light);">Entrega-Chain</strong>. 
+                Al utilizar nuestra plataforma de transporte de paquetes de última milla, usted acepta 
+                estar legalmente vinculado por los presentes términos y condiciones. Le rogamos leer 
+                cuidadosamente este documento antes de utilizar nuestros servicios.
+            </p>
+            <div class="hero-meta">
+                <div class="hero-meta-item">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                        <line x1="16" y1="2" x2="16" y2="6"></line>
+                        <line x1="8" y1="2" x2="8" y2="6"></line>
+                        <line x1="3" y1="10" x2="21" y2="10"></line>
+                    </svg>
+                    Vigente desde: 30/10/2026
+                </div>
+                <div class="hero-meta-item">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <line x1="12" y1="8" x2="12" y2="12"></line>
+                        <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                    </svg>
+                    Versión 2.1.0
+                </div>
+                <div class="hero-meta-item">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                    </svg>
+                    Idioma: Español
+                </div>
+            </div>
+        </div>
+
+        <!-- Navigation tabs -->
+        <div class="nav-tabs">
+            <a href="#introduccion" class="nav-tab active">Introducción</a>
+            <a href="#definiciones" class="nav-tab">Definiciones</a>
+            <a href="#servicio" class="nav-tab">Servicio</a>
+            <a href="#usuarios" class="nav-tab">Usuarios</a>
+            <a href="#responsabilidades" class="nav-tab">Responsabilidades</a>
+            <a href="#pagos" class="nav-tab">Pagos</a>
+            <a href="#personalizables" class="nav-tab">Condiciones</a>
+            <a href="#privacidad" class="nav-tab">Privacidad</a>
+            <a href="#sla" class="nav-tab">SLA</a>
+            <a href="#aceptacion" class="nav-tab">Aceptación</a>
+        </div>
+
+        <!-- Introducción -->
+        <div class="glass-card">
+            <div class="terms-section" id="introduccion">
+                <div class="section-title">
+                    <span class="section-number">1</span>
+                    Introducción y Aceptación
+                </div>
+                <div class="section-content">
+                    <p>
+                        Los presentes Términos y Condiciones (en adelante, los <strong>"Términos"</strong>) 
+                        constituyen un acuerdo legal vinculante entre usted (en adelante, el <strong>"Usuario"</strong>) 
+                        y <strong>Entrega-Chain S.A.S.</strong> (en adelante, la <strong>"Plataforma"</strong> o 
+                        <strong>"Entrega-Chain"</strong>), sociedad comercial debidamente constituida conforme a las 
+                        leyes de la República de Colombia.
+                    </p>
+                    <p>
+                        Al registrarse, acceder o utilizar la plataforma Entrega-Chain, sus servicios asociados, 
+                        aplicaciones móviles, sitio web y cualquier otro medio digital a través del cual se presten 
+                        servicios de transporte y logística de paquetes de última milla, usted declara haber leído, 
+                        comprendido y aceptado íntegramente estos Términos, así como nuestra Política de Privacidad.
+                    </p>
+                    <p>
+                        Si usted no está de acuerdo con cualquiera de las disposiciones contenidas en estos Términos, 
+                        le rogamos abstenerse de utilizar la Plataforma. El uso continuado de la Plataforma después 
+                        de cualquier modificación de estos Términos constituirá su aceptación de dichos cambios.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Definiciones -->
+        <div class="glass-card">
+            <div class="terms-section" id="definiciones">
+                <div class="section-title">
+                    <span class="section-number">2</span>
+                    Definiciones
+                </div>
+                <div class="section-content">
+                    <p>Para los efectos de estos Términos, se entenderá por:</p>
+                    <ul>
+                        <li><strong>Plataforma:</strong> El conjunto de aplicaciones, sitios web, APIs y servicios digitales operados por Entrega-Chain que facilitan la conexión entre remitentes, transportistas y destinatarios.</li>
+                        <li><strong>Usuario:</strong> Toda persona natural o jurídica que acceda, se registre o utilice la Plataforma, incluyendo remitentes, transportistas, destinatarios y ayudantes.</li>
+                        <li><strong>Remitente:</strong> El Usuario que solicita el servicio de transporte de un paquete, proporcionando la información de origen, destino y características del mismo.</li>
+                        <li><strong>Transportista:</strong> El Usuario que, habiendo aceptado una solicitud de envío mediante el sistema de pujas, se compromete a realizar el transporte físico del paquete desde el punto de origen hasta el destino.</li>
+                        <li><strong>Destinatario:</strong> La persona natural o jurídica designada por el Remitente para recibir el paquete en el punto de destino final.</li>
+                        <li><strong>Ayudante:</strong> Persona que acompaña al Transportista durante el servicio de entrega y asiste en las operaciones de carga, descarga y verificación.</li>
+                        <li><strong>Paquete:</strong> Bien o mercancía objeto del servicio de transporte, cuyas características (peso, dimensiones, valor declarado) son declaradas por el Remitente.</li>
+                        <li><strong>Envío:</strong> El servicio integral de transporte de un paquete desde su origen hasta su destino final, incluyendo todas las etapas del proceso.</li>
+                        <li><strong>Código QR:</strong> Código de respuesta rápida generado por la Plataforma para verificar y registrar cada etapa del proceso de envío.</li>
+                        <li><strong>Última Milla:</strong> La etapa final del proceso logístico que comprende la entrega física del paquete al destinatario en su ubicación designada.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Descripción del Servicio -->
+        <div class="glass-card">
+            <div class="terms-section" id="servicio">
+                <div class="section-title">
+                    <span class="section-number">3</span>
+                    Descripción del Servicio
+                </div>
+                <div class="section-content">
+                    <p>
+                        Entrega-Chain es una plataforma tecnológica que conecta a Remitentes, Transportistas y 
+                        Destinatarios para facilitar el transporte de paquetes de última milla mediante un sistema 
+                        basado en tecnología blockchain que garantiza la trazabilidad, seguridad y transparencia 
+                        de cada transacción.
+                    </p>
+                    <p>El servicio incluye, entre otros:</p>
+                    <ul>
+                        <li>Publicación de solicitudes de envío por parte de los Remitentes.</li>
+                        <li>Sistema de pujas donde los Transportistas ofrecen tarifas por el servicio.</li>
+                        <li>Asignación del Transportista seleccionado por el Remitente.</li>
+                        <li>Generación de códigos QR para verificar cada etapa del envío.</li>
+                        <li>Seguimiento en tiempo real de la ubicación del paquete.</li>
+                        <li>Confirmación digital de la entrega por parte del Destinatario.</li>
+                        <li>Gestión documental asociada al envío (facturas, remisiones, notas crédito).</li>
+                        <li>Registro histórico y reportes de transacciones completadas.</li>
+                    </ul>
+                    <p>
+                        <strong>Importante:</strong> Entrega-Chain actúa exclusivamente como intermediario tecnológico 
+                        entre las partes. No es propietario de los vehículos, ni empleador de los Transportistas o 
+                        Ayudantes, ni responsable directo de la ejecución física del transporte.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Usuarios -->
+        <div class="glass-card">
+            <div class="terms-section" id="usuarios">
+                <div class="section-title">
+                    <span class="section-number">4</span>
+                    Registro y Uso de la Cuenta
+                </div>
+                <div class="section-content">
+                    <p>
+                        Para utilizar la Plataforma, el Usuario debe crear una cuenta proporcionando información 
+                        veraz, actualizada y completa. El Usuario se compromete a:
+                    </p>
+                    <ul>
+                        <li>Ser mayor de edad (18 años) y tener capacidad legal para contratar.</li>
+                        <li>Proporcionar información verídica durante el registro.</li>
+                        <li>Mantener la confidencialidad de sus credenciales de acceso.</li>
+                        <li>No compartir su cuenta con terceros no autorizados.</li>
+                        <li>Notificar inmediatamente a Entrega-Chain sobre cualquier uso no autorizado.</li>
+                        <li>Actualizar sus datos personales cuando sea necesario.</li>
+                    </ul>
+                    <p>
+                        Entrega-Chain se reserva el derecho de suspender o cancelar cuentas que incumplan estos 
+                        Términos, proporcionen información falsa, o realicen actividades ilícitas, fraudulentas 
+                        o que afecten el normal funcionamiento de la Plataforma.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Responsabilidades -->
+        <div class="glass-card">
+            <div class="terms-section" id="responsabilidades">
+                <div class="section-title">
+                    <span class="section-number">5</span>
+                    Responsabilidades del Usuario
+                </div>
+                <div class="section-content">
+                    <p>El Usuario asume las siguientes responsabilidades al utilizar la Plataforma:</p>
+                    <ul>
+                        <li>Verificar que los paquetes a transportar no contengan materiales ilegales, peligrosos, perecederos sin autorización, o prohibidos por la legislación vigente.</li>
+                        <li>Declarar correctamente el peso, dimensiones y valor de los paquetes.</li>
+                        <li>Garantizar que la información de contacto del Destinatario sea precisa y actualizada.</li>
+                        <li>Cumplir con todas las normas legales aplicables al transporte de mercancías.</li>
+                        <li>Utilizar la Plataforma exclusivamente para fines lícitos.</li>
+                        <li>No realizar actividades que comprometan la seguridad, integridad o disponibilidad de la Plataforma.</li>
+                    </ul>
+                    <p>
+                        <strong>Limitación de responsabilidad:</strong> Entrega-Chain no se hace responsable por 
+                        daños directos, indirectos, incidentales, especiales o consecuentes derivados del uso o 
+                        imposibilidad de uso de la Plataforma, incluyendo pero no limitado a pérdida de datos, 
+                        interrupción del servicio, o daños a paquetes durante el transporte, salvo que exista 
+                        dolo o culpa grave demostrable de la Plataforma.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pagos -->
+        <div class="glass-card">
+            <div class="terms-section" id="pagos">
+                <div class="section-title">
+                    <span class="section-number">6</span>
+                    Pagos y Tarifas
+                </div>
+                <div class="section-content">
+                    <p>
+                        Las tarifas por el servicio de transporte se establecen mediante el sistema de pujas entre 
+                        Remitentes y Transportistas. Una vez aceptada una puja, el monto acordado se convierte en 
+                        obligatorio para ambas partes.
+                    </p>
+                    <p>Entrega-Chain podrá cobrar:</p>
+                    <ul>
+                        <li>Una comisión por servicio sobre cada transacción completada.</li>
+                        <li>Tarifas por el uso de funcionalidades premium o adicionales.</li>
+                        <li>Impuestos aplicables conforme a la legislación vigente.</li>
+                    </ul>
+                    <p>
+                        Los pagos se procesan a través de los medios habilitados en la Plataforma. Entrega-Chain 
+                        se reserva el derecho de modificar las tarifas y comisiones, notificando a los Usuarios 
+                        con una antelación mínima de treinta (30) días calendario.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Condiciones Personalizables (SOLO LECTURA) -->
+        <div class="glass-card">
+            <div class="terms-section" id="personalizables">
+                <div class="section-title">
+                    <span class="section-number">7</span>
+                    Condiciones Particulares del Servicio
+                </div>
+                <div class="section-content">
+                    <p>
+                        Adicionalmente a las condiciones generales establecidas en estos Términos, se aplican las 
+                        siguientes condiciones particulares que pueden variar según el tipo de servicio 
+                        contratado, la región de operación o acuerdos específicos con el Usuario:
+                    </p>
+
+                    <div class="custom-conditions">
+                        <div class="custom-condition-item">
+                            <div class="custom-condition-number">7.1</div>
+                            <div class="custom-condition-text">
+                                <strong>Tiempo máximo de entrega:</strong> Los Transportistas deberán completar la entrega del paquete dentro de las 24 horas siguientes a la aceptación de la solicitud, salvo acuerdo expreso en contrario con el Remitente.
+                            </div>
+                        </div>
+
+                        <div class="custom-condition-item">
+                            <div class="custom-condition-number">7.2</div>
+                            <div class="custom-condition-text">
+                                <strong>Zonas de cobertura:</strong> El servicio de última milla opera exclusivamente dentro del área metropolitana de las ciudades habilitadas en la Plataforma. Envíos fuera de estas zonas podrán estar sujetos a condiciones especiales.
+                            </div>
+                        </div>
+
+                        <div class="custom-condition-item">
+                            <div class="custom-condition-number">7.3</div>
+                            <div class="custom-condition-text">
+                                <strong>Embalaje y preparación:</strong> El Remitente es responsable de embalar adecuadamente los paquetes para garantizar su integridad durante el transporte. Entrega-Chain no se responsabiliza por daños derivados de un embalaje inadecuado.
+                            </div>
+                        </div>
+
+                        <div class="custom-condition-item">
+                            <div class="custom-condition-number">7.4</div>
+                            <div class="custom-condition-text">
+                                <strong>Verificación de identidad:</strong> Tanto el Transportista como el Destinatario deberán verificar su identidad mediante el escaneo de códigos QR en cada etapa del proceso de entrega.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Política de Privacidad y SLA -->
+        <div class="glass-card">
+            <div class="terms-section" id="privacidad">
+                <div class="section-title">
+                    <span class="section-number">8</span>
+                    Política de Privacidad y Acuerdo de Nivel de Servicio
+                </div>
+                <div class="section-content">
+                    <p>
+                        A continuación se detallan los aspectos fundamentales relacionados con el tratamiento de 
+                        datos personales y los compromisos de disponibilidad del servicio. 
+                        <strong>Marque cada casilla para confirmar que ha leído y comprendido cada punto:</strong>
+                    </p>
+
+                    <!-- Política de Privacidad -->
+                    <div class="info-block">
+                        <div class="info-block-title">
+                            <div class="block-icon privacy">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                                </svg>
+                            </div>
+                            <span>1. Política de Privacidad</span>
+                        </div>
+
+                        <div class="info-item" data-check="privacy-1">
+                            <div class="custom-checkbox">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="20 6 9 17 4 12"></polyline>
+                                </svg>
+                            </div>
+                            <div class="info-item-number">1.1</div>
+                            <div class="info-item-content">
+                                <div class="info-item-title">¿Qué datos se recogen?</div>
+                                <div class="info-item-text">
+                                    Se recogen datos públicos de la persona, entre otros: documentos de identidad, 
+                                    dirección de residencia o trabajo, número de teléfono celular, correo electrónico 
+                                    y otros datos necesarios para la prestación del servicio. En el caso de los 
+                                    Transportistas, también se recopila información sobre su vehículo, licencia de 
+                                    conducción y antecedentes verificados.
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="info-item" data-check="privacy-2">
+                            <div class="custom-checkbox">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="20 6 9 17 4 12"></polyline>
+                                </svg>
+                            </div>
+                            <div class="info-item-number">1.2</div>
+                            <div class="info-item-content">
+                                <div class="info-item-title">¿Para qué se recogen los datos?</div>
+                                <div class="info-item-text">
+                                    Los datos son usados para conformar la información de contacto necesaria para 
+                                    la gestión total de los envíos, reportes y estadísticas. En el caso de la 
+                                    ubicación GPS, se utiliza para monitorear el transcurso del envío, la entrega 
+                                    y la generación de códigos QR para completar transacciones. Asimismo, los datos 
+                                    permiten mejorar continuamente la calidad del servicio y cumplir con obligaciones 
+                                    legales y regulatorias.
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="info-item" data-check="privacy-3">
+                            <div class="custom-checkbox">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="20 6 9 17 4 12"></polyline>
+                                </svg>
+                            </div>
+                            <div class="info-item-number">1.3</div>
+                            <div class="info-item-content">
+                                <div class="info-item-title">Protección y tratamiento de datos</div>
+                                <div class="info-item-text">
+                                    Entrega-Chain se compromete a tratar los datos personales conforme a la 
+                                    legislación aplicable en materia de protección de datos (Ley 1581 de 2012 de 
+                                    Colombia y sus decretos reglamentarios). Los datos no serán compartidos con 
+                                    terceros sin el consentimiento expreso del titular, salvo cuando sea requerido 
+                                    por autoridad competente o necesario para la prestación del servicio.
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Progress bar for Privacy -->
+                        <div class="check-progress privacy-progress">
+                            <div class="check-progress-icon privacy">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                                </svg>
+                            </div>
+                            <div class="check-progress-text">
+                                <strong>Política de Privacidad:</strong> 
+                                <span id="privacyProgressText">0 de 3 puntos revisados</span>
+                            </div>
+                            <div class="check-progress-bar">
+                                <div class="check-progress-fill privacy" id="privacyProgressFill" style="width: 0%;"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Acuerdo de Nivel de Servicio -->
+                    <div class="info-block" id="sla">
+                        <div class="info-block-title">
+                            <div class="block-icon sla">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+                                </svg>
+                            </div>
+                            <span>2. Acuerdo de Nivel de Servicio (SLA)</span>
+                        </div>
+
+                        <div class="info-item sla-item" data-check="sla-1">
+                            <div class="custom-checkbox">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="20 6 9 17 4 12"></polyline>
+                                </svg>
+                            </div>
+                            <div class="info-item-number">2.1</div>
+                            <div class="info-item-content">
+                                <div class="info-item-title">¿Qué pasa si la plataforma se cae?</div>
+                                <div class="info-item-text">
+                                    Entrega-Chain depende tecnológicamente para conectar remitentes, transportadores 
+                                    y destinatarios. Si la plataforma falla, <strong>Entrega-Chain no se hace responsable 
+                                    por ningún daño colateral ocasionado por esta circunstancia</strong>. Entrega-Chain 
+                                    no se compromete con la facturación que se deje de realizar con ocasión de la 
+                                    caída de la plataforma.
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="info-item sla-item" data-check="sla-2">
+                            <div class="custom-checkbox">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="20 6 9 17 4 12"></polyline>
+                                </svg>
+                            </div>
+                            <div class="info-item-number">2.2</div>
+                            <div class="info-item-content">
+                                <div class="info-item-title">Mantenimiento programado</div>
+                                <div class="info-item-text">
+                                    Entrega-Chain se reserva el derecho de realizar mantenimientos programados de 
+                                    la Plataforma, los cuales serán notificados a los Usuarios con una antelación 
+                                    razonable. Durante estos períodos, el servicio podrá no estar disponible 
+                                    temporalmente sin que ello genere responsabilidad para la Plataforma.
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="info-item sla-item" data-check="sla-3">
+                            <div class="custom-checkbox">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="20 6 9 17 4 12"></polyline>
+                                </svg>
+                            </div>
+                            <div class="info-item-number">2.3</div>
+                            <div class="info-item-content">
+                                <div class="info-item-title">Fuerza mayor y caso fortuito</div>
+                                <div class="info-item-text">
+                                    Entrega-Chain no será responsable por interrupciones del servicio derivadas de 
+                                    causas de fuerza mayor o caso fortuito, incluyendo pero no limitado a: fallas 
+                                    en infraestructura de terceros (proveedores de internet, servicios en la nube), 
+                                    desastres naturales, eventos políticos, ciberataques, o cualquier otra 
+                                    circunstancia fuera de su control razonable.
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Progress bar for SLA -->
+                        <div class="check-progress sla-progress">
+                            <div class="check-progress-icon sla">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+                                </svg>
+                            </div>
+                            <div class="check-progress-text">
+                                <strong>Acuerdo de Nivel de Servicio:</strong> 
+                                <span id="slaProgressText">0 de 3 puntos revisados</span>
+                            </div>
+                            <div class="check-progress-bar">
+                                <div class="check-progress-fill sla" id="slaProgressFill" style="width: 0%;"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Disposiciones Finales -->
+        <div class="glass-card">
+            <div class="terms-section">
+                <div class="section-title">
+                    <span class="section-number">9</span>
+                    Disposiciones Finales
+                </div>
+                <div class="section-content">
+                    <p>
+                        Estos Términos se rigen por las leyes de la República de Colombia. Cualquier controversia 
+                        derivada de la interpretación o ejecución de estos Términos será sometida a los jueces y 
+                        tribunales competentes de la ciudad de Bogotá D.C.
+                    </p>
+                    <p>
+                        Si alguna disposición de estos Términos es declarada nula o ineficaz, las demás disposiciones 
+                        mantendrán su plena vigencia y eficacia. La tolerancia de Entrega-Chain frente al incumplimiento 
+                        de cualquier obligación por parte del Usuario no constituirá renuncia a sus derechos.
+                    </p>
+                    <p>
+                        Para dudas, reclamaciones o solicitudes relacionadas con estos Términos, puede contactarnos 
+                        a través de los canales oficiales habilitados en la Plataforma o al correo electrónico 
+                        <strong style="color: var(--primary-light);">legal@entrega-chain.com</strong>.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sección de Aceptación -->
+        <div class="acceptance-section" id="aceptacion">
+            <div class="acceptance-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                    <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                </svg>
+            </div>
+            <h2 class="acceptance-title">Aceptación de los Términos</h2>
+            <p class="acceptance-text">
+                Para aceptar los Términos y Condiciones, debe haber revisado todos los puntos de la 
+                <strong style="color: var(--primary-light);">Política de Privacidad</strong> y el 
+                <strong style="color: #34d399;">Acuerdo de Nivel de Servicio</strong>. 
+                Marque cada casilla correspondiente y luego confirme su aceptación.
+            </p>
+            <div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-bottom: 20px;">
+                <div style="padding: 8px 14px; background: rgba(99, 102, 241, 0.1); border: 1px solid rgba(99, 102, 241, 0.3); border-radius: 20px; font-size: 0.82rem; color: var(--primary-light);">
+                    🔒 Privacidad: <strong id="privacyStatus">0/3</strong>
+                </div>
+                <div style="padding: 8px 14px; background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.3); border-radius: 20px; font-size: 0.82rem; color: #34d399;">
+                    ⚡ SLA: <strong id="slaStatus">0/3</strong>
+                </div>
+            </div>
+            <button type="button" class="accept-btn" id="acceptBtn" disabled>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+                <span id="acceptBtnText">Revise todos los puntos para aceptar</span>
+            </button>
+        </div>
+
+        <div class="footer-note">
+            <p>© 2026 Entrega-Chain S.A.S. — Todos los derechos reservados.</p>
+            <p style="margin-top: 8px;">
+                <a href="#">Política de Privacidad</a> · 
+                <a href="#">Aviso Legal</a> · 
+                <a href="#">Contacto</a>
+            </p>
+        </div>
+    </div>
+
+    <script>
+        // ====== TOAST ======
+        const toast = document.getElementById('toast');
+        const toastMessage = document.getElementById('toastMessage');
+
+        function showToast(message, type = 'info') {
+            toastMessage.textContent = message;
+            toast.className = `toast ${type} show`;
+            setTimeout(() => { toast.classList.remove('show'); }, 3000);
+        }
+
+        // ====== CHECKBOXES INTERACTIVOS ======
+        const checkedItems = new Set();
+
+        function updateProgress() {
+            // Privacy progress
+            const privacyChecked = ['privacy-1', 'privacy-2', 'privacy-3'].filter(id => checkedItems.has(id)).length;
+            const privacyTotal = 3;
+            const privacyPercent = (privacyChecked / privacyTotal) * 100;
+            
+            document.getElementById('privacyProgressText').textContent = `${privacyChecked} de ${privacyTotal} puntos revisados`;
+            document.getElementById('privacyProgressFill').style.width = privacyPercent + '%';
+            document.getElementById('privacyStatus').textContent = `${privacyChecked}/${privacyTotal}`;
+
+            // SLA progress
+            const slaChecked = ['sla-1', 'sla-2', 'sla-3'].filter(id => checkedItems.has(id)).length;
+            const slaTotal = 3;
+            const slaPercent = (slaChecked / slaTotal) * 100;
+            
+            document.getElementById('slaProgressText').textContent = `${slaChecked} de ${slaTotal} puntos revisados`;
+            document.getElementById('slaProgressFill').style.width = slaPercent + '%';
+            document.getElementById('slaStatus').textContent = `${slaChecked}/${slaTotal}`;
+
+            // Enable/disable accept button
+            const acceptBtn = document.getElementById('acceptBtn');
+            const acceptBtnText = document.getElementById('acceptBtnText');
+            
+            if (privacyChecked === privacyTotal && slaChecked === slaTotal) {
+                acceptBtn.disabled = false;
+                acceptBtnText.textContent = 'Acepto los Términos y Condiciones';
+            } else {
+                acceptBtn.disabled = true;
+                const remaining = (privacyTotal - privacyChecked) + (slaTotal - slaChecked);
+                acceptBtnText.textContent = `Faltan ${remaining} punto${remaining !== 1 ? 's' : ''} por revisar`;
+            }
+        }
+
+        // Attach click handlers to all info items
+        document.querySelectorAll('.info-item[data-check]').forEach(item => {
+            item.addEventListener('click', (e) => {
+                e.preventDefault();
+                const checkId = item.dataset.check;
+                
+                if (checkedItems.has(checkId)) {
+                    checkedItems.delete(checkId);
+                    item.classList.remove('checked');
+                } else {
+                    checkedItems.add(checkId);
+                    item.classList.add('checked');
+                    
+                    // Small haptic feedback via animation
+                    item.style.transform = 'scale(0.98)';
+                    setTimeout(() => { item.style.transform = ''; }, 150);
+                }
+                
+                updateProgress();
+            });
+        });
+
+        // ====== NAVEGACIÓN ACTIVA ======
+        const navTabs = document.querySelectorAll('.nav-tab');
+        const sections = document.querySelectorAll('.terms-section[id]');
+
+        function updateActiveTab() {
+            let current = '';
+            sections.forEach(section => {
+                const sectionTop = section.offsetTop;
+                if (window.scrollY >= sectionTop - 200) {
+                    current = section.getAttribute('id');
+                }
+            });
+
+            navTabs.forEach(tab => {
+                tab.classList.remove('active');
+                if (tab.getAttribute('href') === `#${current}`) {
+                    tab.classList.add('active');
+                }
+            });
+        }
+
+        window.addEventListener('scroll', updateActiveTab);
+        updateActiveTab();
+
+        // ====== BOTÓN ACEPTAR ======
+        const acceptBtn = document.getElementById('acceptBtn');
+        const acceptBtnText = document.getElementById('acceptBtnText');
+
+        acceptBtn.addEventListener('click', () => {
+            if (acceptBtn.classList.contains('accepted')) {
+                showToast('Ya ha aceptado los términos', 'info');
+                return;
+            }
+
+            if (acceptBtn.disabled) {
+                showToast('Debe revisar todos los puntos de Privacidad y SLA', 'error');
+                return;
+            }
+
+            if (confirm('¿Confirma que ha leído y acepta los Términos y Condiciones de Entrega-Chain?')) {
+                acceptBtn.classList.add('accepted');
+                acceptBtnText.textContent = '✓ Términos Aceptados';
+                showToast('Términos y Condiciones aceptados exitosamente', 'success');
+                
+                localStorage.setItem('entregaChain_termsAccepted', 'true');
+                localStorage.setItem('entregaChain_termsAcceptedDate', new Date().toISOString());
+            }
+        });
+
+        // Verificar si ya aceptó
+        if (localStorage.getItem('entregaChain_termsAccepted') === 'true') {
+            // Marcar todos los checks
+            document.querySelectorAll('.info-item[data-check]').forEach(item => {
+                item.classList.add('checked');
+                checkedItems.add(item.dataset.check);
+            });
+            updateProgress();
+            
+            acceptBtn.classList.add('accepted');
+            acceptBtnText.textContent = '✓ Términos Aceptados';
+        }
+
+        // ====== BOTÓN ATRÁS ======
+        document.getElementById('backBtn').addEventListener('click', () => {
+            showToast('Volviendo al inicio...', 'info');
+        });
+
+        // ====== ANIMACIÓN DE ENTRADA ======
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.style.opacity = '1';
+                    entry.target.style.transform = 'translateY(0)';
+                }
+            });
+        }, { threshold: 0.1 });
+
+        document.querySelectorAll('.glass-card, .hero-banner, .acceptance-section').forEach(el => {
+            el.style.opacity = '0';
+            el.style.transform = 'translateY(20px)';
+            el.style.transition = 'opacity 0.6s ease, transform 0.6s ease';
+            observer.observe(el);
+        });
+
+        // Init
+        updateProgress();
+    </script>
+</body>
+</html>

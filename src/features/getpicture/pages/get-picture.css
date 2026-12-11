@@ -1,0 +1,25 @@
+/* La ruta /getpicture se abre como página completa. template.css acumula reglas
+   body de otros prototipos; esta clase restaura el flujo normal del documento. */
+body.get-picture-standalone {
+  display: block;
+  min-height: 100vh;
+  padding: 0 0 40px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  align-items: normal;
+  justify-content: normal;
+}
+
+.get-picture-page {
+  width: 100%;
+  min-height: 100vh;
+}
+
+.get-picture-page .ec-shell {
+  min-height: 100vh;
+}
+
+.get-picture-page .ec-media-placeholder[hidden],
+.get-picture-page img[data-ec-camera-preview][hidden] {
+  display: none !important;
+}

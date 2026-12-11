@@ -1,0 +1,58 @@
+/* Ajustes de la pantalla del diagrama de secuencia. Mantiene las clases
+   globales de template.css y restaura los contenedores que otras pantallas
+   legacy redefinen con el mismo nombre. */
+
+html.diagramasecuencia-page {
+  height: auto;
+  min-height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+  background: #0a0e27;
+  color: var(--text);
+}
+
+body.diagramasecuencia-page {
+  display: block;
+  align-items: initial;
+  justify-content: initial;
+  min-height: 100vh;
+  margin: 0;
+  padding: 0 0 40px;
+  overflow: visible;
+  background: #0a0e27;
+  color: var(--text);
+}
+
+.diagramasecuencia-page-root {
+  position: relative;
+  min-height: 100vh;
+}
+
+.diagramasecuencia-page-root .header-content {
+  max-width: 1400px;
+}
+
+/* Las etiquetas y flechas son absolutas; se reserva una franja clicable para
+   que cada paso pueda enfocarse y activarse también con mouse o teclado. */
+.diagramasecuencia-page-root .message {
+  height: 24px;
+  cursor: pointer;
+}
+
+.diagramasecuencia-page-root .main-container {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 24px 16px;
+}
+
+@media (min-width: 640px) {
+  .diagramasecuencia-page-root .main-container {
+    padding: 32px 24px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .diagramasecuencia-page-root .main-container {
+    padding: 40px 32px;
+  }
+}

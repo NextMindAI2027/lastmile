@@ -1,0 +1,185 @@
+import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
+import type { PanelAdminNavTarget, PanelAdminView } from '../models/paneladmin.model';
+import { formatNumber } from '../utils/paneladmin.helpers';
+import PanelAdminIcon from './PanelAdminIcon';
+
+type Props = {
+  activeView: PanelAdminView;
+  usersCount: number;
+  packagesCount: number;
+  open: boolean;
+  onClose: () => void;
+  onNavigate: (target: PanelAdminNavTarget) => void;
+};
+
+const activateOnKey = (action: () => void) => (event: ReactKeyboardEvent<HTMLDivElement>) => {
+  if (event.key !== 'Enter' && event.key !== ' ') return;
+  event.preventDefault();
+  action();
+};
+
+export default function PanelAdminSidebar({
+  activeView,
+  usersCount,
+  packagesCount,
+  open,
+  onClose,
+  onNavigate,
+}: Props) {
+  const navItemClass = (view: PanelAdminView) => `nav-item${activeView === view ? ' active' : ''}`;
+  const navSubitemClass = (view: PanelAdminView) => `nav-subitem${activeView === view ? ' active' : ''}`;
+
+  return (
+    <>
+      <div
+        className={`sidebar-overlay${open ? ' active' : ''}`}
+        id="sidebarOverlay"
+        onClick={onClose}
+      />
+
+      <aside className={`sidebar${open ? ' open' : ''}`} id="sidebar">
+        <div className="sidebar-section">
+          <div className="sidebar-section-title">Principal</div>
+          <div
+            className={navItemClass('dashboard')}
+            data-nav="dashboard"
+            role="button"
+            tabIndex={0}
+            onClick={() => onNavigate('dashboard')}
+            onKeyDown={activateOnKey(() => onNavigate('dashboard'))}
+          >
+            <PanelAdminIcon name="dashboard" />
+            <span className="nav-label">Dashboard</span>
+          </div>
+          <div
+            className={navItemClass('users')}
+            data-nav="users"
+            role="button"
+            tabIndex={0}
+            onClick={() => onNavigate('users')}
+            onKeyDown={activateOnKey(() => onNavigate('users'))}
+          >
+            <PanelAdminIcon name="users" />
+            <span className="nav-label">Usuarios</span>
+            <span className="nav-badge info" id="adminNavUsers">{formatNumber(usersCount)}</span>
+          </div>
+          <div
+            className={navItemClass('packages')}
+            data-nav="packages"
+            role="button"
+            tabIndex={0}
+            onClick={() => onNavigate('packages')}
+            onKeyDown={activateOnKey(() => onNavigate('packages'))}
+          >
+            <PanelAdminIcon name="packages" />
+            <span className="nav-label">Paquetes</span>
+            <span className="nav-badge" id="adminNavPackages">{formatNumber(packagesCount)}</span>
+          </div>
+          <div
+            className={navItemClass('routes')}
+            data-nav="routes"
+            role="button"
+            tabIndex={0}
+            onClick={() => onNavigate('routes')}
+            onKeyDown={activateOnKey(() => onNavigate('routes'))}
+          >
+            <PanelAdminIcon name="routes" />
+            <span className="nav-label">Rutas</span>
+          </div>
+          <div
+            className={navItemClass('metrics')}
+            data-nav="metrics"
+            role="button"
+            tabIndex={0}
+            onClick={() => onNavigate('metrics')}
+            onKeyDown={activateOnKey(() => onNavigate('metrics'))}
+          >
+            <PanelAdminIcon name="metrics" />
+            <span className="nav-label">Métricas</span>
+          </div>
+          <div
+            className={navSubitemClass('standard-metrics')}
+            data-nav="standard-metrics"
+            role="button"
+            tabIndex={0}
+            onClick={() => onNavigate('standard-metrics')}
+            onKeyDown={activateOnKey(() => onNavigate('standard-metrics'))}
+          >
+            <span className="nav-subitem-marker">↳</span>
+            <span className="nav-label">Métricas Estándar</span>
+          </div>
+          <div
+            className={navItemClass('incident-support')}
+            data-nav="incident-support"
+            role="button"
+            tabIndex={0}
+            onClick={() => onNavigate('incident-support')}
+            onKeyDown={activateOnKey(() => onNavigate('incident-support'))}
+          >
+            <PanelAdminIcon name="warning" />
+            <span className="nav-label">Apoyo incidente</span>
+          </div>
+        </div>
+
+        <div className="sidebar-section">
+          <div className="sidebar-section-title">Blockchain</div>
+          <div
+            className={navItemClass('transactions')}
+            data-nav="transactions"
+            role="button"
+            tabIndex={0}
+            onClick={() => onNavigate('transactions')}
+            onKeyDown={activateOnKey(() => onNavigate('transactions'))}
+          >
+            <PanelAdminIcon name="transactions" />
+            <span className="nav-label">Transacciones</span>
+          </div>
+          <div
+            className={navItemClass('nodes')}
+            data-nav="nodes"
+            role="button"
+            tabIndex={0}
+            onClick={() => onNavigate('nodes')}
+            onKeyDown={activateOnKey(() => onNavigate('nodes'))}
+          >
+            <PanelAdminIcon name="nodes" />
+            <span className="nav-label">Nodos</span>
+          </div>
+        </div>
+
+        <div className="sidebar-section">
+          <div className="sidebar-section-title">Sistema</div>
+          <div
+            className="nav-item"
+            data-nav="config"
+            role="button"
+            tabIndex={0}
+            onClick={() => onNavigate('config')}
+            onKeyDown={activateOnKey(() => onNavigate('config'))}
+          >
+            <PanelAdminIcon name="config" />
+            <span className="nav-label">Configuración</span>
+          </div>
+          <div
+            className="nav-item"
+            data-nav="rate-management"
+            role="button"
+            tabIndex={0}
+            onClick={() => onNavigate('rate-management')}
+            onKeyDown={activateOnKey(() => onNavigate('rate-management'))}
+          >
+            <PanelAdminIcon name="rates" />
+            <span className="nav-label">Gestión Tarifas</span>
+          </div>
+        </div>
+
+        <div className="sidebar-footer">
+          <div className="system-status">
+            <span className="status-dot" />
+            <span>Sistema operativo</span>
+          </div>
+        </div>
+      </aside>
+    </>
+  );
+}

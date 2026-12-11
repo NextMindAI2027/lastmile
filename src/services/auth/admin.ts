@@ -1,0 +1,223 @@
+import { apiFetch } from '../http';
+import { API_BASE_URL, getErrorMessage } from './shared';
+import type { AuthSession } from './index';
+
+export interface AdminSummaryTotals {
+  packages: number;
+  routes: number;
+  incidents: number;
+  users: number;
+  nodes: number;
+  active_nodes: number;
+  transactions: number;
+  transactions_period: number;
+  events_today: number;
+  delivered: number;
+  in_transit: number;
+  pending: number;
+  cancelled: number;
+}
+
+export interface AdminSeriesPoint {
+  date: string;
+  packages: number;
+  transactions: number;
+  deliveries: number;
+}
+
+export interface AdminStatusCount {
+  status: string;
+  count: number;
+}
+
+export interface AdminEvent {
+  id: string;
+  event_type: string;
+  aggregate_type: string;
+  aggregate_id: string;
+  actor_id: string;
+  actor_name: string | null;
+  actor_role: string | null;
+  version: number;
+  occurred_at: string;
+  payload: Record<string, unknown>;
+}
+
+export interface AdminSummary {
+  days: number;
+  totals: AdminSummaryTotals;
+  series: AdminSeriesPoint[];
+  statuses: AdminStatusCount[];
+  recent_events: AdminEvent[];
+}
+
+export type MetricsGranularity = 'day' | 'month' | 'year';
+
+export interface MetricsPeriod {
+  start: string;
+  end: string;
+  granularity: MetricsGranularity;
+}
+
+export interface MetricsTotals {
+  shipments_created: number;
+  deliveries: number;
+  transitions: number;
+  bids: number;
+  incidents: number;
+  registered_recipient_deliveries: number;
+  unregistered_recipient_deliveries: number;
+  average_delivery_hours: number | null;
+  average_transition_hours: number | null;
+  average_time_to_pickup_hours: number | null;
+  average_time_in_transit_hours: number | null;
+  on_time_delivery_rate: number | null;
+}
+
+export interface MetricsSeriesPoint {
+  bucket: string;
+  shipments: number;
+  deliveries: number;
+  transitions: number;
+}
+
+export interface TransitionMetric {
+  from_status: string | null;
+  to_status: string;
+  count: number;
+  average_hours: number | null;
+  minimum_hours: number | null;
+  maximum_hours: number | null;
+}
+
+export interface RatingMetric {
+  actor_role: string;
+  ratings_count: number;
+  average: number | null;
+  punctuality: number | null;
+  package_condition: number | null;
+  communication: number | null;
+}
+
+export interface StatusMetric {
+  status: string;
+  count: number;
+}
+
+export interface AdminMetrics {
+  period: MetricsPeriod;
+  totals: MetricsTotals;
+  series: MetricsSeriesPoint[];
+  transition_intervals: TransitionMetric[];
+  ratings_by_actor: RatingMetric[];
+  status_distribution: StatusMetric[];
+}
+
+export interface StandardMetric {
+  key: string;
+  label: string;
+  value: number | null;
+  unit: string;
+  formula: string;
+  note: string;
+}
+
+export interface AdminStandardMetrics {
+  period: { start: string; end: string; days: number };
+  metrics: StandardMetric[];
+}
+
+export interface AdminUser {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+  company: string;
+  phone: string;
+  city: string;
+  country: string;
+  usage_type?: string;
+  account_type?: string;
+  rating_avg: number;
+  rating_count: number;
+  is_active: boolean;
+  created_at: string;
+}
+
+export interface AdminNode {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+  bc_node_id: string;
+  is_active: boolean;
+  created_at: string;
+}
+
+export async function getAdminSummary(session: AuthSession, days = 7): Promise<AdminSummary> {
+  const response = await apiFetch(`${API_BASE_URL}/admin/summary?days=${days}`, {
+    headers: { Authorization: `Bearer ${session.access_token}` },
+  });
+  if (!response.ok) throw new Error(await getErrorMessage(response));
+  return (await response.json()) as AdminSummary;
+}
+
+export async function getAdminMetrics(
+  session: AuthSession,
+  granularity: MetricsGranularity = 'day',
+  start?: string,
+  end?: string,
+): Promise<AdminMetrics> {
+  const params = new URLSearchParams({ granularity });
+  if (start) params.set('start', start);
+  if (end) params.set('end', end);
+  const response = await apiFetch(`${API_BASE_URL}/admin/metrics?${params.toString()}`, {
+    headers: { Authorization: `Bearer ${session.access_token}` },
+  });
+  if (!response.ok) throw new Error(await getErrorMessage(response));
+  return (await response.json()) as AdminMetrics;
+}
+
+export async function getAdminStandardMetrics(session: AuthSession): Promise<AdminStandardMetrics> {
+  const response = await apiFetch(`${API_BASE_URL}/admin/metrics/standard`, {
+    headers: { Authorization: `Bearer ${session.access_token}` },
+  });
+  if (!response.ok) throw new Error(await getErrorMessage(response));
+  return (await response.json()) as AdminStandardMetrics;
+}
+
+export async function getAdminUsers(session: AuthSession, query = '', limit = 100): Promise<AdminUser[]> {
+  const params = new URLSearchParams();
+  if (query.trim()) params.set('query', query.trim());
+  params.set('limit', String(limit));
+  const suffix = params.toString() ? `?${params.toString()}` : '';
+  const response = await apiFetch(`${API_BASE_URL}/admin/users${suffix}`, {
+    headers: { Authorization: `Bearer ${session.access_token}` },
+  });
+  if (!response.ok) throw new Error(await getErrorMessage(response));
+  return (await response.json()) as AdminUser[];
+}
+
+export async function getAdminUser(session: AuthSession, userId: string): Promise<AdminUser> {
+  const response = await apiFetch(`${API_BASE_URL}/admin/users/${encodeURIComponent(userId)}`, {
+    headers: { Authorization: `Bearer ${session.access_token}` },
+  });
+  if (!response.ok) throw new Error(await getErrorMessage(response));
+  return (await response.json()) as AdminUser;
+}
+
+export async function getAdminEvents(session: AuthSession, limit = 50): Promise<AdminEvent[]> {
+  const response = await apiFetch(`${API_BASE_URL}/admin/events?limit=${limit}`, {
+    headers: { Authorization: `Bearer ${session.access_token}` },
+  });
+  if (!response.ok) throw new Error(await getErrorMessage(response));
+  return (await response.json()) as AdminEvent[];
+}
+
+export async function getAdminNodes(session: AuthSession, limit = 100): Promise<AdminNode[]> {
+  const response = await apiFetch(`${API_BASE_URL}/admin/nodes?limit=${limit}`, {
+    headers: { Authorization: `Bearer ${session.access_token}` },
+  });
+  if (!response.ok) throw new Error(await getErrorMessage(response));
+  return (await response.json()) as AdminNode[];
+}

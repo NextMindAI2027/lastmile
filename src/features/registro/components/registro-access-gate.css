@@ -1,0 +1,786 @@
+.registro-gate {
+  position: fixed;
+  inset: 0;
+  z-index: 20000;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  min-height: 100dvh;
+  padding: clamp(18px, 3vw, 34px);
+  background:
+    radial-gradient(circle at 14% 10%, rgba(99, 102, 241, 0.22), transparent 34%),
+    radial-gradient(circle at 88% 18%, rgba(6, 182, 212, 0.14), transparent 32%),
+    radial-gradient(circle at 50% 100%, rgba(16, 185, 129, 0.12), transparent 38%),
+    #070b16;
+  color: var(--text, #e5e7eb);
+}
+
+.registro-gate::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(148, 163, 184, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(148, 163, 184, 0.035) 1px, transparent 1px);
+  background-size: 52px 52px;
+  mask-image: linear-gradient(to bottom, black, transparent 82%);
+}
+
+.registro-gate-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  flex: 0 0 auto;
+  margin-bottom: clamp(24px, 4vh, 46px);
+}
+
+.registro-gate-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.registro-gate-logo {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid rgba(129, 140, 248, 0.35);
+  border-radius: 14px;
+  background: rgba(99, 102, 241, 0.12);
+  color: #c7d2fe;
+}
+
+.registro-gate-logo svg {
+  width: 22px;
+  height: 22px;
+}
+
+.registro-gate-brand div {
+  display: grid;
+  gap: 2px;
+}
+
+.registro-gate-brand strong {
+  font-size: 1rem;
+  letter-spacing: -0.01em;
+}
+
+.registro-gate-brand div span {
+  color: var(--text-muted, #94a3b8);
+  font-size: 0.75rem;
+}
+
+.registro-gate-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.registro-gate-presentation {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border: 1px solid rgba(34, 211, 238, 0.3);
+  border-radius: 12px;
+  background: rgba(6, 182, 212, 0.09);
+  color: #a5f3fc;
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.registro-gate-presentation svg {
+  width: 16px;
+  height: 16px;
+}
+
+.registro-gate-presentation:hover {
+  border-color: rgba(34, 211, 238, 0.55);
+  background: rgba(6, 182, 212, 0.16);
+  color: #ecfeff;
+}
+
+.registro-gate-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.035);
+  color: var(--text-muted, #94a3b8);
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.registro-gate-back svg {
+  width: 16px;
+  height: 16px;
+}
+
+.registro-gate-back:hover {
+  border-color: rgba(129, 140, 248, 0.45);
+  background: rgba(99, 102, 241, 0.08);
+  color: #e0e7ff;
+}
+
+.registro-gate-main {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  width: min(1520px, 100%);
+  margin: 0 auto;
+}
+
+.registro-gate-intro {
+  max-width: 780px;
+  margin-bottom: clamp(22px, 3.4vh, 38px);
+}
+
+.registro-gate-eyebrow {
+  display: inline-flex;
+  margin-bottom: 12px;
+  padding: 6px 10px;
+  border: 1px solid rgba(129, 140, 248, 0.28);
+  border-radius: 999px;
+  background: rgba(99, 102, 241, 0.1);
+  color: #c7d2fe;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.registro-gate-intro h1 {
+  margin: 0;
+  font-size: clamp(1.5rem, 2.6vw, 2.15rem);
+  line-height: 1.12;
+  letter-spacing: -0.035em;
+}
+
+.registro-gate-intro p {
+  max-width: 660px;
+  margin: 14px 0 0;
+  color: var(--text-muted, #94a3b8);
+  font-size: clamp(0.88rem, 1.4vw, 1rem);
+  line-height: 1.6;
+}
+
+.registro-gate-premium {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: min(100%, 620px);
+  margin: 0 0 clamp(18px, 2.4vh, 28px);
+  padding: 12px 14px;
+  border: 1px solid rgba(129, 140, 248, 0.28);
+  border-radius: 16px;
+  background: rgba(99, 102, 241, 0.08);
+  cursor: pointer;
+  transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+}
+
+.registro-gate-premium:hover {
+  border-color: rgba(129, 140, 248, 0.5);
+  background: rgba(99, 102, 241, 0.13);
+}
+
+.registro-gate-premium.selected {
+  border-color: rgba(129, 140, 248, 0.6);
+  background: rgba(99, 102, 241, 0.17);
+  box-shadow: 0 10px 26px rgba(79, 70, 229, 0.16);
+}
+
+.registro-gate-premium input {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  accent-color: #818cf8;
+  cursor: pointer;
+}
+
+.registro-gate-premium-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.registro-gate-premium-copy strong {
+  font-size: 0.88rem;
+  color: var(--text, #f8fafc);
+}
+
+.registro-gate-premium-copy small {
+  font-size: 0.76rem;
+  line-height: 1.35;
+  color: var(--text-muted, #94a3b8);
+}
+
+.registro-gate-premium-state {
+  margin-left: auto;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.15);
+  color: #cbd5e1;
+  font-size: 0.64rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.registro-gate-premium.selected .registro-gate-premium-state {
+  background: rgba(129, 140, 248, 0.22);
+  color: #e0e7ff;
+}
+
+.registro-gate-panels {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(12px, 1.6vw, 22px);
+  min-height: min(620px, 62vh);
+}
+
+.registro-gate-panel {
+  --gate-accent: 129, 140, 248;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid rgba(148, 163, 184, 0.13);
+  border-radius: 24px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.018));
+  transition: border-color 0.25s ease, background 0.25s ease, transform 0.25s ease;
+}
+
+.registro-gate-panel::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  background: rgba(148, 163, 184, 0.18);
+  transition: background 0.25s ease;
+}
+
+.registro-gate-panel.accent-indigo::before { background: linear-gradient(90deg, #6366f1, #818cf8); }
+.registro-gate-panel.accent-cyan::before { background: linear-gradient(90deg, #0891b2, #22d3ee); }
+.registro-gate-panel.accent-emerald::before { background: linear-gradient(90deg, #059669, #34d399); }
+
+.registro-gate-panel.accent-cyan { --gate-accent: 34, 211, 238; }
+.registro-gate-panel.accent-emerald { --gate-accent: 52, 211, 153; }
+
+.registro-gate-panel.selected {
+  border-color: rgba(129, 140, 248, 0.48);
+  background: linear-gradient(180deg, rgba(99, 102, 241, 0.12), rgba(255, 255, 255, 0.025));
+  transform: translateY(-3px);
+  box-shadow: 0 20px 50px rgba(2, 6, 23, 0.35);
+}
+
+.registro-gate-panel.accent-cyan.selected {
+  border-color: rgba(34, 211, 238, 0.42);
+  background: linear-gradient(180deg, rgba(6, 182, 212, 0.11), rgba(255, 255, 255, 0.025));
+}
+
+.registro-gate-panel.accent-emerald.selected {
+  border-color: rgba(52, 211, 153, 0.42);
+  background: linear-gradient(180deg, rgba(16, 185, 129, 0.1), rgba(255, 255, 255, 0.025));
+}
+
+.registro-gate-selection-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+
+.registro-gate-panels.has-selection .registro-gate-panel:not(.selected) .registro-gate-selection-overlay {
+  opacity: 1;
+  background: rgba(4, 8, 18, 0.48);
+}
+
+.registro-gate-panel.selected .registro-gate-selection-overlay {
+  opacity: 1;
+  background:
+    radial-gradient(circle at 18% 0%, rgba(var(--gate-accent), 0.34), transparent 55%),
+    linear-gradient(180deg, rgba(var(--gate-accent), 0.14), rgba(var(--gate-accent), 0.035));
+  box-shadow:
+    inset 0 0 0 2px rgba(var(--gate-accent), 0.62),
+    inset 0 0 48px rgba(var(--gate-accent), 0.16);
+}
+
+.registro-gate-selection-check {
+  position: absolute;
+  top: clamp(18px, 2.4vw, 30px);
+  right: clamp(18px, 2.4vw, 30px);
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: rgb(var(--gate-accent));
+  color: #070b16;
+  opacity: 0;
+  transform: scale(0.6);
+  box-shadow: 0 0 0 5px rgba(var(--gate-accent), 0.14);
+  transition: opacity 0.2s ease, transform 0.25s ease;
+}
+
+.registro-gate-panel.selected .registro-gate-selection-check {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.registro-gate-selection-check svg {
+  width: 16px;
+  height: 16px;
+}
+
+.registro-gate-role-select {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+  padding: clamp(20px, 2.5vw, 32px);
+  padding-bottom: clamp(12px, 1.6vh, 18px);
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.registro-gate-role-select:focus-visible {
+  outline: 2px solid #818cf8;
+  outline-offset: -6px;
+  border-radius: 22px;
+}
+
+.registro-gate-role-number {
+  position: absolute;
+  top: clamp(18px, 2.4vw, 30px);
+  right: clamp(18px, 2.4vw, 30px);
+  color: rgba(148, 163, 184, 0.45);
+  font-family: 'SF Mono', Monaco, monospace;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  transition: opacity 0.2s ease;
+}
+
+.registro-gate-panel.selected .registro-gate-role-number {
+  opacity: 0;
+}
+
+.registro-gate-role-heading {
+  display: flex;
+  align-items: center;
+  gap: clamp(12px, 1.4vw, 18px);
+  width: 100%;
+  margin-bottom: 12px;
+}
+
+.registro-gate-role-icon {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: clamp(52px, 5vw, 68px);
+  height: clamp(52px, 5vw, 68px);
+  border: 1px solid rgba(148, 163, 184, 0.15);
+  border-radius: 19px;
+  background: rgba(255, 255, 255, 0.045);
+  color: #c7d2fe;
+}
+
+.accent-cyan .registro-gate-role-icon { color: #a5f3fc; }
+.accent-emerald .registro-gate-role-icon { color: #a7f3d0; }
+
+.registro-gate-role-icon svg {
+  width: 52%;
+  height: 52%;
+}
+
+.registro-gate-role-title {
+  margin: 0;
+  font-size: clamp(1.35rem, 2.3vw, 2rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.registro-gate-role-title-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  min-width: 0;
+}
+
+.registro-gate-role-premium {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 8px;
+  border: 1px solid rgba(245, 158, 11, 0.42);
+  border-radius: 999px;
+  background: rgba(245, 158, 11, 0.16);
+  color: #fbbf24;
+  font-size: clamp(0.675rem, 1.15vw, 1rem);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: 0.02em;
+}
+
+.registro-gate-role-description {
+  max-width: 34ch;
+  color: var(--text-muted, #94a3b8);
+  font-size: clamp(0.82rem, 1.1vw, 0.92rem);
+  line-height: 1.55;
+}
+
+.registro-gate-role-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: clamp(12px, 1.8vh, 16px);
+  color: #c7d2fe;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.registro-gate-role-state::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+}
+
+.registro-gate-panel.selected .registro-gate-role-state::before {
+  background: currentColor;
+  box-shadow: 0 0 12px currentColor;
+}
+
+.registro-gate-usage-block {
+  display: grid;
+  gap: 8px;
+  padding: 0 clamp(16px, 2vw, 24px) clamp(18px, 2.4vw, 26px);
+}
+
+.registro-gate-usage-label {
+  padding: 0 4px 4px;
+  color: rgba(148, 163, 184, 0.8);
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.registro-gate-usage {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 12px 13px;
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.04);
+  color: inherit;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.registro-gate-usage:disabled {
+  cursor: not-allowed;
+  opacity: 0.34;
+}
+
+.registro-gate-usage:hover:not(:disabled),
+.registro-gate-usage:focus-visible {
+  outline: none;
+  border-color: rgba(129, 140, 248, 0.56);
+  background: rgba(99, 102, 241, 0.13);
+  transform: translateX(2px);
+}
+
+.registro-gate-usage-title {
+  flex: 0 0 auto;
+  font-size: 0.9rem;
+  font-weight: 800;
+}
+
+.registro-gate-usage-copy {
+  flex: 1;
+  color: var(--text-muted, #94a3b8);
+  font-size: 0.7rem;
+  line-height: 1.35;
+}
+
+.registro-gate-usage-arrow {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.05);
+  color: #c7d2fe;
+}
+
+.registro-gate-usage-arrow svg {
+  width: 14px;
+  height: 14px;
+}
+
+.registro-gate-usage-hint {
+  padding: 2px 4px 0;
+  color: rgba(148, 163, 184, 0.65);
+  font-size: 0.68rem;
+}
+
+@media (max-width: 980px) {
+  .registro-gate-panels {
+    grid-template-columns: 1fr;
+    min-height: 0;
+  }
+
+  .registro-gate-panel {
+    min-height: auto;
+  }
+
+  .registro-gate-role-select {
+    padding-bottom: 12px;
+  }
+
+  .registro-gate-role-heading {
+    margin-bottom: 10px;
+  }
+}
+
+@media (max-width: 640px) {
+  .registro-gate {
+    padding: 16px;
+  }
+
+  .registro-gate-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .registro-gate-back {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .registro-gate-usage-copy {
+    display: none;
+  }
+}
+
+.registro-gate-presentation-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 30000;
+  isolation: isolate;
+  overflow: hidden;
+  background: #0a0e27;
+}
+
+.registro-gate-presentation-overlay .legacy-page {
+  width: 100%;
+  height: 100%;
+}
+
+.registro-gate-presentation-close {
+  position: fixed;
+  right: clamp(16px, 2.4vw, 32px);
+  bottom: clamp(16px, 2.4vw, 28px);
+  z-index: 400;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 16px;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  border-radius: 12px;
+  background: rgba(10, 14, 39, 0.82);
+  backdrop-filter: blur(16px);
+  color: #e2e8f0;
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 12px 30px rgba(2, 6, 23, 0.4);
+  transition: all 0.2s ease;
+}
+
+.registro-gate-presentation-close svg {
+  width: 16px;
+  height: 16px;
+}
+
+.registro-gate-presentation-close:hover {
+  border-color: rgba(129, 140, 248, 0.5);
+  background: rgba(99, 102, 241, 0.18);
+  color: #fff;
+}
+
+@media (max-width: 640px) {
+  .registro-gate-header-actions {
+    flex-direction: column;
+    width: 100%;
+  }
+
+  .registro-gate-presentation {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+/* ===== Tema claro ===== */
+html[data-theme="light"] .registro-gate {
+  background:
+    radial-gradient(circle at 14% 10%, rgba(99, 102, 241, 0.12), transparent 34%),
+    radial-gradient(circle at 88% 18%, rgba(6, 182, 212, 0.08), transparent 32%),
+    radial-gradient(circle at 50% 100%, rgba(16, 185, 129, 0.08), transparent 38%),
+    #f4f7fb;
+  color: #172033;
+}
+
+html[data-theme="light"] .registro-gate::before {
+  background-image:
+    linear-gradient(rgba(15, 23, 42, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(15, 23, 42, 0.05) 1px, transparent 1px);
+}
+
+html[data-theme="light"] .registro-gate-logo {
+  border-color: rgba(99, 102, 241, 0.28);
+  background: rgba(99, 102, 241, 0.1);
+  color: #4338ca;
+}
+
+html[data-theme="light"] .registro-gate-brand div span,
+html[data-theme="light"] .registro-gate-intro p,
+html[data-theme="light"] .registro-gate-role-description,
+html[data-theme="light"] .registro-gate-usage-copy {
+  color: #475569;
+}
+
+html[data-theme="light"] .registro-gate-premium {
+  border-color: rgba(99, 102, 241, 0.25);
+  background: rgba(99, 102, 241, 0.06);
+}
+
+html[data-theme="light"] .registro-gate-premium:hover,
+html[data-theme="light"] .registro-gate-premium.selected {
+  border-color: rgba(99, 102, 241, 0.45);
+  background: rgba(99, 102, 241, 0.12);
+}
+
+html[data-theme="light"] .registro-gate-premium-copy strong { color: #172033; }
+html[data-theme="light"] .registro-gate-premium-copy small { color: #64748b; }
+
+html[data-theme="light"] .registro-gate-premium-state {
+  background: rgba(15, 23, 42, 0.06);
+  color: #475569;
+}
+
+html[data-theme="light"] .registro-gate-premium.selected .registro-gate-premium-state {
+  background: #e0e7ff;
+  color: #4338ca;
+}
+
+html[data-theme="light"] .registro-gate-presentation {
+  border-color: rgba(8, 145, 178, 0.35);
+  background: rgba(6, 182, 212, 0.08);
+  color: #0e7490;
+}
+
+html[data-theme="light"] .registro-gate-presentation:hover {
+  border-color: rgba(8, 145, 178, 0.55);
+  background: rgba(6, 182, 212, 0.14);
+  color: #155e75;
+}
+
+html[data-theme="light"] .registro-gate-back {
+  border-color: rgba(15, 23, 42, 0.14);
+  background: #ffffff;
+  color: #475569;
+}
+
+html[data-theme="light"] .registro-gate-back:hover {
+  border-color: rgba(99, 102, 241, 0.4);
+  background: rgba(99, 102, 241, 0.08);
+  color: #4338ca;
+}
+
+html[data-theme="light"] .registro-gate-eyebrow {
+  border-color: rgba(99, 102, 241, 0.25);
+  background: rgba(99, 102, 241, 0.1);
+  color: #4338ca;
+}
+
+html[data-theme="light"] .registro-gate-panel {
+  border-color: rgba(15, 23, 42, 0.1);
+  background: linear-gradient(180deg, #ffffff, #f8fafc);
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
+}
+
+html[data-theme="light"] .registro-gate-panel.selected {
+  background: linear-gradient(180deg, rgba(99, 102, 241, 0.1), #ffffff);
+  box-shadow: 0 20px 45px rgba(79, 70, 229, 0.15);
+}
+
+html[data-theme="light"] .registro-gate-role-icon {
+  border-color: rgba(15, 23, 42, 0.1);
+  background: #ffffff;
+  color: #4338ca;
+}
+
+html[data-theme="light"] .registro-gate-role-premium {
+  border-color: rgba(180, 83, 9, 0.35);
+  background: #fef3c7;
+  color: #b45309;
+}
+
+html[data-theme="light"] .accent-cyan .registro-gate-role-icon { color: #0e7490; }
+html[data-theme="light"] .accent-emerald .registro-gate-role-icon { color: #047857; }
+html[data-theme="light"] .registro-gate-role-number { color: rgba(15, 23, 42, 0.35); }
+html[data-theme="light"] .registro-gate-role-state { color: #4338ca; }
+html[data-theme="light"] .registro-gate-usage-label { color: rgba(71, 85, 105, 0.8); }
+
+html[data-theme="light"] .registro-gate-usage {
+  border-color: rgba(15, 23, 42, 0.12);
+  background: #ffffff;
+}
+
+html[data-theme="light"] .registro-gate-usage:hover:not(:disabled),
+html[data-theme="light"] .registro-gate-usage:focus-visible {
+  border-color: rgba(99, 102, 241, 0.5);
+  background: rgba(99, 102, 241, 0.06);
+}
+
+html[data-theme="light"] .registro-gate-usage-arrow {
+  background: rgba(15, 23, 42, 0.05);
+  color: #4338ca;
+}
+
+html[data-theme="light"] .registro-gate-usage-hint { color: rgba(71, 85, 105, 0.7); }
+html[data-theme="light"] .registro-gate-selection-check { color: #ffffff; }

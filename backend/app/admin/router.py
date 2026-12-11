@@ -1,0 +1,302 @@
+from collections import Counter
+from datetime import date, datetime, time, timedelta
+from typing import Literal
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy import func, or_, select
+from sqlalchemy.orm import Session
+
+from app.admin.schemas import (
+    AdminMetricsRead,
+    AdminEventRead,
+    AdminNodeRead,
+    AdminSeriesPoint,
+    AdminStatusCount,
+    AdminSummaryRead,
+    AdminStandardMetricsRead,
+    AdminTotals,
+    AdminUserRead,
+)
+from app.admin.metrics import build_metrics
+from app.admin.standard_metrics import build_standard_metrics
+from app.auth.guards import require_admin
+from app.auth.models import AppUser
+from app.auth.schemas import AuthenticatedUser
+from app.auth.security import normalize_role
+from app.db.session import get_db
+from app.events.models import StoredEvent
+from app.incidents.models import ShipmentIncidentRecord
+from app.shipments.models import ShipmentRecord
+from app.shipping_routes.models import ShippingRoute
+
+router = APIRouter(prefix="/admin", tags=["administración"])
+
+
+def _to_admin_user_read(user: AppUser) -> AdminUserRead:
+    return AdminUserRead(
+        id=str(user.id),
+        name=user.name,
+        email=user.email,
+        role=normalize_role(user.role),
+        company=user.company or "",
+        phone=user.phone or "",
+        city=user.city or "",
+        country=user.country or "",
+        usage_type=user.usage_type or "personal",
+        account_type=user.account_type_record.name if user.account_type_record else "Freemium",
+        rating_avg=float(user.rating_avg or 0),
+        rating_count=int(user.rating_count or 0),
+        is_active=bool(user.is_active),
+        created_at=user.created_at,
+    )
+
+
+def _start_of_day(day: date) -> datetime:
+    return datetime.combine(day, time.min).astimezone()
+
+
+def _actor_users(db: Session, events: list[StoredEvent]) -> dict[str, AppUser]:
+    actor_ids: set[UUID] = set()
+    for event in events:
+        try:
+            actor_ids.add(UUID(str(event.actor_id)))
+        except (ValueError, TypeError):
+            continue
+    if not actor_ids:
+        return {}
+    users = db.scalars(select(AppUser).where(AppUser.id.in_(actor_ids))).all()
+    return {str(user.id): user for user in users}
+
+
+def _to_event_read(event: StoredEvent, actors: dict[str, AppUser]) -> AdminEventRead:
+    actor = actors.get(str(event.actor_id))
+    return AdminEventRead(
+        id=event.id,
+        event_type=event.event_type,
+        aggregate_type=event.aggregate_type,
+        aggregate_id=event.aggregate_id,
+        actor_id=event.actor_id,
+        actor_name=actor.name if actor else None,
+        actor_role=normalize_role(actor.role) if actor else None,
+        version=event.version,
+        occurred_at=event.occurred_at,
+        payload=event.payload or {},
+    )
+
+
+@router.get("/summary", response_model=AdminSummaryRead)
+def get_summary(
+    days: int = Query(default=7, ge=1, le=365),
+    db: Session = Depends(get_db),
+    _admin: AuthenticatedUser = Depends(require_admin),
+) -> AdminSummaryRead:
+    today = date.today()
+    start_day = today - timedelta(days=days - 1)
+    start_at = _start_of_day(start_day)
+    today_at = _start_of_day(today)
+
+    packages_total = db.scalar(
+        select(func.count()).select_from(ShipmentRecord).where(ShipmentRecord.estado != "CERRADO")
+    ) or 0
+    routes_total = db.scalar(select(func.count()).select_from(ShippingRoute)) or 0
+    users_total = db.scalar(select(func.count()).select_from(AppUser)) or 0
+    incidents_total = db.scalar(select(func.count()).select_from(ShipmentIncidentRecord)) or 0
+    nodes_total = (
+        db.scalar(
+            select(func.count())
+            .select_from(AppUser)
+            .where(AppUser.bc_node_id.is_not(None), AppUser.bc_node_id != "")
+        )
+        or 0
+    )
+
+    active_nodes = (
+        db.scalar(
+            select(func.count())
+            .select_from(AppUser)
+            .where(
+                AppUser.bc_node_id.is_not(None),
+                AppUser.bc_node_id != "",
+                AppUser.is_active.is_(True),
+            )
+        )
+        or 0
+    )
+    transactions_total = db.scalar(select(func.count()).select_from(StoredEvent)) or 0
+    events_today = (
+        db.scalar(
+            select(func.count())
+            .select_from(StoredEvent)
+            .where(StoredEvent.occurred_at >= today_at)
+        )
+        or 0
+    )
+
+    status_rows = db.execute(
+        select(ShipmentRecord.estado, func.count())
+        .where(ShipmentRecord.estado != "CERRADO")
+        .group_by(ShipmentRecord.estado)
+    ).all()
+    status_counts = {estado: int(total) for estado, total in status_rows}
+
+    period_events = db.scalars(
+        select(StoredEvent).where(StoredEvent.occurred_at >= start_at)
+    ).all()
+    package_dates = db.scalars(
+        select(ShipmentRecord.created_at).where(
+            ShipmentRecord.created_at >= start_at,
+            ShipmentRecord.estado != "CERRADO",
+        )
+    ).all()
+    delivery_dates = db.scalars(
+        select(ShipmentRecord.hora_entrega_real).where(
+            ShipmentRecord.hora_entrega_real.is_not(None),
+            ShipmentRecord.hora_entrega_real >= start_at,
+            ShipmentRecord.estado != "CERRADO",
+        )
+    ).all()
+
+    packages_by_day = Counter(value.date().isoformat() for value in package_dates if value)
+    deliveries_by_day = Counter(value.date().isoformat() for value in delivery_dates if value)
+    events_by_day = Counter(event.occurred_at.date().isoformat() for event in period_events)
+
+    series = [
+        AdminSeriesPoint(
+            date=(start_day + timedelta(days=offset)).isoformat(),
+            packages=packages_by_day.get((start_day + timedelta(days=offset)).isoformat(), 0),
+            transactions=events_by_day.get((start_day + timedelta(days=offset)).isoformat(), 0),
+            deliveries=deliveries_by_day.get((start_day + timedelta(days=offset)).isoformat(), 0),
+        )
+        for offset in range(days)
+    ]
+
+    recent_events = db.scalars(
+        select(StoredEvent).order_by(StoredEvent.occurred_at.desc()).limit(8)
+    ).all()
+    actors = _actor_users(db, recent_events)
+
+    return AdminSummaryRead(
+        days=days,
+        totals=AdminTotals(
+            packages=packages_total,
+            routes=routes_total,
+            incidents=incidents_total,
+            users=users_total,
+            nodes=nodes_total,
+            active_nodes=active_nodes,
+            transactions=transactions_total,
+            transactions_period=len(period_events),
+            events_today=events_today,
+            delivered=status_counts.get("ENTREGADO", 0),
+            in_transit=status_counts.get("EN_TRANSITO", 0)
+            + status_counts.get("DEVOLUCION", 0)
+            + status_counts.get("DEVOLUCION_EN_TRANSITO", 0),
+            pending=status_counts.get("PENDIENTE_RECOGIDA", 0),
+            cancelled=status_counts.get("CANCELADA", 0),
+        ),
+        series=series,
+        statuses=[
+            AdminStatusCount(status=estado, count=total)
+            for estado, total in sorted(status_counts.items(), key=lambda row: row[1], reverse=True)
+        ],
+        recent_events=[_to_event_read(event, actors) for event in recent_events],
+    )
+
+
+@router.get("/metrics", response_model=AdminMetricsRead)
+def get_metrics(
+    granularity: Literal["day", "month", "year"] = Query(default="day"),
+    start: date | None = Query(default=None),
+    end: date | None = Query(default=None),
+    db: Session = Depends(get_db),
+    _admin: AuthenticatedUser = Depends(require_admin),
+) -> AdminMetricsRead:
+    try:
+        return build_metrics(db, granularity=granularity, start=start, end=end)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.get("/metrics/standard", response_model=AdminStandardMetricsRead)
+def get_standard_metrics(
+    db: Session = Depends(get_db),
+    _admin: AuthenticatedUser = Depends(require_admin),
+) -> AdminStandardMetricsRead:
+    return build_standard_metrics(db)
+
+
+@router.get("/users", response_model=list[AdminUserRead])
+def list_users(
+    query: str | None = Query(default=None, max_length=160),
+    limit: int = Query(default=100, ge=1, le=500),
+    db: Session = Depends(get_db),
+    _admin: AuthenticatedUser = Depends(require_admin),
+) -> list[AdminUserRead]:
+    statement = select(AppUser)
+    if query and query.strip():
+        pattern = f"%{query.strip()}%"
+        statement = statement.where(
+            or_(
+                AppUser.name.ilike(pattern),
+                AppUser.email.ilike(pattern),
+                AppUser.company.ilike(pattern),
+            )
+        )
+    users = db.scalars(statement.order_by(AppUser.created_at.desc()).limit(limit)).all()
+    return [_to_admin_user_read(user) for user in users]
+
+
+@router.get("/users/{user_id}", response_model=AdminUserRead)
+def get_user(
+    user_id: str,
+    db: Session = Depends(get_db),
+    _admin: AuthenticatedUser = Depends(require_admin),
+) -> AdminUserRead:
+    try:
+        identifier = UUID(user_id)
+    except (ValueError, AttributeError) as exc:
+        raise HTTPException(status_code=404, detail="Usuario no encontrado") from exc
+    user = db.get(AppUser, identifier)
+    if user is None:
+        raise HTTPException(status_code=404, detail="Usuario no encontrado")
+    return _to_admin_user_read(user)
+
+
+@router.get("/events", response_model=list[AdminEventRead])
+def list_events(
+    limit: int = Query(default=50, ge=1, le=500),
+    db: Session = Depends(get_db),
+    _admin: AuthenticatedUser = Depends(require_admin),
+) -> list[AdminEventRead]:
+    events = db.scalars(
+        select(StoredEvent).order_by(StoredEvent.occurred_at.desc()).limit(limit)
+    ).all()
+    actors = _actor_users(db, events)
+    return [_to_event_read(event, actors) for event in events]
+
+
+@router.get("/nodes", response_model=list[AdminNodeRead])
+def list_nodes(
+    limit: int = Query(default=100, ge=1, le=500),
+    db: Session = Depends(get_db),
+    _admin: AuthenticatedUser = Depends(require_admin),
+) -> list[AdminNodeRead]:
+    nodes = db.scalars(
+        select(AppUser)
+        .where(AppUser.bc_node_id.is_not(None), AppUser.bc_node_id != "")
+        .order_by(AppUser.created_at.desc())
+        .limit(limit)
+    ).all()
+    return [
+        AdminNodeRead(
+            id=str(node.id),
+            name=node.name,
+            email=node.email,
+            role=normalize_role(node.role),
+            bc_node_id=node.bc_node_id,
+            is_active=bool(node.is_active),
+            created_at=node.created_at,
+        )
+        for node in nodes
+    ]
