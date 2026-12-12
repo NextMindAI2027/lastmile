@@ -19,6 +19,11 @@ type ShipmentContext = {
   declaredValue?: string;
   currency?: string;
   deliveryAt?: string | null;
+  senderName?: string;
+  senderEmail?: string;
+  recipientName?: string;
+  recipientEmail?: string;
+  preferredCarrierId?: string | null;
 };
 
 function toContext(raw: {
@@ -32,6 +37,11 @@ function toContext(raw: {
   declared_value_currency?: string | null;
   suggested_delivery_at?: string | null;
   actual_delivery_at?: string | null;
+  sender_name?: string | null;
+  sender_email?: string | null;
+  recipient_name?: string | null;
+  recipient_email?: string | null;
+  preferred_carrier_id?: string | null;
 }, fallback: ShipmentContext | null): ShipmentContext {
   const amount = raw.declared_value != null ? Number(raw.declared_value) : Number.NaN;
   return {
@@ -47,6 +57,11 @@ function toContext(raw: {
     currency: raw.declared_value_currency || fallback?.currency,
     // Para la consulta de pujas se usa la fecha deseada, no la entrega real.
     deliveryAt: raw.suggested_delivery_at || raw.actual_delivery_at || fallback?.deliveryAt || null,
+    senderName: raw.sender_name || fallback?.senderName,
+    senderEmail: raw.sender_email || fallback?.senderEmail,
+    recipientName: raw.recipient_name || fallback?.recipientName,
+    recipientEmail: raw.recipient_email || fallback?.recipientEmail,
+    preferredCarrierId: raw.preferred_carrier_id || fallback?.preferredCarrierId,
   };
 }
 

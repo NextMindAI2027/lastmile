@@ -19,10 +19,16 @@ export type PujaShipmentContext = {
   declaredValue?: string;
   currency?: string;
   deliveryAt?: string | null;
+  senderName?: string;
+  senderEmail?: string;
+  recipientName?: string;
+  recipientEmail?: string;
+  preferredCarrierId?: string | null;
 };
 
 export type PujaBid = {
   id: string;
+  carrierId: string;
   name: string;
   price: number;
   deliveryLabel: string;

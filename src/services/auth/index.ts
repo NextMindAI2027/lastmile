@@ -180,6 +180,7 @@ export interface VisibleShipment {
   recipient_id: string | null;
   carrier_id: string | null;
   carrier_name?: string | null;
+  preferred_carrier_id?: string | null;
   sender_name: string;
   sender_email?: string | null;
   recipient_name: string;

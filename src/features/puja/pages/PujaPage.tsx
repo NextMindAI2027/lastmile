@@ -336,6 +336,13 @@ export default function PujaPage({
   };
 
   const bidCount = bidsState === 'empty' ? 0 : bids.length;
+  const preferredBidId = useMemo(() => {
+    if (bidsState !== 'ready' && bidsState !== 'demo') return null;
+    if (bids.length !== 1) return null;
+    const preferredCarrierId = shipment?.preferredCarrierId;
+    if (!preferredCarrierId) return null;
+    return bids[0].carrierId && bids[0].carrierId === preferredCarrierId ? bids[0].id : null;
+  }, [bids, bidsState, shipment?.preferredCarrierId]);
 
   return (
     <div className={`legacy-page auction-page${embedded ? ' embedded' : ''}`}>
@@ -435,10 +442,18 @@ export default function PujaPage({
             <div className="route-leg">
               <span className="route-leg-label">Remitente</span>
               <span className="city">{origin}</span>
+              <span className="route-leg-contact">
+                <span className="route-contact-name">{shipment?.senderName || '—'}</span>
+                <span className="route-contact-email">{shipment?.senderEmail || '—'}</span>
+              </span>
             </div>
             <div className="route-leg">
               <span className="route-leg-label">Destinatario</span>
               <span className="city">{destination}</span>
+              <span className="route-leg-contact">
+                <span className="route-contact-name">{shipment?.recipientName || '—'}</span>
+                <span className="route-contact-email">{shipment?.recipientEmail || '—'}</span>
+              </span>
             </div>
           </div>
 
@@ -580,6 +595,7 @@ export default function PujaPage({
                 key={bid.id}
                 bid={bid}
                 best={bid.id === bestBidId}
+                preferred={bid.id === preferredBidId}
                 accepted={acceptedBidId === bid.id}
                 acceptDisabled={acceptedBidId !== null}
                 onAccept={openAcceptModal}

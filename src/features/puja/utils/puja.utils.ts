@@ -117,6 +117,7 @@ export function bidFromShipmentBid(bid: ShipmentBid, index: number): PujaBid {
   const note = bid.nota ?? bid.note ?? '';
   return {
     id: String(bid.id),
+    carrierId: String(bid.transportista_id || ''),
     name,
     price: Number.isFinite(price) ? price : 0,
     deliveryLabel: formatEstimatedDuration(rawDelivery),
@@ -136,6 +137,7 @@ export function bidFromShipmentBid(bid: ShipmentBid, index: number): PujaBid {
 export const MOCK_PUJA_BIDS: PujaBid[] = [
   {
     id: '1',
+    carrierId: 'mock-1',
     name: 'Transportes Rápidos S.A.S',
     price: 38000,
     deliveryLabel: '8 horas',
@@ -154,6 +156,7 @@ export const MOCK_PUJA_BIDS: PujaBid[] = [
   },
   {
     id: '2',
+    carrierId: 'mock-2',
     name: 'Logística Express',
     price: 42000,
     deliveryLabel: '6 horas',
@@ -172,6 +175,7 @@ export const MOCK_PUJA_BIDS: PujaBid[] = [
   },
   {
     id: '3',
+    carrierId: 'mock-3',
     name: 'Envíos del Norte',
     price: 45000,
     deliveryLabel: '10 horas',

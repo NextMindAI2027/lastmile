@@ -5,6 +5,7 @@ import { formatPrice } from '../utils/puja.utils';
 type AuctionBidCardProps = {
   bid: PujaBid;
   best: boolean;
+  preferred?: boolean;
   accepted: boolean;
   acceptDisabled: boolean;
   onAccept: (bid: PujaBid) => void;
@@ -15,6 +16,7 @@ type AuctionBidCardProps = {
 export default function AuctionBidCard({
   bid,
   best,
+  preferred = false,
   accepted,
   acceptDisabled,
   onAccept,
@@ -52,7 +54,28 @@ export default function AuctionBidCard({
 
       <div className="bid-header">
         <div className="transporter-info">
-          <div className="transporter-name">{bid.name}</div>
+          <div className="transporter-name">
+            {preferred && (
+              <span
+                className="preferred-check"
+                title="Puja del transportador preferente"
+                aria-label="Transportador preferente"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="3"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <polyline points="20 6 9 17 4 12" />
+                </svg>
+              </span>
+            )}
+            {bid.name}
+          </div>
           <div className="transporter-meta">
             {bid.rating !== undefined && (
               <span className="rating">

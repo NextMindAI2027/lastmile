@@ -61,6 +61,7 @@ class ShipmentListItem(BaseModel):
     recipient_id: str | None
     carrier_id: str | None
     carrier_name: str | None = None
+    preferred_carrier_id: str | None = None
     sender_name: str
     sender_email: str | None = None
     recipient_name: str

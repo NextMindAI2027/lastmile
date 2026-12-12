@@ -64,6 +64,11 @@ def to_list_item(
         recipient_id=str(record.destinatario_id) if record.destinatario_id else None,
         carrier_id=str(record.transportador_id) if record.transportador_id else None,
         carrier_name=carrier_name,
+        preferred_carrier_id=(
+            str(record.transportador_preferente_id)
+            if record.transportador_preferente_id
+            else None
+        ),
         sender_name=record.nombre_resp_remitente,
         sender_email=sender_email or None,
         recipient_name=record.nombre_resp_destino,
