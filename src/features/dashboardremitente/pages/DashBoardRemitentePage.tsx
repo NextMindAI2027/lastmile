@@ -755,7 +755,14 @@ export default function DashBoardRemitentePage({ embedded = false }: Props) {
                   ) : visiblePackages.map(pkg => (
                     <tr key={pkg.shipmentId} className={isIncidentRow(pkg) ? 'row-incident' : undefined} data-status={pkg.status}>
                       <td>{renderTimelineId(pkg, 'package-id')}</td>
-                      <td><span className="package-date">{formatDate(pkg.createdAt)}</span></td>
+                      <td>
+                        <span
+                          className="package-date"
+                          title={`${pkg.senderName || 'Remitente no registrado'}${pkg.senderEmail ? `\n${pkg.senderEmail}` : ''}`}
+                        >
+                          {formatDate(pkg.createdAt)}
+                        </span>
+                      </td>
                       <td>{renderRoute(pkg, 'package-route', true)}</td>
                       <td>
                         <span className="recipient-name">{pkg.recipientName}</span>

@@ -182,6 +182,7 @@ def list_my_bids(db: Session, user: AuthenticatedUser) -> list[BidListItem]:
         )
     statement = exclude_route_packages(statement)
     rows = db.execute(statement.order_by(BidRecord.created_at.desc())).all()
+    sender_emails = _sender_emails(db, {record.remitente_id for _bid, record in rows})
 
     return [
         BidListItem(
@@ -190,6 +191,8 @@ def list_my_bids(db: Session, user: AuthenticatedUser) -> list[BidListItem]:
             shipment_code=str(record.id).split("-", 1)[0].upper(),
             origin=record.dir_recogida,
             destination=record.dir_entrega,
+            sender_name=record.nombre_resp_remitente,
+            sender_email=sender_emails.get(record.remitente_id),
             amount=bid.monto,
             currency=bid.moneda or "COP",
             status=bid.estado,

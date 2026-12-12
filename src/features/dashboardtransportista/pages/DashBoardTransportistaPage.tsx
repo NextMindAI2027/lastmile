@@ -921,7 +921,14 @@ export default function DashBoardTransportistaPage({ embedded = false }: Props) 
           <td>
             <TimelineId shipmentId={item.id} code={item.code} onOpen={openTimeline} />
           </td>
-          <td><span className="package-date">{formatDate(item.created_at)}</span></td>
+          <td>
+            <span
+              className="package-date"
+              title={`${item.sender_name || 'Remitente no registrado'}${item.sender_email ? `\n${item.sender_email}` : ''}`}
+            >
+              {formatDate(item.created_at)}
+            </span>
+          </td>
           <td>
             <PackageRoute
               origin={item.origin}
@@ -1127,7 +1134,14 @@ export default function DashBoardTransportistaPage({ embedded = false }: Props) 
           <td>
             <TimelineId shipmentId={bid.shipment_id} code={bid.shipment_code} onOpen={openTimeline} />
           </td>
-          <td><span className="package-date">{formatDate(bid.shipment_created_at)}</span></td>
+          <td>
+            <span
+              className="package-date"
+              title={`${bid.sender_name || 'Remitente no registrado'}${bid.sender_email ? `\n${bid.sender_email}` : ''}`}
+            >
+              {formatDate(bid.shipment_created_at)}
+            </span>
+          </td>
           <td>
             <PackageRoute
               origin={bid.origin}

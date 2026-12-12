@@ -220,6 +220,8 @@ export interface MyBid {
   shipment_code: string;
   origin: string;
   destination: string;
+  sender_name: string;
+  sender_email?: string | null;
   amount: string;
   currency: string;
   status: string;

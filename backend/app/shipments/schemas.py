@@ -285,6 +285,8 @@ class BidListItem(BaseModel):
     shipment_code: str
     origin: str
     destination: str
+    sender_name: str
+    sender_email: str | None = None
     amount: Decimal
     currency: str
     status: str

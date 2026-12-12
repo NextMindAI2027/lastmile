@@ -160,7 +160,13 @@ function TransporterRows({
           {bids.map(bid => (
             <tr key={bid.id}>
               <td><span className="pickup-code">{bid.shipment_code || 'Sin código'}</span></td>
-              <td>{formatDate(bid.shipment_created_at)}</td>
+              <td>
+                <span
+                  title={`${bid.sender_name || 'Remitente no registrado'}${bid.sender_email ? `\n${bid.sender_email}` : ''}`}
+                >
+                  {formatDate(bid.shipment_created_at)}
+                </span>
+              </td>
               <td>
                 <div
                   className="pickup-route"

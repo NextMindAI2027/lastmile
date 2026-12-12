@@ -31,6 +31,8 @@ export function mapSenderPackage(raw: VisibleShipment): SenderPackageViewModel {
     origin: raw.origin,
     carrierId: raw.carrier_id || null,
     carrierName: raw.carrier_name || 'Sin asignar',
+    senderName: raw.sender_name || '',
+    senderEmail: raw.sender_email || '',
     recipientName: raw.recipient_name || '---',
     recipientNotRegistered: Boolean(raw.recipient_not_registered),
     destination: raw.destination,

@@ -659,7 +659,13 @@ export default function DashBoardReceptorPage({ embedded = false }: Props) {
                             {renderProcessActions(shipment)}
                           </div>
                         </td>
-                        <td className="receptor-date">{formatReceptorDate(shipment.created_at)}</td>
+                        <td className="receptor-date">
+                          <span
+                            title={`${shipment.sender_name || 'Remitente no registrado'}${shipment.sender_email ? `\n${shipment.sender_email}` : ''}`}
+                          >
+                            {formatReceptorDate(shipment.created_at)}
+                          </span>
+                        </td>
                         <td className="receptor-chat-cell">{renderChatButton(shipment)}</td>
                       </tr>
                     );

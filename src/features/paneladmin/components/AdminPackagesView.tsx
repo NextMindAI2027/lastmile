@@ -213,7 +213,12 @@ export default function AdminPackagesView({
                 <td className="admin-strong">
                   {formatMoney(shipment.accepted_value ?? shipment.declared_value, shipment.declared_value_currency || 'COP')}
                 </td>
-                <td className="admin-muted">{formatDate(shipment.created_at)}</td>
+                <td
+                  className="admin-muted"
+                  title={`${shipment.sender_name || 'Remitente no registrado'}${shipment.sender_email ? `\n${shipment.sender_email}` : ''}`}
+                >
+                  {formatDate(shipment.created_at)}
+                </td>
                 <td className="admin-chat-cell">
                   <button
                     className="admin-chat-trigger"

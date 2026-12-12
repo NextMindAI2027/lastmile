@@ -45,6 +45,8 @@ export interface SenderPackageViewModel {
   origin: string;
   carrierId: string | null;
   carrierName: string;
+  senderName: string;
+  senderEmail: string;
   recipientName: string;
   recipientNotRegistered: boolean;
   destination: string;
