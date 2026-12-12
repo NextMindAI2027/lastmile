@@ -361,6 +361,9 @@ class ShipmentReturn(Base):
     qr_generated_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+    return_qr_token_hash: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
+    return_qr_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    return_qr_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     qr_latitude: Mapped[Decimal | None] = mapped_column(Numeric(10, 7), nullable=True)
     qr_longitude: Mapped[Decimal | None] = mapped_column(Numeric(10, 7), nullable=True)
     qr_accuracy_m: Mapped[Decimal | None] = mapped_column(Numeric(8, 2), nullable=True)
@@ -380,6 +383,9 @@ class ShipmentReturn(Base):
     delivery_qr_generated_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+    return_delivery_qr_token_hash: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
+    return_delivery_qr_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    return_delivery_qr_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     delivery_qr_latitude: Mapped[Decimal | None] = mapped_column(
         Numeric(10, 7), nullable=True
     )

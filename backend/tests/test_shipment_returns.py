@@ -62,6 +62,8 @@ class ShipmentReturnEndpointTests(unittest.TestCase):
         ):
             table.create(self.engine)
         self.Session = sessionmaker(bind=self.engine, expire_on_commit=False)
+        self.return_tokens: dict[UUID, str] = {}
+        self.return_delivery_tokens: dict[UUID, str] = {}
         now = datetime.now(timezone.utc)
         with self.Session() as db:
             for carrier_id in (CARRIER_ID, OTHER_CARRIER_ID):
@@ -257,7 +259,7 @@ class ShipmentReturnEndpointTests(unittest.TestCase):
 
     def _generate_return_qr(self, shipment_id: UUID):
         self._as(RECIPIENT)
-        return self.client.post(
+        response = self.client.post(
             f"/api/v1/shipments/{shipment_id}/devolucion-qr",
             json={
                 "latitude": 4.6521,
@@ -265,6 +267,9 @@ class ShipmentReturnEndpointTests(unittest.TestCase):
                 "accuracy_m": 12.5,
             },
         )
+        if response.status_code == 200:
+            self.return_tokens[shipment_id] = response.json()["token"]
+        return response
 
     def test_generate_return_qr_persists_location_and_date(self) -> None:
         shipment_id = self._create_shipment()
@@ -298,6 +303,7 @@ class ShipmentReturnEndpointTests(unittest.TestCase):
         response = self.client.post(
             f"/api/v1/shipments/{shipment_id}/aceptar-devolucion",
             headers={"Idempotency-Key": "return-accept-1"},
+            json={"token": self.return_tokens[shipment_id]},
         )
 
         self.assertEqual(200, response.status_code, response.text)
@@ -341,11 +347,13 @@ class ShipmentReturnEndpointTests(unittest.TestCase):
             self.assertIsNotNone(record)
             assert record is not None
             record.qr_generated_at = datetime.now(timezone.utc) - timedelta(minutes=16)
+            record.return_qr_expires_at = datetime.now(timezone.utc) - timedelta(minutes=1)
             db.commit()
 
         self._as(CARRIER)
         response = self.client.post(
-            f"/api/v1/shipments/{shipment_id}/aceptar-devolucion"
+            f"/api/v1/shipments/{shipment_id}/aceptar-devolucion",
+            json={"token": self.return_tokens.get(shipment_id)},
         )
 
         self.assertEqual(409, response.status_code)
@@ -359,7 +367,8 @@ class ShipmentReturnEndpointTests(unittest.TestCase):
 
         self._as(OTHER_CARRIER)
         response = self.client.post(
-            f"/api/v1/shipments/{shipment_id}/aceptar-devolucion"
+            f"/api/v1/shipments/{shipment_id}/aceptar-devolucion",
+            json={"token": self.return_tokens.get(shipment_id)},
         )
 
         self.assertEqual(403, response.status_code)
@@ -378,14 +387,15 @@ class ShipmentReturnEndpointTests(unittest.TestCase):
         self.assertEqual(200, generated.status_code, generated.text)
         self._as(CARRIER)
         accepted = self.client.post(
-            f"/api/v1/shipments/{shipment_id}/aceptar-devolucion"
+            f"/api/v1/shipments/{shipment_id}/aceptar-devolucion",
+            json={"token": self.return_tokens[shipment_id]},
         )
         self.assertEqual(200, accepted.status_code, accepted.text)
         return shipment_id
 
     def _generate_return_delivery_qr(self, shipment_id: UUID):
         self._as(CARRIER)
-        return self.client.post(
+        response = self.client.post(
             f"/api/v1/shipments/{shipment_id}/devolucion-entrega-qr",
             json={
                 "latitude": 4.6602,
@@ -393,6 +403,9 @@ class ShipmentReturnEndpointTests(unittest.TestCase):
                 "accuracy_m": 8.0,
             },
         )
+        if response.status_code == 200:
+            self.return_delivery_tokens[shipment_id] = response.json()["token"]
+        return response
 
     def test_generate_return_delivery_qr_persists_location_and_date(self) -> None:
         shipment_id = self._accepted_return()
@@ -424,6 +437,7 @@ class ShipmentReturnEndpointTests(unittest.TestCase):
         response = self.client.post(
             f"/api/v1/shipments/{shipment_id}/recibir-devolucion",
             headers={"Idempotency-Key": "return-received-1"},
+            json={"token": self.return_delivery_tokens[shipment_id]},
         )
 
         self.assertEqual(200, response.status_code, response.text)
@@ -455,11 +469,13 @@ class ShipmentReturnEndpointTests(unittest.TestCase):
             self.assertIsNotNone(record)
             assert record is not None
             record.delivery_qr_generated_at = datetime.now(timezone.utc) - timedelta(minutes=16)
+            record.return_delivery_qr_expires_at = datetime.now(timezone.utc) - timedelta(minutes=1)
             db.commit()
 
         self._as(SENDER)
         response = self.client.post(
-            f"/api/v1/shipments/{shipment_id}/recibir-devolucion"
+            f"/api/v1/shipments/{shipment_id}/recibir-devolucion",
+            json={"token": self.return_delivery_tokens.get(shipment_id)},
         )
 
         self.assertEqual(409, response.status_code)
@@ -493,7 +509,8 @@ class ShipmentReturnEndpointTests(unittest.TestCase):
 
         self._as(OTHER_USER)
         response = self.client.post(
-            f"/api/v1/shipments/{shipment_id}/recibir-devolucion"
+            f"/api/v1/shipments/{shipment_id}/recibir-devolucion",
+            json={"token": self.return_delivery_tokens.get(shipment_id)},
         )
 
         self.assertEqual(403, response.status_code)
@@ -505,7 +522,8 @@ class ShipmentReturnEndpointTests(unittest.TestCase):
 
         self._as(SENDER)
         received = self.client.post(
-            f"/api/v1/shipments/{shipment_id}/recibir-devolucion"
+            f"/api/v1/shipments/{shipment_id}/recibir-devolucion",
+            json={"token": self.return_delivery_tokens[shipment_id]},
         )
         self.assertEqual(200, received.status_code, received.text)
 

@@ -216,6 +216,10 @@ class ReturnQrCommand(BaseModel):
     accuracy_m: float | None = Field(default=None, ge=0, le=100_000)
 
 
+class ReturnQrTokenCommand(BaseModel):
+    token: str = Field(min_length=20, max_length=128)
+
+
 class ReturnQrOut(BaseModel):
     shipment_id: str
     code: str
@@ -225,6 +229,7 @@ class ReturnQrOut(BaseModel):
     longitude: float
     accuracy_m: float | None = None
     payload: str
+    token: str
 
 
 class PickupQrTokenOut(BaseModel):

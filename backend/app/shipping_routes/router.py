@@ -25,7 +25,7 @@ from app.shipments.addresses import (
 )
 from app.shipments.durations import record_carrier_delivery_delay
 from app.shipments.evidence import ensure_pickup_evidence
-from app.shipments.qr import ensure_qr_fresh, issue_qr_token
+from app.shipments.qr import ensure_qr_token, issue_qr_token
 from app.shipments.models import (
     ShipmentAttachment,
     ShipmentContact,
@@ -958,8 +958,12 @@ def generate_group_return_qr(
         )
 
     now = datetime.now(timezone.utc)
+    token, token_hash, issued_at, expires_at = issue_qr_token(now=now)
     for record in return_records:
         record.qr_generated_at = now
+        record.return_qr_token_hash = token_hash
+        record.return_qr_expires_at = expires_at
+        record.return_qr_used_at = None
         record.qr_latitude = Decimal(str(command.latitude))
         record.qr_longitude = Decimal(str(command.longitude))
         record.qr_accuracy_m = (
@@ -978,6 +982,7 @@ def generate_group_return_qr(
                 for shipment in shipments
             ],
             "fecha": now.isoformat(),
+            "token": token,
             "ubicacion": {
                 "lat": command.latitude,
                 "lng": command.longitude,
@@ -998,11 +1003,12 @@ def generate_group_return_qr(
         recipient_name=recipient.name,
         shipment_ids=[str(shipment.id) for shipment in shipments],
         status="DEVOLUCION",
-        generated_at=now,
+        generated_at=issued_at,
         latitude=command.latitude,
         longitude=command.longitude,
         accuracy_m=command.accuracy_m,
         payload=payload,
+        token=token,
     )
 
 
@@ -1066,10 +1072,17 @@ def accept_group_return(
             detail="El receptor aún no ha generado el QR de devolución",
         )
     for record in return_records:
-        ensure_qr_fresh(record.qr_generated_at, label="QR de devolución grupal")
+        ensure_qr_token(
+            token=command.token,
+            stored_hash=record.return_qr_token_hash,
+            expires_at=record.return_qr_expires_at,
+            used_at=record.return_qr_used_at,
+            label="QR de devolución grupal",
+        )
 
     now = datetime.now(timezone.utc)
     for shipment, record in zip(shipments, return_records, strict=True):
+        record.return_qr_used_at = now
         record.accepted_at = now
         record.carrier_id = user_id
         _record_status_transition(
@@ -1140,8 +1153,12 @@ def generate_group_return_delivery_qr(
         )
 
     now = datetime.now(timezone.utc)
+    token, token_hash, issued_at, expires_at = issue_qr_token(now=now)
     for record in return_records:
         record.delivery_qr_generated_at = now
+        record.return_delivery_qr_token_hash = token_hash
+        record.return_delivery_qr_expires_at = expires_at
+        record.return_delivery_qr_used_at = None
         record.delivery_qr_latitude = Decimal(str(command.latitude))
         record.delivery_qr_longitude = Decimal(str(command.longitude))
         record.delivery_qr_accuracy_m = (
@@ -1160,6 +1177,7 @@ def generate_group_return_delivery_qr(
                 for shipment in shipments
             ],
             "fecha": now.isoformat(),
+            "token": token,
             "ubicacion": {
                 "lat": command.latitude,
                 "lng": command.longitude,
@@ -1180,11 +1198,12 @@ def generate_group_return_delivery_qr(
         recipient_name=recipient.name,
         shipment_ids=[str(shipment.id) for shipment in shipments],
         status="DEVOLUCION_EN_TRANSITO",
-        generated_at=now,
+        generated_at=issued_at,
         latitude=command.latitude,
         longitude=command.longitude,
         accuracy_m=command.accuracy_m,
         payload=payload,
+        token=token,
     )
 
 
@@ -1242,10 +1261,17 @@ def receive_group_return(
             detail="El transportador aún no ha generado el QR de entrega de la devolución",
         )
     for record in return_records:
-        ensure_qr_fresh(record.delivery_qr_generated_at, label="QR de entrega de devolución grupal")
+        ensure_qr_token(
+            token=command.token,
+            stored_hash=record.return_delivery_qr_token_hash,
+            expires_at=record.return_delivery_qr_expires_at,
+            used_at=record.return_delivery_qr_used_at,
+            label="QR de entrega de devolución grupal",
+        )
 
     now = datetime.now(timezone.utc)
     for shipment, record in zip(shipments, return_records, strict=True):
+        record.return_delivery_qr_used_at = now
         record.received_at = now
         record.received_by = user_id
         _record_status_transition(

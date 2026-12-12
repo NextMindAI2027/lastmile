@@ -233,6 +233,7 @@ export type ReturnQrPayload = {
   shipmentId: string;
   code: string;
   generatedAt: string;
+  token: string | null;
   location: PickupLocation | null;
   recipientName?: string;
   raw?: string;
@@ -242,6 +243,7 @@ type ReturnJson = {
   tipo?: string;
   envio?: { id?: unknown; codigo?: unknown };
   fecha?: unknown;
+  token?: unknown;
   ubicacion?: { lat?: unknown; lng?: unknown; precision?: unknown };
   receptor?: { nombre?: unknown };
 };
@@ -275,6 +277,7 @@ export function parseReturnPayload(raw: string): ReturnQrPayload | null {
     shipmentId,
     code,
     generatedAt: data.fecha ? String(data.fecha) : '',
+    token: data.token ? String(data.token) : null,
     location,
     recipientName: data.receptor?.nombre ? String(data.receptor.nombre) : '',
     raw: String(raw).trim(),
@@ -285,6 +288,7 @@ export type ReturnDeliveryPayload = {
   shipmentId: string;
   code: string;
   generatedAt: string;
+  token: string | null;
   location: PickupLocation | null;
   carrierName?: string;
   raw?: string;
@@ -296,6 +300,7 @@ type ReturnGroupJson = {
   parada?: { id?: unknown; nombre?: unknown };
   envios?: Array<{ id?: unknown; codigo?: unknown } | null>;
   fecha?: unknown;
+  token?: unknown;
   ubicacion?: { lat?: unknown; lng?: unknown; precision?: unknown };
   receptor?: { nombre?: unknown };
   transportador?: { id?: unknown; nombre?: unknown };
@@ -309,6 +314,7 @@ export type GroupReturnPayload = {
   recipientName: string;
   shipmentIds: string[];
   generatedAt: string;
+  token: string | null;
   location: PickupLocation | null;
   raw?: string;
 };
@@ -358,6 +364,7 @@ function baseGroupReturnPayload(
     recipientName: data.parada?.nombre ? String(data.parada.nombre) : '',
     shipmentIds,
     generatedAt: data.fecha ? String(data.fecha) : '',
+    token: data.token ? String(data.token) : null,
     location: returnGroupLocation(data),
     raw: String(raw).trim(),
   };
@@ -419,6 +426,7 @@ export function parseReturnDeliveryPayload(raw: string): ReturnDeliveryPayload |
     shipmentId,
     code,
     generatedAt: data.fecha ? String(data.fecha) : '',
+    token: data.token ? String(data.token) : null,
     location,
     carrierName: data.transportador?.nombre ? String(data.transportador.nombre) : '',
     raw: String(raw).trim(),

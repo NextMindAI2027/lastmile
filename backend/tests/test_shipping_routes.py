@@ -624,7 +624,10 @@ class ShippingRouteEndpointTests(unittest.TestCase):
         self._as(CARRIER)
         accepted = self.client.post(
             f"/api/v1/shipping-routes/{route_id}/recipients/{recipient_id}/return-accept",
-            json={"shipment_ids": shipment_ids},
+            json={
+                "shipment_ids": shipment_ids,
+                "token": return_qr.json()["token"],
+            },
         )
         self.assertEqual(200, accepted.status_code, accepted.text)
         self.assertEqual("DEVOLUCION_EN_TRANSITO", accepted.json()["status"])
@@ -647,7 +650,10 @@ class ShippingRouteEndpointTests(unittest.TestCase):
         self._as(SENDER)
         received = self.client.post(
             f"/api/v1/shipping-routes/{route_id}/recipients/{recipient_id}/return-receive",
-            json={"shipment_ids": shipment_ids},
+            json={
+                "shipment_ids": shipment_ids,
+                "token": delivery_qr.json()["token"],
+            },
         )
         self.assertEqual(200, received.status_code, received.text)
         self.assertEqual("DEVOLUCION_RECIBIDA", received.json()["status"])
@@ -756,7 +762,10 @@ class ShippingRouteEndpointTests(unittest.TestCase):
         self._as(CARRIER)
         accept_return = self.client.post(
             f"/api/v1/shipping-routes/{route_id}/recipients/{stop_b['id']}/return-accept",
-            json={"shipment_ids": ids_b},
+            json={
+                "shipment_ids": ids_b,
+                "token": return_qr.json()["token"],
+            },
         )
         self.assertEqual(200, accept_return.status_code, accept_return.text)
         delivery_qr = self.client.post(
@@ -772,7 +781,10 @@ class ShippingRouteEndpointTests(unittest.TestCase):
         self._as(SENDER)
         receive_return = self.client.post(
             f"/api/v1/shipping-routes/{route_id}/recipients/{stop_b['id']}/return-receive",
-            json={"shipment_ids": ids_b},
+            json={
+                "shipment_ids": ids_b,
+                "token": delivery_qr.json()["token"],
+            },
         )
         self.assertEqual(200, receive_return.status_code, receive_return.text)
         close_b = self.client.post(

@@ -323,6 +323,12 @@ export default function QREscaneoPage({
       if (scanMode === 'return') {
         const groupReturn = parseGroupReturnPayload(raw);
         if (groupReturn) {
+          if (!groupReturn.token) {
+            setStatus('⚠️ El QR grupal no incluye un token de seguridad');
+            showToast('El QR de devolución no es válido; genera uno nuevo', 'error');
+            resumeScanning(2200);
+            return;
+          }
           if (expectedShipmentId && !groupReturn.shipmentIds.includes(expectedShipmentId)) {
             setStatus(`⚠️ El QR grupal no incluye el paquete seleccionado`);
             showToast('Este QR de devolución corresponde a otra parada', 'error');
@@ -346,6 +352,7 @@ export default function QREscaneoPage({
               groupReturn.routeId,
               groupReturn.recipientId,
               groupReturn.shipmentIds,
+              groupReturn.token || '',
             );
             setStatus('✅ Devolución grupal aceptada — la parada está en devolución en tránsito');
             showToast('¡Devolución grupal aceptada!', 'success');
@@ -367,6 +374,12 @@ export default function QREscaneoPage({
           return;
         }
 
+        if (!returnPayload.token) {
+          setStatus('⚠️ El QR de devolución no incluye un token de seguridad');
+          showToast('El QR de devolución no es válido; genera uno nuevo', 'error');
+          resumeScanning(2200);
+          return;
+        }
         if (expectedShipmentId && returnPayload.shipmentId !== expectedShipmentId) {
           setStatus(`⚠️ El QR pertenece a #${returnPayload.code}`);
           showToast(`Este QR corresponde al envío #${returnPayload.code}, no al envío seleccionado`, 'error');
@@ -392,7 +405,7 @@ export default function QREscaneoPage({
           if (session.user.role !== 'transportista') {
             throw new Error('Solo el perfil transportador puede aceptar la devolución.');
           }
-          await acceptReturn(session, returnPayload.shipmentId);
+          await acceptReturn(session, returnPayload.shipmentId, returnPayload.token || '');
           setStatus('✅ Devolución aceptada — el envío está en devolución en tránsito');
           showToast('¡Devolución aceptada! El envío está en devolución en tránsito.', 'success');
           finishPickupNavigation();
@@ -408,6 +421,12 @@ export default function QREscaneoPage({
       if (scanMode === 'return-delivery') {
         const groupReturnDelivery = parseGroupReturnDeliveryPayload(raw);
         if (groupReturnDelivery) {
+          if (!groupReturnDelivery.token) {
+            setStatus('⚠️ El QR grupal no incluye un token de seguridad');
+            showToast('El QR de entrega de devolución no es válido; genera uno nuevo', 'error');
+            resumeScanning(2200);
+            return;
+          }
           if (
             expectedShipmentId &&
             !groupReturnDelivery.shipmentIds.includes(expectedShipmentId)
@@ -439,6 +458,7 @@ export default function QREscaneoPage({
               groupReturnDelivery.routeId,
               groupReturnDelivery.recipientId,
               groupReturnDelivery.shipmentIds,
+              groupReturnDelivery.token || '',
             );
             setStatus('✅ Devolución grupal recibida correctamente');
             showToast('¡Devolución grupal recibida!', 'success');
@@ -460,6 +480,12 @@ export default function QREscaneoPage({
           return;
         }
 
+        if (!deliveryPayload.token) {
+          setStatus('⚠️ El QR de entrega de devolución no incluye un token de seguridad');
+          showToast('El QR de entrega de devolución no es válido; genera uno nuevo', 'error');
+          resumeScanning(2200);
+          return;
+        }
         if (expectedShipmentId && deliveryPayload.shipmentId !== expectedShipmentId) {
           setStatus(`⚠️ El QR pertenece a #${deliveryPayload.code}`);
           showToast(`Este QR corresponde al envío #${deliveryPayload.code}, no al envío seleccionado`, 'error');
@@ -485,7 +511,7 @@ export default function QREscaneoPage({
           if (session.user.role !== 'remitente' && !session.user.is_admin) {
             throw new Error('Solo el remitente puede recibir la devolución.');
           }
-          await receiveReturn(session, deliveryPayload.shipmentId);
+          await receiveReturn(session, deliveryPayload.shipmentId, deliveryPayload.token || '');
           setStatus('✅ Devolución recibida correctamente');
           showToast('¡Devolución recibida! El envío está en devolución recibida.', 'success');
           finishPickupNavigation();

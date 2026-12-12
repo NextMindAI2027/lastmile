@@ -774,6 +774,7 @@ export interface ReturnQrResult {
   longitude: number;
   accuracy_m: number | null;
   payload: string;
+  token: string;
 }
 
 /** Genera el QR de devolución con la ubicación actual del receptor. */
@@ -805,14 +806,17 @@ export async function generateReturnQr(
 export async function acceptReturn(
   session: AuthSession,
   shipmentId: string,
+  token: string,
 ): Promise<VisibleShipment> {
   const response = await apiFetch(
     `${API_BASE_URL}/shipments/${encodeURIComponent(shipmentId)}/aceptar-devolucion`,
     {
       method: 'POST',
       headers: {
+        'Content-Type': 'application/json',
         Authorization: `Bearer ${session.access_token}`,
       },
+      body: JSON.stringify({ token }),
     },
   );
   if (!response.ok) throw new Error(await getErrorMessage(response));
@@ -848,14 +852,17 @@ export async function generateReturnDeliveryQr(
 export async function receiveReturn(
   session: AuthSession,
   shipmentId: string,
+  token: string,
 ): Promise<VisibleShipment> {
   const response = await apiFetch(
     `${API_BASE_URL}/shipments/${encodeURIComponent(shipmentId)}/recibir-devolucion`,
     {
       method: 'POST',
       headers: {
+        'Content-Type': 'application/json',
         Authorization: `Bearer ${session.access_token}`,
       },
+      body: JSON.stringify({ token }),
     },
   );
   if (!response.ok) throw new Error(await getErrorMessage(response));

@@ -188,7 +188,9 @@ class RouteReturnQrOut(BaseModel):
     longitude: float
     accuracy_m: float | None = None
     payload: str
+    token: str
 
 
 class RouteReturnActionCommand(BaseModel):
     shipment_ids: list[UUID] | None = Field(default=None, max_length=100)
+    token: str | None = Field(default=None, min_length=20, max_length=128)

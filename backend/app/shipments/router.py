@@ -66,7 +66,7 @@ from app.shipments.queries import (
     to_list_item,
 )
 from app.shipments.receipt import build_receipt_pdf, build_shipment_receipt
-from app.shipments.schemas import BidCreateCommand, BidListItem, BidOut, DeliveryValidationCommand, DeliveryValidationOut, GroupPickupCommand, GroupReceptionCommand, GroupShipmentReturnCommand, PickupEvidenceCommand, PickupObservationCommand, PickupQrScanCommand, PickupQrTokenOut, ReceptionObservationCommand, RecipientLookupOut, ReturnQrCommand, ReturnQrOut, ShipmentAttachmentOut, ShipmentBidOut, ShipmentBidSummary, ShipmentCreateCommand, ShipmentListItem, ShipmentReceiptOut, ShipmentReturnCommand, ShipmentStatusHistoryItem, ThirdPartyDeliveryCommand
+from app.shipments.schemas import BidCreateCommand, BidListItem, BidOut, DeliveryValidationCommand, DeliveryValidationOut, GroupPickupCommand, GroupReceptionCommand, GroupShipmentReturnCommand, PickupEvidenceCommand, PickupObservationCommand, PickupQrScanCommand, PickupQrTokenOut, ReceptionObservationCommand, RecipientLookupOut, ReturnQrCommand, ReturnQrOut, ReturnQrTokenCommand, ShipmentAttachmentOut, ShipmentBidOut, ShipmentBidSummary, ShipmentCreateCommand, ShipmentListItem, ShipmentReceiptOut, ShipmentReturnCommand, ShipmentStatusHistoryItem, ThirdPartyDeliveryCommand
 from app.shipping_routes.models import ShippingRoute, ShippingRoutePackage, ShippingRouteRecipient
 from app.vehicles.schemas import CarrierVehicleOut
 
@@ -886,7 +886,11 @@ def generate_return_qr(
         )
 
     now = datetime.now(timezone.utc)
+    token, token_hash, issued_at, expires_at = issue_qr_token(now=now)
     return_record.qr_generated_at = now
+    return_record.return_qr_token_hash = token_hash
+    return_record.return_qr_expires_at = expires_at
+    return_record.return_qr_used_at = None
     return_record.qr_latitude = Decimal(str(command.latitude))
     return_record.qr_longitude = Decimal(str(command.longitude))
     return_record.qr_accuracy_m = (
@@ -899,6 +903,7 @@ def generate_return_qr(
             "tipo": "EC1_DEVOLUCION",
             "envio": {"id": str(shipment.id), "codigo": code},
             "fecha": now.isoformat(),
+            "token": token,
             "ubicacion": {
                 "lat": command.latitude,
                 "lng": command.longitude,
@@ -916,17 +921,19 @@ def generate_return_qr(
         shipment_id=str(shipment.id),
         code=code,
         status=shipment.estado,
-        generated_at=now,
+        generated_at=issued_at,
         latitude=command.latitude,
         longitude=command.longitude,
         accuracy_m=command.accuracy_m,
         payload=payload,
+        token=token,
     )
 
 
 @router.post("/{shipment_id}/aceptar-devolucion", response_model=ShipmentListItem)
 def accept_return(
     shipment_id: UUID,
+    command: ReturnQrTokenCommand | None = None,
     idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
     db: Session = Depends(get_db),
     user: AuthenticatedUser = Depends(get_current_user),
@@ -976,9 +983,16 @@ def accept_return(
             status_code=409,
             detail="El receptor aún no ha generado el QR de devolución",
         )
-    ensure_qr_fresh(return_record.qr_generated_at, label="QR de devolución")
+    ensure_qr_token(
+        token=command.token if command else None,
+        stored_hash=return_record.return_qr_token_hash,
+        expires_at=return_record.return_qr_expires_at,
+        used_at=return_record.return_qr_used_at,
+        label="QR de devolución",
+    )
 
     now = datetime.now(timezone.utc)
+    return_record.return_qr_used_at = now
     return_record.accepted_at = now
     return_record.carrier_id = user_id
     _record_status_transition(
@@ -1041,7 +1055,11 @@ def generate_return_delivery_qr(
         )
 
     now = datetime.now(timezone.utc)
+    token, token_hash, issued_at, expires_at = issue_qr_token(now=now)
     return_record.delivery_qr_generated_at = now
+    return_record.return_delivery_qr_token_hash = token_hash
+    return_record.return_delivery_qr_expires_at = expires_at
+    return_record.return_delivery_qr_used_at = None
     return_record.delivery_qr_latitude = Decimal(str(command.latitude))
     return_record.delivery_qr_longitude = Decimal(str(command.longitude))
     return_record.delivery_qr_accuracy_m = (
@@ -1054,6 +1072,7 @@ def generate_return_delivery_qr(
             "tipo": "EC1_DEVOLUCION_ENTREGA",
             "envio": {"id": str(shipment.id), "codigo": code},
             "fecha": now.isoformat(),
+            "token": token,
             "ubicacion": {
                 "lat": command.latitude,
                 "lng": command.longitude,
@@ -1071,17 +1090,19 @@ def generate_return_delivery_qr(
         shipment_id=str(shipment.id),
         code=code,
         status=shipment.estado,
-        generated_at=now,
+        generated_at=issued_at,
         latitude=command.latitude,
         longitude=command.longitude,
         accuracy_m=command.accuracy_m,
         payload=payload,
+        token=token,
     )
 
 
 @router.post("/{shipment_id}/recibir-devolucion", response_model=ShipmentListItem)
 def receive_return(
     shipment_id: UUID,
+    command: ReturnQrTokenCommand | None = None,
     idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
     db: Session = Depends(get_db),
     user: AuthenticatedUser = Depends(get_current_user),
@@ -1126,9 +1147,16 @@ def receive_return(
             status_code=409,
             detail="El transportador aún no ha generado el QR de entrega de la devolución",
         )
-    ensure_qr_fresh(return_record.delivery_qr_generated_at, label="QR de entrega de la devolución")
+    ensure_qr_token(
+        token=command.token if command else None,
+        stored_hash=return_record.return_delivery_qr_token_hash,
+        expires_at=return_record.return_delivery_qr_expires_at,
+        used_at=return_record.return_delivery_qr_used_at,
+        label="QR de entrega de la devolución",
+    )
 
     now = datetime.now(timezone.utc)
+    return_record.return_delivery_qr_used_at = now
     return_record.received_at = now
     return_record.received_by = user_id
     _record_status_transition(

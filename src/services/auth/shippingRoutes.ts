@@ -389,6 +389,7 @@ export interface RouteReturnQrResult {
   longitude: number;
   accuracy_m: number | null;
   payload: string;
+  token: string;
 }
 
 export interface RouteReturnLocationInput {
@@ -456,18 +457,20 @@ export async function acceptRouteReturn(
   session: AuthSession,
   routeId: string,
   recipientId: string,
-  shipmentIds?: string[],
+  shipmentIds: string[] | undefined,
+  token: string,
 ): Promise<ShippingRouteDto> {
-  return postRouteReturnAction(session, routeId, recipientId, 'return-accept', shipmentIds);
+  return postRouteReturnAction(session, routeId, recipientId, 'return-accept', shipmentIds, token);
 }
 
 export async function receiveRouteReturn(
   session: AuthSession,
   routeId: string,
   recipientId: string,
-  shipmentIds?: string[],
+  shipmentIds: string[] | undefined,
+  token: string,
 ): Promise<ShippingRouteDto> {
-  return postRouteReturnAction(session, routeId, recipientId, 'return-receive', shipmentIds);
+  return postRouteReturnAction(session, routeId, recipientId, 'return-receive', shipmentIds, token);
 }
 
 async function postRouteReturnAction(
@@ -475,7 +478,8 @@ async function postRouteReturnAction(
   routeId: string,
   recipientId: string,
   action: 'return-accept' | 'return-receive',
-  shipmentIds?: string[],
+  shipmentIds: string[] | undefined,
+  token: string,
 ): Promise<ShippingRouteDto> {
   const response = await apiFetch(
     `${API_BASE_URL}/shipping-routes/${encodeURIComponent(routeId)}/recipients/${encodeURIComponent(recipientId)}/${action}`,
@@ -487,6 +491,7 @@ async function postRouteReturnAction(
       },
       body: JSON.stringify({
         shipment_ids: shipmentIds?.length ? shipmentIds : null,
+        token,
       }),
     },
   );
