@@ -281,8 +281,24 @@ class ShippingRouteEndpointTests(unittest.TestCase):
         self.assertEqual(201, response.status_code, response.text)
         return response.json()
 
-    def _issue_pickup_token(self, route_id: str, recipient_id: str) -> str:
+    def _issue_pickup_token(
+        self,
+        route_id: str,
+        recipient_id: str,
+        shipment_ids: list[str],
+    ) -> str:
         self._as(SENDER)
+        for shipment_id in shipment_ids:
+            evidence = self.client.post(
+                f"/api/v1/shipments/{shipment_id}/evidencia-recogida",
+                json={
+                    "photo_data_url": "data:image/png;base64,AAAA",
+                    "latitude": 4.6521,
+                    "longitude": -74.0512,
+                    "accuracy_m": 12,
+                },
+            )
+            self.assertEqual(200, evidence.status_code, evidence.text)
         response = self.client.post(
             f"/api/v1/shipping-routes/{route_id}/recipients/{recipient_id}/pickup-qr"
         )
@@ -468,13 +484,26 @@ class ShippingRouteEndpointTests(unittest.TestCase):
         )
         self.assertEqual("DEVOLUCION_RECIBIDA", current["status"])
 
+    def test_group_pickup_qr_requires_photo_and_gps(self) -> None:
+        route = self._create_route()
+        self._accept(route)
+        recipient_id = route["recipients"][0]["id"]
+
+        self._as(SENDER)
+        response = self.client.post(
+            f"/api/v1/shipping-routes/{route['id']}/recipients/{recipient_id}/pickup-qr"
+        )
+
+        self.assertEqual(409, response.status_code)
+        self.assertIn("foto y el GPS", response.json()["detail"])
+
     def test_group_return_flow_closes_route(self) -> None:
         route = self._create_route()
         self._accept(route)
         route_id = route["id"]
         recipient_id = route["recipients"][0]["id"]
         shipment_ids = self._shipment_ids(route)
-        token = self._issue_pickup_token(route_id, recipient_id)
+        token = self._issue_pickup_token(route_id, recipient_id, shipment_ids)
 
         self._as(CARRIER)
         pickup = self.client.post(
@@ -575,7 +604,7 @@ class ShippingRouteEndpointTests(unittest.TestCase):
         ids_b = [pkg["shipment_id"] for pkg in stop_b["packages"]]
 
         for stop, shipment_ids in ((stop_a, ids_a), (stop_b, ids_b)):
-            token = self._issue_pickup_token(route_id, stop["id"])
+            token = self._issue_pickup_token(route_id, stop["id"], shipment_ids)
             self._as(CARRIER)
             pickup = self.client.post(
                 "/api/v1/shipments/recoger-grupal",

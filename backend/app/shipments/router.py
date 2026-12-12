@@ -44,7 +44,7 @@ from app.shipments.durations import (
     pickup_to_delivery_seconds,
     record_carrier_delivery_delay,
 )
-from app.shipments.evidence import discard_pickup_evidence, store_pickup_evidence, store_reception_evidence
+from app.shipments.evidence import discard_pickup_evidence, ensure_pickup_evidence, store_pickup_evidence, store_reception_evidence
 from app.shipments.models import (
     BidRecord,
     DeliveryValidation,
@@ -250,6 +250,7 @@ def complete_pickup(
         )
     if shipment.transportador_id is None:
         raise HTTPException(status_code=409, detail="El envío aún no tiene transportador asignado")
+    ensure_pickup_evidence(db, shipment)
     ensure_qr_token(
         token=command.token,
         stored_hash=shipment.pickup_qr_token_hash,
@@ -344,6 +345,8 @@ def complete_group_pickup(
             )
     if all(shipment.estado == "EN_TRANSITO" for shipment in shipments):
         return [_shipment_response(db, shipment) for shipment in shipments]
+    for shipment in shipments:
+        ensure_pickup_evidence(db, shipment)
     ensure_qr_token(
         token=command.token,
         stored_hash=recipient.pickup_qr_token_hash,
@@ -441,6 +444,7 @@ def issue_pickup_qr(
             status_code=409,
             detail=f"Solo se emite el QR antes de la recogida (estado: {shipment.estado})",
         )
+    ensure_pickup_evidence(db, shipment)
 
     now = datetime.now(timezone.utc)
     token, token_hash, issued_at, expires_at = issue_qr_token(now=now)

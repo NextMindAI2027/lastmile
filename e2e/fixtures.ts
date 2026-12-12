@@ -2,6 +2,8 @@ import { expect, type APIRequestContext } from '@playwright/test';
 
 export const PASSWORD = 'Actual1!Segura';
 export const NEW_PASSWORD = 'Nueva2#Segura';
+export const PICKUP_EVIDENCE_PHOTO =
+  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
 export const RECEPTION_SIGNATURE =
   'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
 export const RECEPTION_CHECKLIST = {
@@ -125,11 +127,29 @@ export async function registerCarrier(request: APIRequestContext) {
   return { email, phone, plate, session };
 }
 
+export async function savePickupEvidence(
+  request: APIRequestContext,
+  senderSession: { access_token: string },
+  shipmentId: string,
+): Promise<void> {
+  const response = await request.post(`/api/v1/shipments/${shipmentId}/evidencia-recogida`, {
+    headers: { Authorization: `Bearer ${senderSession.access_token}` },
+    data: {
+      photo_data_url: PICKUP_EVIDENCE_PHOTO,
+      latitude: 4.6521,
+      longitude: -74.0512,
+      accuracy_m: 12,
+    },
+  });
+  expect(response.status()).toBe(200);
+}
+
 export async function issuePickupToken(
   request: APIRequestContext,
   senderSession: { access_token: string },
   shipmentId: string,
 ): Promise<string> {
+  await savePickupEvidence(request, senderSession, shipmentId);
   const response = await request.post(`/api/v1/shipments/${shipmentId}/pickup-qr`, {
     headers: { Authorization: `Bearer ${senderSession.access_token}` },
   });
@@ -162,7 +182,11 @@ export async function issueGroupPickupToken(
   senderSession: { access_token: string },
   routeId: string,
   recipientId: string,
+  shipmentIds: string[],
 ): Promise<string> {
+  for (const shipmentId of shipmentIds) {
+    await savePickupEvidence(request, senderSession, shipmentId);
+  }
   const response = await request.post(
     `/api/v1/shipping-routes/${routeId}/recipients/${recipientId}/pickup-qr`,
     { headers: { Authorization: `Bearer ${senderSession.access_token}` } },

@@ -4,6 +4,7 @@ import {
   PASSWORD,
   registerBusinessSender,
   registerCarrier,
+  issueGroupPickupToken,
   registerRecipient,
 } from './fixtures';
 
@@ -178,12 +179,13 @@ test('multiple-trip cargo wizard, route return QR and route lifecycle actions wo
   );
   const stop = acceptedRoute.recipients[0];
   const shipmentIds = stop.packages.map((pkg: { shipment_id: string }) => pkg.shipment_id);
-  const tokenResponse = await request.post(
-    `/api/v1/shipping-routes/${route.id}/recipients/${stop.id}/pickup-qr`,
-    { headers: senderHeaders },
+  const pickupToken = await issueGroupPickupToken(
+    request,
+    sender.session,
+    route.id,
+    stop.id,
+    shipmentIds,
   );
-  expect(tokenResponse.status()).toBe(200);
-  const pickupToken = (await tokenResponse.json()).token as string;
   const pickup = await request.post('/api/v1/shipments/recoger-grupal', {
     headers: carrierHeaders,
     data: {

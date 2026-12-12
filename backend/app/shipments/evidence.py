@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.core.storage import resolve_stored_path, stored_path_for
-from app.shipments.models import ShipmentAttachment
+from app.shipments.models import ShipmentAttachment, ShipmentRecord
 
 MAX_EVIDENCE_BYTES = 6 * 1024 * 1024
 DATA_URL_PATTERN = re.compile(
@@ -115,6 +115,30 @@ def store_pickup_evidence(
         "foto_recogida.jpg",
         "REC",
     )
+
+
+def ensure_pickup_evidence(db: Session, shipment: ShipmentRecord) -> None:
+    """Exige foto y GPS de recogida antes de emitir o usar el QR."""
+    if (
+        shipment.recogida_evidencia_at is None
+        or shipment.recogida_latitud is None
+        or shipment.recogida_longitud is None
+    ):
+        raise HTTPException(
+            status_code=409,
+            detail="Debes registrar la foto y el GPS de recogida antes de usar el QR",
+        )
+    photo = db.scalar(
+        select(ShipmentAttachment.id).where(
+            ShipmentAttachment.shipment_id == shipment.id,
+            ShipmentAttachment.kind == "foto_recogida",
+        )
+    )
+    if photo is None:
+        raise HTTPException(
+            status_code=409,
+            detail="La evidencia fotográfica de recogida no está registrada",
+        )
 
 
 def discard_pickup_evidence(db: Session, shipment_id: UUID) -> int:

@@ -24,6 +24,7 @@ from app.shipments.addresses import (
     validate_address_data,
 )
 from app.shipments.durations import record_carrier_delivery_delay
+from app.shipments.evidence import ensure_pickup_evidence
 from app.shipments.qr import ensure_qr_fresh, issue_qr_token
 from app.shipments.models import (
     ShipmentAttachment,
@@ -892,6 +893,9 @@ def issue_group_pickup_qr(
             status_code=409,
             detail="La ruta no está pendiente de recogida",
         )
+    _, stop_shipments = _stop_shipments(db, route.id, recipient.id)
+    for shipment in stop_shipments:
+        ensure_pickup_evidence(db, shipment)
 
     now = datetime.now(timezone.utc)
     token, token_hash, issued_at, expires_at = issue_qr_token(now=now)
