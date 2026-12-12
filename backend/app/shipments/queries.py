@@ -129,14 +129,19 @@ def list_available_shipments(db: Session, user: AuthenticatedUser) -> list[Shipm
             ShipmentRecord.deleted_at.is_(None),
         )
     elif user.role == "transportista":
+        carrier_id = UUID(user.id)
         already_bid = exists().where(
             BidRecord.shipment_id == ShipmentRecord.id,
-            BidRecord.transportista_id == UUID(user.id),
+            BidRecord.transportista_id == carrier_id,
         )
         statement = select(ShipmentRecord).where(
             ShipmentRecord.estado == "EN_PUJA",
             ShipmentRecord.deleted_at.is_(None),
             ShipmentRecord.transportador_id.is_(None),
+            or_(
+                ShipmentRecord.transportador_preferente_id.is_(None),
+                ShipmentRecord.transportador_preferente_id == carrier_id,
+            ),
             ~already_bid,
         )
     else:

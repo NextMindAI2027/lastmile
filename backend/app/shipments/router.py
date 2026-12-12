@@ -9,7 +9,7 @@ import re
 
 from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, Query, Response, UploadFile, status
 from fastapi.responses import FileResponse
-from sqlalchemy import func, select, update
+from sqlalchemy import func, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -20,6 +20,7 @@ from app.chat.models import ChatMessageRecord
 from app.core.config import settings
 from app.core.storage import resolve_stored_path, stored_path_for
 from app.db.session import get_db
+from app.referrals.models import UserReferral
 from app.shipments.addresses import (
     DESTINATION_KIND,
     ORIGIN_KIND,
@@ -57,6 +58,7 @@ from app.shipments.models import (
 
 from app.shipments.qr import ensure_qr_fresh, ensure_qr_token, issue_qr_token
 from app.shipments.queries import (
+    TEST_ACCOUNT_EMAIL_PATTERNS,
     list_available_shipments,
     list_carrier_vehicles,
     list_my_bids,
@@ -66,7 +68,7 @@ from app.shipments.queries import (
     to_list_item,
 )
 from app.shipments.receipt import build_receipt_pdf, build_shipment_receipt
-from app.shipments.schemas import BidCreateCommand, BidListItem, BidOut, DeliveryValidationCommand, DeliveryValidationOut, GroupPickupCommand, GroupReceptionCommand, GroupShipmentReturnCommand, PickupEvidenceCommand, PickupObservationCommand, PickupQrScanCommand, PickupQrTokenOut, ReceptionObservationCommand, RecipientLookupOut, ReturnQrCommand, ReturnQrOut, ReturnQrTokenCommand, ShipmentAttachmentOut, ShipmentBidOut, ShipmentBidSummary, ShipmentCreateCommand, ShipmentListItem, ShipmentReceiptOut, ShipmentReturnCommand, ShipmentStatusHistoryItem, ThirdPartyDeliveryCommand
+from app.shipments.schemas import BidCreateCommand, BidListItem, BidOut, CarrierOptionOut, DeliveryValidationCommand, DeliveryValidationOut, GroupPickupCommand, GroupReceptionCommand, GroupShipmentReturnCommand, PickupEvidenceCommand, PickupObservationCommand, PickupQrScanCommand, PickupQrTokenOut, ReceptionObservationCommand, RecipientLookupOut, ReturnQrCommand, ReturnQrOut, ReturnQrTokenCommand, ShipmentAttachmentOut, ShipmentBidOut, ShipmentBidSummary, ShipmentCreateCommand, ShipmentListItem, ShipmentReceiptOut, ShipmentReturnCommand, ShipmentStatusHistoryItem, ThirdPartyDeliveryCommand
 from app.shipping_routes.models import ShippingRoute, ShippingRoutePackage, ShippingRouteRecipient
 from app.vehicles.schemas import CarrierVehicleOut
 
@@ -127,12 +129,73 @@ def _shipment_creation_fingerprint(command: ShipmentCreateCommand) -> str:
             payload[key] = normalized.isoformat()
         elif isinstance(value, date):
             payload[key] = value.isoformat()
+        elif isinstance(value, UUID):
+            payload[key] = str(value)
         elif isinstance(value, str):
             payload[key] = value.strip()
     payload["destination_email"] = payload["destination_email"].lower()
     payload["declared_value_currency"] = payload["declared_value_currency"].upper()
     serialized = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
     return hashlib.sha256(serialized.encode("utf-8")).hexdigest()
+
+
+@router.get("/carriers", response_model=list[CarrierOptionOut])
+def list_carrier_options(
+    query: str | None = Query(default=None, max_length=120),
+    db: Session = Depends(get_db),
+    user: AuthenticatedUser = Depends(get_current_user),
+):
+    """Transportistas de confianza del remitente para elegir como preferente.
+
+    Solo se listan los transportistas referidos por el remitente y aquellos
+    que ya han realizado envíos para él.
+    """
+    if user.role != "remitente" and not user.is_admin:
+        raise HTTPException(
+            status_code=403,
+            detail="Solo el remitente puede consultar transportadores",
+        )
+
+    statement = select(AppUser).where(
+        AppUser.role == "transportista",
+        AppUser.is_active.is_(True),
+        ~or_(*[AppUser.email.ilike(pattern) for pattern in TEST_ACCOUNT_EMAIL_PATTERNS]),
+    )
+    if not user.is_admin:
+        sender_id = UUID(user.id)
+        referred_ids = select(UserReferral.referred_id).where(
+            UserReferral.referrer_id == sender_id
+        )
+        previous_carrier_ids = select(ShipmentRecord.transportador_id).where(
+            ShipmentRecord.remitente_id == sender_id,
+            ShipmentRecord.transportador_id.is_not(None),
+        )
+        statement = statement.where(
+            or_(AppUser.id.in_(referred_ids), AppUser.id.in_(previous_carrier_ids))
+        )
+    if query and query.strip():
+        pattern = f"%{query.strip()}%"
+        statement = statement.where(
+            or_(
+                AppUser.name.ilike(pattern),
+                AppUser.company.ilike(pattern),
+                AppUser.city.ilike(pattern),
+            )
+        )
+    rows = db.scalars(
+        statement.order_by(AppUser.rating_avg.desc(), AppUser.name.asc()).limit(100)
+    )
+    return [
+        CarrierOptionOut(
+            id=row.id,
+            name=row.name,
+            company=row.company,
+            city=row.city,
+            rating_avg=float(row.rating_avg or 0),
+            rating_count=int(row.rating_count or 0),
+        )
+        for row in rows
+    ]
 
 
 @router.get("/available", response_model=list[ShipmentListItem])
@@ -1922,6 +1985,19 @@ def create_shipment(
     except ValueError as exc:
         raise HTTPException(status_code=401, detail="Sesión inválida") from exc
 
+    preferred_carrier_id = command.preferred_carrier_id
+    if preferred_carrier_id is not None:
+        preferred_carrier = db.get(AppUser, preferred_carrier_id)
+        if (
+            preferred_carrier is None
+            or preferred_carrier.role != "transportista"
+            or not preferred_carrier.is_active
+        ):
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="El transportador preferente no existe o no está activo",
+            )
+
     fingerprint = _shipment_creation_fingerprint(command)
     existing = db.scalar(
         select(ShipmentRecord).where(
@@ -2013,7 +2089,7 @@ def create_shipment(
         remitente_id=sender_id,
         creation_fingerprint=fingerprint,
         transportador_id=None,
-        transportador_preferente_id=None,
+        transportador_preferente_id=preferred_carrier_id,
     )
     contact = ShipmentContact(
         shipment_id=record.id,
@@ -2099,8 +2175,18 @@ def create_bid(
     )
     if existing is not None:
         raise HTTPException(status_code=409, detail="Ya has pujado por esta solicitud de entrega")
-    if shipment.transportador_id == transportista_id or shipment.transportador_preferente_id == transportista_id:
+    if shipment.transportador_id == transportista_id:
         raise HTTPException(status_code=409, detail="Ya eres el transportista asignado de esta solicitud")
+
+    now = datetime.now(timezone.utc)
+    if (
+        shipment.transportador_preferente_id is not None
+        and shipment.transportador_preferente_id != transportista_id
+    ):
+        raise HTTPException(
+            status_code=409,
+            detail="El envío está reservado para un transportador preferente",
+        )
 
     bid = BidRecord(
         id=uuid4(),
@@ -2110,13 +2196,10 @@ def create_bid(
         nota=command.nota.strip(),
         servicios=json.dumps([s.strip() for s in command.servicios if s.strip()], ensure_ascii=False),
         tiempo_entrega=command.tiempo_entrega.strip(),
-        created_at=datetime.now(timezone.utc),
+        created_at=now,
         shipment_id=command.shipment_id,
         transportista_id=transportista_id,
     )
-
-    shipment.transportador_preferente_id = transportista_id
-    shipment.transportador_preferente_expira_at = datetime.now(timezone.utc) + timedelta(hours=24)
 
     db.add(bid)
     try:

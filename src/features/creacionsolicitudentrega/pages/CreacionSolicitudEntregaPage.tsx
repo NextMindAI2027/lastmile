@@ -28,6 +28,7 @@ import { creacionsolicitudentregaService } from '../services/creacionsolicituden
 import {
   clearSession,
   getSession,
+  type CarrierOption,
   type ShipmentAddressInput,
   type ShipmentAttachmentUpload,
   type ShipmentCreatePayload,
@@ -361,6 +362,10 @@ export default function CreacionSolicitudEntregaPage({
   const [previousOpen, setPreviousOpen] = useState(false);
   const [previous, setPrevious] = useState<PreviousShipmentsState>({ status: 'idle', shipments: [] });
 
+  const [carriers, setCarriers] = useState<CarrierOption[]>([]);
+  const [carrierStatus, setCarrierStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
+  const [preferredCarrierId, setPreferredCarrierId] = useState('');
+
   const [toast, setToast] = useState<ToastState | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [createdShipment, setCreatedShipment] = useState<VisibleShipment | null>(null);
@@ -413,6 +418,29 @@ export default function CreacionSolicitudEntregaPage({
       })
       .catch(() => {
         // Sin perfil disponible se conserva lo que haya en la sesión.
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    const session = getSession();
+    if (!session) return;
+    let cancelled = false;
+
+    setCarrierStatus('loading');
+    creacionsolicitudentregaService
+      .listCarriers(session)
+      .then(rows => {
+        if (cancelled) return;
+        setCarriers(rows);
+        setCarrierStatus('ready');
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setCarrierStatus('error');
       });
 
     return () => {
@@ -821,6 +849,7 @@ export default function CreacionSolicitudEntregaPage({
       payment_method: paymentMethod,
       payment_provider: paymentMethod === 'transferencia' ? (paymentProvider || null) : null,
       payment_observation: paymentObservation.trim(),
+      preferred_carrier_id: preferredCarrierId || null,
     };
 
     const attachments: ShipmentAttachmentUpload[] = uploadFilesRef.current?.getAttachments() ?? [];
@@ -897,6 +926,7 @@ export default function CreacionSolicitudEntregaPage({
     : 'Efectivo';
   const summaryPayment = `${paymentTimingLabel} · ${paymentMethodLabel}`;
   const summaryValue = parseDeclaredValue(declaredValue);
+  const preferredCarrier = carriers.find(carrier => carrier.id === preferredCarrierId) ?? null;
 
   return (
     <div ref={rootRef} className={`creation-request-page${embedded ? ' embedded' : ''}`}>
@@ -1119,6 +1149,15 @@ export default function CreacionSolicitudEntregaPage({
                     <div className="summary-item-value" id="summaryPayment">{summaryPayment}</div>
                   </div>
                 </div>
+                <div className="summary-item">
+                  <div className="summary-item-icon"><UserIcon /></div>
+                  <div className="summary-item-content">
+                    <div className="summary-item-label">Transportador preferente</div>
+                    <div className="summary-item-value" id="summaryPreferredCarrier">
+                      {preferredCarrier ? preferredCarrier.name : 'Puja abierta'}
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
 
@@ -1268,6 +1307,36 @@ export default function CreacionSolicitudEntregaPage({
                     onChange={event => setDistanceKm(event.target.value)}
                   />
                   <div className="form-hint">Ayuda a los transportistas a calcular su oferta.</div>
+                </div>
+              </div>
+
+              <div className="form-group">
+                <label className="form-label" htmlFor="preferredCarrier">Transportador preferente (opcional)</label>
+                <select
+                  className="form-input"
+                  id="preferredCarrier"
+                  name="preferredCarrier"
+                  value={preferredCarrierId}
+                  onChange={event => setPreferredCarrierId(event.target.value)}
+                  disabled={carrierStatus === 'loading'}
+                >
+                  <option value="">Sin preferencia: todos los transportistas pueden pujar</option>
+                  {carriers.map(carrier => (
+                    <option value={carrier.id} key={carrier.id}>
+                      {carrier.name}
+                      {carrier.company ? ` · ${carrier.company}` : ''}
+                      {carrier.rating_count > 0 ? ` · Calificación ${carrier.rating_avg.toFixed(1)}` : ''}
+                    </option>
+                  ))}
+                </select>
+                <div className="form-hint">
+                  {carrierStatus === 'error'
+                    ? 'No se pudo cargar la lista de transportadores; el envío quedará abierto a puja.'
+                    : carrierStatus === 'loading'
+                      ? 'Cargando transportadores…'
+                      : carriers.length === 0
+                        ? 'Aún no tienes transportadores referidos ni con envíos previos; el envío quedará abierto a puja.'
+                        : 'Solo aparecen los transportadores que referiste y los que ya hicieron envíos para ti. Si eliges uno, el envío solo se mostrará a ese transportador para pujar.'}
                 </div>
               </div>
             </div>

@@ -5,6 +5,7 @@ import type {
   AuthenticatedUser,
   BidCreatePayload,
   BidOut,
+  CarrierOption,
   CarrierVehicleCrewMember,
   CarrierVehicleInput,
   CarrierVehicleType,
@@ -495,6 +496,21 @@ export async function getAvailableShipments(session: AuthSession): Promise<Visib
   });
   if (!response.ok) throw new Error(await getErrorMessage(response));
   return (await response.json()) as VisibleShipment[];
+}
+
+/** Transportistas referidos por el remitente o con envíos previos para él. */
+export async function getCarrierOptions(
+  session: AuthSession,
+  query?: string,
+): Promise<CarrierOption[]> {
+  const params = new URLSearchParams();
+  if (query && query.trim()) params.set('query', query.trim());
+  const suffix = params.toString() ? `?${params.toString()}` : '';
+  const response = await apiFetch(`${API_BASE_URL}/shipments/carriers${suffix}`, {
+    headers: { Authorization: `Bearer ${session.access_token}` },
+  });
+  if (!response.ok) throw new Error(await getErrorMessage(response));
+  return (await response.json()) as CarrierOption[];
 }
 
 /** Pujas recibidas por un envío (vista del remitente). */

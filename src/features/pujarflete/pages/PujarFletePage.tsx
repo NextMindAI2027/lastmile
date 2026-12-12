@@ -206,7 +206,7 @@ export default function PujarFletePage({ embedded = false, shipment, onSubmit }:
           .catch(() => undefined);
       }
       setConfirmationMessage(
-        `Tu puja de $${monto.toLocaleString('es-CO')} COP ha sido enviada. Se te ha asignado como transportista preferente por 24 horas.`,
+        `Tu puja de $${monto.toLocaleString('es-CO')} COP ha sido enviada.`,
       );
       setConfirmationOpen(true);
     } catch (error) {

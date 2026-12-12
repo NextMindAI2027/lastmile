@@ -270,6 +270,14 @@ class RecipientLookupOut(BaseModel):
     address: str | None = None
 
 
+class CarrierOptionOut(BaseModel):
+    id: UUID
+    name: str
+    company: str
+    city: str
+    rating_avg: float = 0
+    rating_count: int = 0
+
 
 class BidListItem(BaseModel):
     id: str
@@ -338,6 +346,7 @@ class ShipmentCreateCommand(BaseModel):
     payment_method: Literal["efectivo", "transferencia"] = "efectivo"
     payment_provider: Literal["nequi", "daviplata", "otros"] | None = None
     payment_observation: str = Field(default="", max_length=1000)
+    preferred_carrier_id: UUID | None = None
 
     @model_validator(mode="after")
     def validate_payment_provider(self):

@@ -27,6 +27,7 @@ def cleanup() -> None:
             select(AppUser).where(
                 AppUser.email.like("e2e-%@example.com")
                 | AppUser.email.like("theme-%@example.com")
+                | AppUser.email.like("e2e-%@enviofacil.co")
             )
         ).all()
         user_ids = [str(user.id) for user in users]

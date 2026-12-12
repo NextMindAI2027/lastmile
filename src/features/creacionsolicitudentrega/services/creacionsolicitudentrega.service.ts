@@ -1,10 +1,12 @@
 import {
   createShipment,
+  getCarrierOptions,
   getMyProfile,
   getVisibleShipments,
   lookupRecipient as lookupRecipientRequest,
   uploadShipmentAttachment,
   type AuthSession,
+  type CarrierOption,
   type RecipientLookupResult,
   type ShipmentAttachmentUpload,
   type ShipmentCreatePayload,
@@ -20,6 +22,10 @@ export const creacionsolicitudentregaService = {
 
   getProfile(session: AuthSession): Promise<UserProfile> {
     return getMyProfile(session);
+  },
+
+  listCarriers(session: AuthSession): Promise<CarrierOption[]> {
+    return getCarrierOptions(session);
   },
 
   lookupRecipient(session: AuthSession, email: string): Promise<RecipientLookupResult> {

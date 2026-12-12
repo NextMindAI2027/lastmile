@@ -109,6 +109,15 @@ export interface ShipmentAddressInput {
   address_line: string;
 }
 
+export interface CarrierOption {
+  id: string;
+  name: string;
+  company: string;
+  city: string;
+  rating_avg: number;
+  rating_count: number;
+}
+
 export interface ShipmentCreatePayload {
   description: string;
   cargo_nature?: 'Paquetería' | 'Carga Pesada';
@@ -134,6 +143,7 @@ export interface ShipmentCreatePayload {
   payment_method?: 'efectivo' | 'transferencia';
   payment_provider?: 'nequi' | 'daviplata' | 'otros' | null;
   payment_observation?: string;
+  preferred_carrier_id?: string | null;
 }
 
 export type ShipmentAttachmentKind = 'remision' | 'factura' | 'nota_credito' | 'otro' | 'firma' | 'foto' | 'foto_recogida';
