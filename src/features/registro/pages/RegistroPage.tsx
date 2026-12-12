@@ -10,6 +10,7 @@ import {
   type AddressValue,
 } from '../../address/models/address.model';
 import Privacy from '../components/Privacy';
+import LegalAcceptanceModal from '../components/LegalAcceptanceModal';
 import RegistroAccessGate, { type RegistrationContext } from '../components/RegistroAccessGate';
 import RegistroFotoUsuario from '../components/RegistroFotoUsuario';
 import RegistroThemeToggle from '../components/RegistroThemeToggle';
@@ -69,6 +70,7 @@ export default function RegistroPage() {
   const [openLegalDocument, setOpenLegalDocument] = useState<RegistroLegalDocument | null>(null);
   const [addressModalOpen, setAddressModalOpen] = useState(false);
   const [addressStandardWarningOpen, setAddressStandardWarningOpen] = useState(false);
+  const [legalAcceptanceWarningOpen, setLegalAcceptanceWarningOpen] = useState(false);
   const [acceptedLegalDocuments, setAcceptedLegalDocuments] = useState<Record<RegistroLegalDocument, boolean>>({
     terms: false,
     privacy: false,
@@ -682,11 +684,18 @@ export default function RegistroPage() {
               type="checkbox"
               id="terms"
               required
-              disabled={!canAcceptLegal}
               aria-disabled={!canAcceptLegal}
               aria-describedby="legalValidationHint"
               checked={acceptedTerms}
-              onChange={event => setAcceptedTerms(event.target.checked)}
+              onClick={event => {
+                if (canAcceptLegal) return;
+                event.preventDefault();
+                setLegalAcceptanceWarningOpen(true);
+              }}
+              onChange={event => {
+                if (!canAcceptLegal) return;
+                setAcceptedTerms(event.target.checked);
+              }}
             />
             <span className="checkmark">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
@@ -748,6 +757,12 @@ export default function RegistroPage() {
         onClose={closeAddressStandardWarning}
         onCorrect={editAddressAfterWarning}
         onValidate={openAddressValidationModal}
+      />
+
+      <LegalAcceptanceModal
+        open={legalAcceptanceWarningOpen}
+        message="Es necesario aceptar los Términos y Condiciones y Política de Privacidad"
+        onClose={() => setLegalAcceptanceWarningOpen(false)}
       />
 
       {addressModalOpen && (
