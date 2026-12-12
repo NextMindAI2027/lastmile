@@ -8,6 +8,7 @@ import {
   PASSWORD,
   compactUuid,
   createShipment,
+  issuePickupToken,
   registerCarrier,
   registerUser,
 } from './fixtures';
@@ -42,9 +43,10 @@ test('carrier QR pickup confirms the shipment transition', async ({ page, reques
   await page.locator('#submitBtn').click();
   await expect(page).toHaveURL(/\/app\/home/);
 
+  const pickupToken = await issuePickupToken(request, senderSession, shipment.id);
   const payload = `EC1.R.${shipment.code}.${compactUuid(shipment.id)}.${compactUuid(
     carrier.session.user.id,
-  )}?lat=4.6&lng=-74.0&acc=10`;
+  )}?k=${encodeURIComponent(pickupToken)}&lat=4.6&lng=-74.0&acc=10`;
   const qr = qrcode(0, 'M');
   qr.addData(payload);
   qr.make();

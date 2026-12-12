@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 import {
   createShipment,
+  pickupShipment,
   registerCarrier,
   registerBusinessSender,
   registerRecipient,
@@ -43,14 +44,7 @@ test.beforeAll(async ({ request }) => {
   });
   expect(accepted.status()).toBe(200);
 
-  const pickup = await request.post(`/api/v1/shipments/${shipment.id}/recoger`, {
-    headers: { Authorization: `Bearer ${carrier.session.access_token}` },
-    data: {
-      code: shipment.code,
-      carrier_id: carrier.session.user.id,
-    },
-  });
-  expect(pickup.status()).toBe(200);
+  await pickupShipment(request, sender.session, carrier.session, shipment);
 
   const reception = await request.post(`/api/v1/shipments/${shipment.id}/entregar`, {
     headers: { Authorization: `Bearer ${recipient.session.access_token}` },

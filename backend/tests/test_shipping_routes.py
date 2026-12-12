@@ -271,6 +271,14 @@ class ShippingRouteEndpointTests(unittest.TestCase):
         self.assertEqual(201, response.status_code, response.text)
         return response.json()
 
+    def _issue_pickup_token(self, route_id: str, recipient_id: str) -> str:
+        self._as(SENDER)
+        response = self.client.post(
+            f"/api/v1/shipping-routes/{route_id}/recipients/{recipient_id}/pickup-qr"
+        )
+        self.assertEqual(200, response.status_code, response.text)
+        return response.json()["token"]
+
     def _accept(self, route: dict) -> dict:
         bid = self._bid(route)
         self._as(SENDER)
@@ -456,6 +464,7 @@ class ShippingRouteEndpointTests(unittest.TestCase):
         route_id = route["id"]
         recipient_id = route["recipients"][0]["id"]
         shipment_ids = self._shipment_ids(route)
+        token = self._issue_pickup_token(route_id, recipient_id)
 
         self._as(CARRIER)
         pickup = self.client.post(
@@ -466,6 +475,7 @@ class ShippingRouteEndpointTests(unittest.TestCase):
                 "shipment_ids": shipment_ids,
                 "carrier_id": str(CARRIER_ID),
                 "group_code": f"{route['code']}-P1",
+                "token": token,
             },
         )
         self.assertEqual(200, pickup.status_code, pickup.text)
@@ -554,8 +564,9 @@ class ShippingRouteEndpointTests(unittest.TestCase):
         ids_a = [pkg["shipment_id"] for pkg in stop_a["packages"]]
         ids_b = [pkg["shipment_id"] for pkg in stop_b["packages"]]
 
-        self._as(CARRIER)
         for stop, shipment_ids in ((stop_a, ids_a), (stop_b, ids_b)):
+            token = self._issue_pickup_token(route_id, stop["id"])
+            self._as(CARRIER)
             pickup = self.client.post(
                 "/api/v1/shipments/recoger-grupal",
                 json={
@@ -564,6 +575,7 @@ class ShippingRouteEndpointTests(unittest.TestCase):
                     "shipment_ids": shipment_ids,
                     "carrier_id": str(CARRIER_ID),
                     "group_code": f"{route['code']}-{stop['name']}",
+                    "token": token,
                 },
             )
             self.assertEqual(200, pickup.status_code, pickup.text)

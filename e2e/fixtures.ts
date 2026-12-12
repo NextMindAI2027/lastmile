@@ -117,6 +117,54 @@ export async function registerCarrier(request: APIRequestContext) {
   return { email, phone, plate, session };
 }
 
+export async function issuePickupToken(
+  request: APIRequestContext,
+  senderSession: { access_token: string },
+  shipmentId: string,
+): Promise<string> {
+  const response = await request.post(`/api/v1/shipments/${shipmentId}/pickup-qr`, {
+    headers: { Authorization: `Bearer ${senderSession.access_token}` },
+  });
+  expect(response.status()).toBe(200);
+  const body = await response.json() as { token?: string };
+  expect(body.token).toBeTruthy();
+  return String(body.token);
+}
+
+export async function pickupShipment(
+  request: APIRequestContext,
+  senderSession: { access_token: string },
+  carrierSession: { access_token: string; user: { id: string } },
+  shipment: { id: string; code: string },
+): Promise<void> {
+  const token = await issuePickupToken(request, senderSession, shipment.id);
+  const response = await request.post(`/api/v1/shipments/${shipment.id}/recoger`, {
+    headers: { Authorization: `Bearer ${carrierSession.access_token}` },
+    data: {
+      code: shipment.code,
+      token,
+      carrier_id: carrierSession.user.id,
+    },
+  });
+  expect(response.status()).toBe(200);
+}
+
+export async function issueGroupPickupToken(
+  request: APIRequestContext,
+  senderSession: { access_token: string },
+  routeId: string,
+  recipientId: string,
+): Promise<string> {
+  const response = await request.post(
+    `/api/v1/shipping-routes/${routeId}/recipients/${recipientId}/pickup-qr`,
+    { headers: { Authorization: `Bearer ${senderSession.access_token}` } },
+  );
+  expect(response.status()).toBe(200);
+  const body = await response.json() as { token?: string };
+  expect(body.token).toBeTruthy();
+  return String(body.token);
+}
+
 export function compactUuid(uuid: string): string {
   return Buffer.from(uuid.replace(/-/g, ''), 'hex')
     .toString('base64')

@@ -132,6 +132,7 @@ class PickupEvidenceCommand(BaseModel):
 
 class PickupQrScanCommand(BaseModel):
     code: str = Field(min_length=1, max_length=16)
+    token: str = Field(min_length=20, max_length=128)
     carrier_id: UUID
 
 
@@ -141,6 +142,7 @@ class GroupPickupCommand(BaseModel):
     shipment_ids: list[UUID] = Field(min_length=1, max_length=100)
     carrier_id: UUID
     group_code: str = Field(default="", max_length=80)
+    token: str = Field(min_length=20, max_length=128)
 
 
 class GroupReceptionCommand(BaseModel):
@@ -202,6 +204,15 @@ class ReturnQrOut(BaseModel):
     longitude: float
     accuracy_m: float | None = None
     payload: str
+
+
+class PickupQrTokenOut(BaseModel):
+    token: str
+    issued_at: datetime
+    expires_at: datetime
+    shipment_id: str | None = None
+    route_id: str | None = None
+    recipient_id: str | None = None
 
 
 class ThirdPartyDeliveryCommand(BaseModel):

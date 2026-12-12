@@ -2,6 +2,7 @@ import { expect, test, type APIRequestContext, type Page } from '@playwright/tes
 
 import {
   createShipment,
+  pickupShipment,
   registerBusinessSender,
   registerCarrier,
   registerRecipient,
@@ -38,14 +39,7 @@ async function createInTransitShipment(request: APIRequestContext) {
   });
   expect(accepted.status()).toBe(200);
 
-  const pickup = await request.post(`/api/v1/shipments/${shipment.id}/recoger`, {
-    headers: { Authorization: `Bearer ${carrier.session.access_token}` },
-    data: {
-      code: shipment.code,
-      carrier_id: carrier.session.user.id,
-    },
-  });
-  expect(pickup.status()).toBe(200);
+  await pickupShipment(request, sender.session, carrier.session, shipment);
 }
 
 async function openDashboard(page: Page, session: Record<string, unknown>) {

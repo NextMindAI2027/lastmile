@@ -14,6 +14,7 @@ export type PickupQrPayload = {
   code: string;
   shipmentId: string;
   carrierId: string | null;
+  token: string | null;
   location: PickupLocation | null;
 };
 
@@ -23,6 +24,7 @@ export type GroupPickupQrPayload = {
   recipientId: string;
   shipmentIds: string[];
   carrierId: string;
+  token: string | null;
   location: PickupLocation | null;
 };
 
@@ -117,10 +119,17 @@ export function parsePickupPayload(raw: string): PickupQrPayload | null {
   const code = parts[2];
   const shipmentId = expandCompactUuid(parts[3]);
   if (!code || !shipmentId) return null;
+  let token: string | null = null;
+  try {
+    token = new URLSearchParams(query).get('k');
+  } catch {
+    token = null;
+  }
   return {
     code,
     shipmentId,
     carrierId: expandCompactUuid(parts[4]),
+    token,
     location: parseLocationQuery(query),
   };
 }
@@ -150,6 +159,7 @@ export function parseGroupPickupPayload(raw: string): GroupPickupQrPayload | nul
       recipientId,
       shipmentIds,
       carrierId,
+      token: params.get('k'),
       location: parseLocationQuery(query),
     };
   } catch {
@@ -440,12 +450,13 @@ export function locationFromShipment(shipment: PickupShipmentLike | null | undef
 export function buildPickupPayload(
   shipment: PickupShipmentLike | null | undefined,
   location: PickupLocation | null,
+  token?: string | null,
 ): string | null {
   if (!shipment) return null;
   const carrier = shipment.carrier_id || '';
   const base = `EC1.R.${shipment.code}.${compactUuid(shipment.id)}.${compactUuid(carrier)}`;
-  if (!formatPickupLocation(location)) return base;
   const params = new URLSearchParams();
+  if (token) params.set('k', token);
   if (location) {
     params.set('lat', String(Number(location.lat).toFixed(7)));
     params.set('lng', String(Number(location.lng).toFixed(7)));
@@ -453,6 +464,7 @@ export function buildPickupPayload(
       params.set('acc', String(Math.round(Number(location.accuracy))));
     }
   }
+  if (!params.toString()) return base;
   return `${base}?${params.toString()}`;
 }
 

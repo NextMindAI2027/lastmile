@@ -55,7 +55,7 @@ from app.shipments.models import (
     ShipmentStatusHistory,
 )
 
-from app.shipments.qr import ensure_qr_fresh, ensure_qr_fresh_if_present
+from app.shipments.qr import ensure_qr_fresh, ensure_qr_token, issue_qr_token
 from app.shipments.queries import (
     list_available_shipments,
     list_carrier_vehicles,
@@ -66,7 +66,7 @@ from app.shipments.queries import (
     to_list_item,
 )
 from app.shipments.receipt import build_receipt_pdf, build_shipment_receipt
-from app.shipments.schemas import BidCreateCommand, BidListItem, BidOut, DeliveryValidationCommand, DeliveryValidationOut, GroupPickupCommand, GroupReceptionCommand, GroupShipmentReturnCommand, PickupEvidenceCommand, PickupObservationCommand, PickupQrScanCommand, ReceptionObservationCommand, RecipientLookupOut, ReturnQrCommand, ReturnQrOut, ShipmentAttachmentOut, ShipmentBidOut, ShipmentBidSummary, ShipmentCreateCommand, ShipmentListItem, ShipmentReceiptOut, ShipmentReturnCommand, ShipmentStatusHistoryItem, ThirdPartyDeliveryCommand
+from app.shipments.schemas import BidCreateCommand, BidListItem, BidOut, DeliveryValidationCommand, DeliveryValidationOut, GroupPickupCommand, GroupReceptionCommand, GroupShipmentReturnCommand, PickupEvidenceCommand, PickupObservationCommand, PickupQrScanCommand, PickupQrTokenOut, ReceptionObservationCommand, RecipientLookupOut, ReturnQrCommand, ReturnQrOut, ShipmentAttachmentOut, ShipmentBidOut, ShipmentBidSummary, ShipmentCreateCommand, ShipmentListItem, ShipmentReceiptOut, ShipmentReturnCommand, ShipmentStatusHistoryItem, ThirdPartyDeliveryCommand
 from app.shipping_routes.models import ShippingRoute, ShippingRoutePackage, ShippingRouteRecipient
 from app.vehicles.schemas import CarrierVehicleOut
 
@@ -250,9 +250,16 @@ def complete_pickup(
         )
     if shipment.transportador_id is None:
         raise HTTPException(status_code=409, detail="El envío aún no tiene transportador asignado")
-    ensure_qr_fresh_if_present(shipment.recogida_evidencia_at, label="QR de recogida")
+    ensure_qr_token(
+        token=command.token,
+        stored_hash=shipment.pickup_qr_token_hash,
+        expires_at=shipment.pickup_qr_expires_at,
+        used_at=shipment.pickup_qr_used_at,
+        label="QR de recogida",
+    )
 
     now = datetime.now(timezone.utc)
+    shipment.pickup_qr_used_at = now
     _record_status_transition(
         db,
         shipment,
@@ -335,10 +342,18 @@ def complete_group_pickup(
                 status_code=409,
                 detail=f"Uno o más envíos no están pendientes de recogida (estado: {shipment.estado})",
             )
-        if shipment.estado == "PENDIENTE_RECOGIDA":
-            ensure_qr_fresh_if_present(shipment.recogida_evidencia_at, label="QR de recogida grupal")
+    if all(shipment.estado == "EN_TRANSITO" for shipment in shipments):
+        return [_shipment_response(db, shipment) for shipment in shipments]
+    ensure_qr_token(
+        token=command.token,
+        stored_hash=recipient.pickup_qr_token_hash,
+        expires_at=recipient.pickup_qr_expires_at,
+        used_at=recipient.pickup_qr_used_at,
+        label="QR de recogida grupal",
+    )
 
     now = datetime.now(timezone.utc)
+    recipient.pickup_qr_used_at = now
     for shipment in shipments:
         if shipment.estado != "PENDIENTE_RECOGIDA":
             continue
@@ -403,13 +418,14 @@ def save_pickup_evidence(
     return _shipment_response(db, shipment)
 
 
-@router.post("/{shipment_id}/pickup-qr/refresh", response_model=ShipmentListItem)
-def refresh_pickup_qr(
+@router.post("/{shipment_id}/pickup-qr", response_model=PickupQrTokenOut)
+@router.post("/{shipment_id}/pickup-qr/refresh", response_model=PickupQrTokenOut)
+def issue_pickup_qr(
     shipment_id: UUID,
     db: Session = Depends(get_db),
     user: AuthenticatedUser = Depends(get_current_user),
 ):
-    """Renueva la vigencia del QR de recogida sin volver a capturar evidencia."""
+    """Emite un token opaco, de un solo uso y 15 minutos para el QR de recogida."""
     try:
         user_id = UUID(user.id)
     except ValueError as exc:
@@ -419,24 +435,26 @@ def refresh_pickup_qr(
     if shipment is None:
         raise HTTPException(status_code=404, detail="La solicitud de entrega no existe")
     if not user.is_admin and shipment.remitente_id != user_id:
-        raise HTTPException(status_code=403, detail="Solo el remitente puede renovar el QR de recogida")
+        raise HTTPException(status_code=403, detail="Solo el remitente puede emitir el QR de recogida")
     if shipment.estado != "PENDIENTE_RECOGIDA":
         raise HTTPException(
             status_code=409,
-            detail=f"Solo se renueva el QR antes de la recogida (estado: {shipment.estado})",
-        )
-    if shipment.recogida_evidencia_at is None:
-        raise HTTPException(
-            status_code=409,
-            detail="Primero debes registrar la foto y la ubicación de recogida",
+            detail=f"Solo se emite el QR antes de la recogida (estado: {shipment.estado})",
         )
 
     now = datetime.now(timezone.utc)
-    shipment.recogida_evidencia_at = now
+    token, token_hash, issued_at, expires_at = issue_qr_token(now=now)
+    shipment.pickup_qr_token_hash = token_hash
+    shipment.pickup_qr_expires_at = expires_at
+    shipment.pickup_qr_used_at = None
     shipment.updated_at = now
     db.commit()
-    db.refresh(shipment)
-    return _shipment_response(db, shipment)
+    return PickupQrTokenOut(
+        token=token,
+        issued_at=issued_at,
+        expires_at=expires_at,
+        shipment_id=str(shipment.id),
+    )
 
 
 @router.delete(

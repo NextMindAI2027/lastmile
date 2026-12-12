@@ -24,7 +24,7 @@ from app.shipments.addresses import (
     validate_address_data,
 )
 from app.shipments.durations import record_carrier_delivery_delay
-from app.shipments.qr import ensure_qr_fresh
+from app.shipments.qr import ensure_qr_fresh, issue_qr_token
 from app.shipments.models import (
     ShipmentAttachment,
     ShipmentContact,
@@ -33,7 +33,7 @@ from app.shipments.models import (
     ShipmentStatusHistory,
 )
 from app.shipments.router import _record_status_transition
-from app.shipments.schemas import ShipmentAttachmentOut
+from app.shipments.schemas import PickupQrTokenOut, ShipmentAttachmentOut
 from app.shipping_routes.models import (
     ShippingRoute,
     ShippingRouteBid,
@@ -863,6 +863,49 @@ def close_shipping_route_recipient(
     db.commit()
     db.refresh(route)
     return _serialize_route(db, route)
+
+
+@router.post(
+    "/{route_id}/recipients/{recipient_id}/pickup-qr",
+    response_model=PickupQrTokenOut,
+)
+def issue_group_pickup_qr(
+    route_id: UUID,
+    recipient_id: UUID,
+    db: Session = Depends(get_db),
+    user: AuthenticatedUser = Depends(get_current_user),
+):
+    route = db.get(ShippingRoute, route_id)
+    if route is None:
+        raise HTTPException(status_code=404, detail="La ruta no existe")
+    recipient = db.get(ShippingRouteRecipient, recipient_id)
+    if recipient is None or recipient.route_id != route.id:
+        raise HTTPException(status_code=404, detail="La parada no pertenece a la ruta")
+    user_id = UUID(user.id)
+    if not user.is_admin and route.sender_id != user_id:
+        raise HTTPException(
+            status_code=403,
+            detail="Solo el remitente puede emitir el QR de recogida de la parada",
+        )
+    if (route.status or "").upper() != "PENDIENTE_RECOGIDA":
+        raise HTTPException(
+            status_code=409,
+            detail="La ruta no está pendiente de recogida",
+        )
+
+    now = datetime.now(timezone.utc)
+    token, token_hash, issued_at, expires_at = issue_qr_token(now=now)
+    recipient.pickup_qr_token_hash = token_hash
+    recipient.pickup_qr_expires_at = expires_at
+    recipient.pickup_qr_used_at = None
+    db.commit()
+    return PickupQrTokenOut(
+        token=token,
+        issued_at=issued_at,
+        expires_at=expires_at,
+        route_id=str(route.id),
+        recipient_id=str(recipient.id),
+    )
 
 
 @router.post(

@@ -246,10 +246,11 @@ export default function QREscaneoPage({
           payload.groupCode,
           payload.routeId,
           payload.recipientId,
+          payload.token || '',
         );
         return;
       }
-      await completePickup(session, payload.shipmentId, payload.code, payload.carrierId);
+      await completePickup(session, payload.shipmentId, payload.code, payload.carrierId, payload.token || '');
     };
 
     const handleDetected = async (raw: string) => {
@@ -499,6 +500,12 @@ export default function QREscaneoPage({
 
       const groupPayload = parseGroupPickupPayload(raw);
       if (groupPayload) {
+        if (!groupPayload.token) {
+          setStatus('⚠️ El QR grupal no incluye un token de seguridad');
+          showToast('El QR de recogida no es válido; genera uno nuevo', 'error');
+          resumeScanning(2200);
+          return;
+        }
         if (expectedShipmentId && !groupPayload.shipmentIds.includes(expectedShipmentId)) {
           setStatus('⚠️ El QR grupal no incluye el paquete seleccionado');
           showToast(
@@ -544,9 +551,9 @@ export default function QREscaneoPage({
         resumeScanning(2200);
         return;
       }
-      if (!payload.carrierId) {
-        setStatus('⚠️ El QR de recogida no incluye un transportador válido');
-        showToast('El código QR de recogida no es válido', 'error');
+      if (!payload.carrierId || !payload.token) {
+        setStatus('⚠️ El QR de recogida no incluye un token o transportador válido');
+        showToast('El código QR de recogida no es válido; genera uno nuevo', 'error');
         resumeScanning(2200);
         return;
       }

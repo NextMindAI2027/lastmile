@@ -1,3 +1,6 @@
+import hashlib
+import hmac
+import secrets
 from datetime import datetime, timedelta, timezone
 
 from fastapi import HTTPException
@@ -34,11 +37,36 @@ def ensure_qr_fresh(
         )
 
 
-def ensure_qr_fresh_if_present(
-    generated_at: datetime | None,
+def issue_qr_token(*, now: datetime | None = None) -> tuple[str, str, datetime, datetime]:
+    """Genera un token opaco y su hash para validación en servidor."""
+    issued_at = now or datetime.now(timezone.utc)
+    expires_at = issued_at + timedelta(seconds=QR_TTL_SECONDS)
+    token = secrets.token_urlsafe(32)
+    return token, qr_token_hash(token), issued_at, expires_at
+
+
+def qr_token_hash(token: str) -> str:
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+
+def ensure_qr_token(
     *,
+    token: str | None,
+    stored_hash: str | None,
+    expires_at: datetime | None,
+    used_at: datetime | None,
     label: str = "QR",
     now: datetime | None = None,
 ) -> None:
-    if generated_at is not None:
-        ensure_qr_fresh(generated_at, label=label, now=now)
+    if not token or not stored_hash:
+        raise HTTPException(status_code=409, detail=f"{label} no ha sido emitido")
+    if used_at is not None:
+        raise HTTPException(status_code=409, detail=f"{label} ya fue utilizado")
+    reference = now or datetime.now(timezone.utc)
+    if expires_at is None or _aware(expires_at) <= _aware(reference):
+        raise HTTPException(
+            status_code=409,
+            detail=f"{label} expiró después de 15 minutos; genera uno nuevo",
+        )
+    if not hmac.compare_digest(stored_hash, qr_token_hash(token)):
+        raise HTTPException(status_code=409, detail=f"{label} no es válido")

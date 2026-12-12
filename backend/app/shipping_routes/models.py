@@ -74,6 +74,9 @@ class ShippingRouteRecipient(Base):
     city: Mapped[str] = mapped_column(String(120))
     address_line: Mapped[str] = mapped_column(Text())
     position: Mapped[int] = mapped_column(Integer, default=0)
+    pickup_qr_token_hash: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
+    pickup_qr_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    pickup_qr_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
     route: Mapped[ShippingRoute] = relationship(back_populates="recipients")

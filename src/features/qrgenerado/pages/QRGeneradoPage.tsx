@@ -5,7 +5,7 @@ import {
   discardPickupEvidence,
   getSession,
   getVisibleShipments,
-  refreshPickupQr,
+  issuePickupQr,
   savePickupEvidence,
   savePickupObservation,
 } from '../../../services/auth';
@@ -176,14 +176,19 @@ export default function QRGeneradoPage({
     [],
   );
 
-  const revealQr = useCallback((target: VisibleShipment, targetLocation: PickupLocation | null) => {
-    const payload = buildPickupPayload(target, targetLocation);
+  const revealQr = useCallback((
+    target: VisibleShipment,
+    targetLocation: PickupLocation | null,
+    token: string,
+    issuedAt: string,
+  ) => {
+    const payload = buildPickupPayload(target, targetLocation, token);
     if (!payload) return false;
     setQrPayload(payload);
     setQrVisible(true);
     qrVisibleRef.current = true;
     setEvidenceVisible(false);
-    setQrGeneratedAt(target.pickup_evidence_at || new Date().toISOString());
+    setQrGeneratedAt(issuedAt);
     return true;
   }, []);
 
@@ -229,7 +234,22 @@ export default function QRGeneradoPage({
         }
         if (loaded.pickup_evidence_at && savedLocation) {
           setLocation(savedLocation);
-          revealQr(loaded, savedLocation);
+          const session = getSession();
+          if (!session) {
+            setEvidenceVisible(true);
+            showToast('Sesión no disponible', 'error');
+          } else {
+            void issuePickupQr(session, loaded.id)
+              .then(token => {
+                if (!cancelled) revealQr(loaded, savedLocation, token.token, token.issued_at);
+              })
+              .catch(error => {
+                if (!cancelled) {
+                  setEvidenceVisible(true);
+                  showToast(errorMessage(error, 'No se pudo emitir el QR de recogida'), 'error');
+                }
+              });
+          }
         } else {
           setEvidenceVisible(true);
         }
@@ -447,9 +467,14 @@ export default function QRGeneradoPage({
       if (updated) setCurrentShipment(updated);
       const target = updated ?? currentShipment;
       if (!target) throw new Error('No se pudo generar el código QR');
+      const activeSession = getSession();
+      if (!activeSession) throw new Error('Sesión no disponible');
+      const token = await issuePickupQr(activeSession, target.id);
       const savedLocation = locationFromShipment(target) || location;
       setLocation(savedLocation);
-      if (!revealQr(target, savedLocation)) throw new Error('No se pudo generar el código QR');
+      if (!revealQr(target, savedLocation, token.token, token.issued_at)) {
+        throw new Error('No se pudo generar el código QR');
+      }
       showToast('Foto y ubicación registradas. El QR ya está disponible.', 'success');
     } catch (error) {
       showToast(errorMessage(error, 'No se pudo guardar la evidencia de recogida'), 'error');
@@ -469,14 +494,17 @@ export default function QRGeneradoPage({
       return;
     }
     try {
-      const updated = await refreshPickupQr(activeSession, shipmentId);
-      setCurrentShipment(updated);
-      setQrGeneratedAt(updated.pickup_evidence_at || new Date().toISOString());
+      const token = await issuePickupQr(activeSession, shipmentId);
+      const target = currentShipment;
+      if (!target) throw new Error('No se pudo cargar el envío');
+      if (!revealQr(target, location, token.token, token.issued_at)) {
+        throw new Error('No se pudo generar el código QR');
+      }
       showToast('QR de recogida renovado por 15 minutos', 'success');
     } catch (error) {
       showToast(errorMessage(error, 'No se pudo renovar el QR de recogida'), 'error');
     }
-  }, [shipmentId, showToast]);
+  }, [currentShipment, location, revealQr, shipmentId, showToast]);
 
   const finalizePickup = useCallback(() => {
     window.dispatchEvent(new CustomEvent('refresh-sender-shipments', { bubbles: true }));

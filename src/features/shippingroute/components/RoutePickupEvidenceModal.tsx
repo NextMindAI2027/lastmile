@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { getSession, refreshPickupQr, savePickupEvidence } from '../../../services/auth';
+import { getSession, issueGroupPickupQr, savePickupEvidence } from '../../../services/auth';
 import { QrStandardModal } from '../../../shared/qr/QrStandard';
 
 export type RoutePickupPackage = {
@@ -46,6 +46,7 @@ function buildGroupQrPayload(
   recipientId: string,
   shipmentIds: string[],
   location: PickupLocation | null,
+  token: string,
 ) {
   const carrier = compactUuid(carrierId);
   const route = compactUuid(routeId);
@@ -56,6 +57,7 @@ function buildGroupQrPayload(
   params.set('r', route);
   params.set('t', recipient);
   params.set('s', ids);
+  params.set('k', token);
   if (location) {
     params.set('lat', String(Number(location.lat).toFixed(7)));
     params.set('lng', String(Number(location.lng).toFixed(7)));
@@ -94,6 +96,7 @@ export default function RoutePickupEvidenceModal({
   const [saveError, setSaveError] = useState('');
   const [saved, setSaved] = useState(false);
   const [savedAt, setSavedAt] = useState<string | null>(null);
+  const [qrToken, setQrToken] = useState<string | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -256,13 +259,19 @@ export default function RoutePickupEvidenceModal({
       );
       return;
     }
-    setSaved(true);
-    setSavedAt(new Date().toISOString());
-    onSaved(savedCount);
+    try {
+      const token = await issueGroupPickupQr(session, routeId, recipientId);
+      setQrToken(token.token);
+      setSavedAt(token.issued_at);
+      setSaved(true);
+      onSaved(savedCount);
+    } catch (cause) {
+      setSaveError(cause instanceof Error ? cause.message : 'No fue posible emitir el QR grupal');
+    }
   };
 
-  const groupQrValue = carrierId && location && packages.length > 0
-    ? buildGroupQrPayload(groupCode, carrierId, routeId, recipientId, packages.map(pkg => pkg.shipmentId), location)
+  const groupQrValue = carrierId && location && packages.length > 0 && qrToken
+    ? buildGroupQrPayload(groupCode, carrierId, routeId, recipientId, packages.map(pkg => pkg.shipmentId), location, qrToken)
     : '';
 
   const refreshGroupQr = async () => {
@@ -273,12 +282,9 @@ export default function RoutePickupEvidenceModal({
     }
     setSaveError('');
     try {
-      let latest: string | null = null;
-      for (const pkg of packages) {
-        const updated = await refreshPickupQr(session, pkg.shipmentId);
-        latest = updated.pickup_evidence_at || latest;
-      }
-      setSavedAt(latest || new Date().toISOString());
+      const token = await issueGroupPickupQr(session, routeId, recipientId);
+      setQrToken(token.token);
+      setSavedAt(token.issued_at);
     } catch (cause) {
       setSaveError(cause instanceof Error ? cause.message : 'No fue posible renovar el QR grupal');
     }

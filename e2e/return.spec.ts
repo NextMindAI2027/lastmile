@@ -7,6 +7,7 @@ import qrcode from 'qrcode-generator';
 import {
   PASSWORD,
   createShipment,
+  pickupShipment,
   registerCarrier,
   registerRecipient,
   registerUser,
@@ -48,11 +49,7 @@ test('recipient rejects a package and the sender receives the return QR', async 
   });
   expect(accepted.status()).toBe(200);
 
-  const pickup = await request.post(`/api/v1/shipments/${shipment.id}/recoger`, {
-    headers: { Authorization: `Bearer ${carrier.session.access_token}` },
-    data: { code: shipment.code, carrier_id: carrier.session.user.id },
-  });
-  expect(pickup.status()).toBe(200);
+  await pickupShipment(request, senderSession, carrier.session, shipment);
 
   await page.goto('/login');
   await page.locator('#email').fill(recipient.email);

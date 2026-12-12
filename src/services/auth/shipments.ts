@@ -515,12 +515,23 @@ export async function getBidVehicles(session: AuthSession, bidId: string): Promi
   return (await response.json()) as CarrierVehicleDetails[];
 }
 
+/** Token opaco emitido por el backend para un QR de recogida. */
+export interface PickupQrToken {
+  token: string;
+  issued_at: string;
+  expires_at: string;
+  shipment_id?: string | null;
+  route_id?: string | null;
+  recipient_id?: string | null;
+}
+
 /** Termina la recogida: el envío pasa a en tránsito. */
 export async function completePickup(
   session: AuthSession,
   shipmentId: string,
   code: string,
   carrierId: string,
+  token: string,
 ): Promise<VisibleShipment> {
   const response = await apiFetch(`${API_BASE_URL}/shipments/${shipmentId}/recoger`, {
     method: 'POST',
@@ -528,7 +539,7 @@ export async function completePickup(
       'Content-Type': 'application/json',
       Authorization: `Bearer ${session.access_token}`,
     },
-    body: JSON.stringify({ code, carrier_id: carrierId }),
+    body: JSON.stringify({ code, token, carrier_id: carrierId }),
   });
   if (!response.ok) throw new Error(await getErrorMessage(response));
   return (await response.json()) as VisibleShipment;
@@ -542,6 +553,7 @@ export async function completeGroupPickup(
   groupCode: string,
   routeId: string,
   recipientId: string,
+  token: string,
 ): Promise<VisibleShipment[]> {
   const response = await apiFetch(`${API_BASE_URL}/shipments/recoger-grupal`, {
     method: 'POST',
@@ -555,6 +567,7 @@ export async function completeGroupPickup(
       group_code: groupCode,
       route_id: routeId,
       recipient_id: recipientId,
+      token,
     }),
   });
   if (!response.ok) throw new Error(await getErrorMessage(response));
@@ -1014,20 +1027,37 @@ export async function savePickupEvidence(
   return (await response.json()) as VisibleShipment;
 }
 
-/** Renueva la vigencia del QR de recogida conservando foto y ubicación. */
-export async function refreshPickupQr(
+/** Emite un token opaco de un solo uso para el QR de recogida. */
+export async function issuePickupQr(
   session: AuthSession,
   shipmentId: string,
-): Promise<VisibleShipment> {
+): Promise<PickupQrToken> {
   const response = await apiFetch(
-    `${API_BASE_URL}/shipments/${encodeURIComponent(shipmentId)}/pickup-qr/refresh`,
+    `${API_BASE_URL}/shipments/${encodeURIComponent(shipmentId)}/pickup-qr`,
     {
       method: 'POST',
       headers: { Authorization: `Bearer ${session.access_token}` },
     },
   );
   if (!response.ok) throw new Error(await getErrorMessage(response));
-  return (await response.json()) as VisibleShipment;
+  return (await response.json()) as PickupQrToken;
+}
+
+/** Emite un token opaco de un solo uso para el QR de recogida de una parada. */
+export async function issueGroupPickupQr(
+  session: AuthSession,
+  routeId: string,
+  recipientId: string,
+): Promise<PickupQrToken> {
+  const response = await apiFetch(
+    `${API_BASE_URL}/shipping-routes/${encodeURIComponent(routeId)}/recipients/${encodeURIComponent(recipientId)}/pickup-qr`,
+    {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${session.access_token}` },
+    },
+  );
+  if (!response.ok) throw new Error(await getErrorMessage(response));
+  return (await response.json()) as PickupQrToken;
 }
 
 /** Descarta la evidencia de recogida cuando se abandona el QR sin validar. */
