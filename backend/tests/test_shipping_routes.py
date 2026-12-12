@@ -411,6 +411,44 @@ class ShippingRouteEndpointTests(unittest.TestCase):
         )
         self.assertEqual(403, delivery.status_code)
 
+    def test_assigned_carrier_can_mark_route_packages_delivered(self) -> None:
+        route = self._create_route()
+        self._accept(route)
+        route_id = route["id"]
+        recipient = route["recipients"][0]
+        shipment_ids = [pkg["shipment_id"] for pkg in recipient["packages"]]
+        package_ids = [pkg["id"] for pkg in recipient["packages"]]
+        token = self._issue_pickup_token(route_id, recipient["id"], shipment_ids)
+
+        self._as(CARRIER)
+        pickup = self.client.post(
+            "/api/v1/shipments/recoger-grupal",
+            json={
+                "route_id": route_id,
+                "recipient_id": recipient["id"],
+                "shipment_ids": shipment_ids,
+                "carrier_id": str(CARRIER_ID),
+                "group_code": f"{route['code']}-P1",
+                "token": token,
+            },
+        )
+        self.assertEqual(200, pickup.status_code, pickup.text)
+
+        with patch("app.shipping_routes.router.record_carrier_delivery_delay"):
+            delivered = self.client.post(
+                f"/api/v1/shipping-routes/{route_id}/packages/action",
+                json={"action": "ENTREGAR", "package_ids": package_ids},
+            )
+
+        self.assertEqual(200, delivered.status_code, delivered.text)
+        self.assertEqual("ENTREGADO", delivered.json()["status"])
+        self.assertTrue(
+            all(
+                package["status"] == "ENTREGADO"
+                for package in delivered.json()["recipients"][0]["packages"]
+            )
+        )
+
     def test_route_status_aggregates_return_states(self) -> None:
         route = self._create_route()
         self._accept(route)

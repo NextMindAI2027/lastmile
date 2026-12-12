@@ -1858,13 +1858,10 @@ def apply_shipping_route_package_action(
             status_code=403,
             detail="Solo el transportador asignado puede confirmar la recogida de la ruta",
         )
-    if command.action == "ENTREGAR" and not user.is_admin:
+    if command.action == "ENTREGAR" and not (user.is_admin or is_carrier):
         raise HTTPException(
             status_code=403,
-            detail=(
-                "La entrega de paquetes de ruta la confirma el destinatario "
-                "mediante el QR de entrega grupal"
-            ),
+            detail="Solo el transportador asignado puede confirmar la entrega de la ruta",
         )
     if command.action == "INCIDENTE" and not (user.is_admin or is_carrier or is_sender):
         raise HTTPException(
