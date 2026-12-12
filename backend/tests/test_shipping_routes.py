@@ -522,6 +522,44 @@ class ShippingRouteEndpointTests(unittest.TestCase):
         )
         self.assertEqual("DEVOLUCION_RECIBIDA", current["status"])
 
+    def test_delivery_route_bid_sets_accepted_price_on_each_package(self) -> None:
+        route = self._create_route()
+        recipient_id = route["recipients"][0]["id"]
+        shipment_ids = self._shipment_ids(route)
+
+        self._as(CARRIER)
+        bid_response = self.client.post(
+            f"/api/v1/shipping-routes/{route['id']}/bids",
+            json={
+                "deliveries": [
+                    {"recipient_id": recipient_id, "amount": 100000.01},
+                ],
+                "note": "Puja por destinatario",
+            },
+        )
+        self.assertEqual(201, bid_response.status_code, bid_response.text)
+        bid = bid_response.json()
+
+        self._as(SENDER)
+        accepted = self.client.post(
+            f"/api/v1/shipping-routes/{route['id']}/bids/{bid['id']}/accept"
+        )
+        self.assertEqual(200, accepted.status_code, accepted.text)
+
+        with self.Session() as db:
+            shipments = list(
+                db.scalars(
+                    select(ShipmentRecord).where(
+                        ShipmentRecord.id.in_([UUID(value) for value in shipment_ids])
+                    )
+                )
+            )
+            self.assertEqual(2, len(shipments))
+            amounts = sorted(float(shipment.precio_aceptado) for shipment in shipments)
+            self.assertEqual([50000.0, 50000.01], amounts)
+            self.assertAlmostEqual(100000.01, sum(amounts), places=2)
+            self.assertTrue(all(shipment.moneda == "COP" for shipment in shipments))
+
     def test_group_pickup_qr_requires_photo_and_gps(self) -> None:
         route = self._create_route()
         self._accept(route)

@@ -5,7 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 from datetime import datetime, timedelta, timezone
-from decimal import Decimal
+from decimal import Decimal, ROUND_HALF_UP
 from pathlib import Path
 from uuid import UUID, uuid4
 
@@ -1800,6 +1800,24 @@ def accept_shipping_route_bid(
         trip.package_id: trip.amount
         for trip in bid.trip_deliveries
     }
+    delivery_amounts = {
+        delivery.recipient_id: delivery.amount
+        for delivery in bid.deliveries
+    }
+    packages_by_recipient: dict[UUID, list[ShippingRoutePackage]] = {}
+    for row in package_rows:
+        packages_by_recipient.setdefault(row.recipient_id, []).append(row)
+    delivery_package_amounts: dict[UUID, Decimal] = {}
+    for recipient_id, rows in packages_by_recipient.items():
+        amount = delivery_amounts.get(recipient_id)
+        if amount is None:
+            continue
+        total_cents = int((amount * 100).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
+        base_cents, remainder = divmod(total_cents, len(rows))
+        for index, row in enumerate(rows):
+            share_cents = base_cents + (1 if index < remainder else 0)
+            delivery_package_amounts[row.id] = Decimal(share_cents) / Decimal("100")
+
     for row in package_rows:
         shipment = shipments.get(row.shipment_id)
         if shipment is None:
@@ -1814,6 +1832,10 @@ def accept_shipping_route_bid(
             )
         if row.id in trip_amounts:
             shipment.precio_aceptado = trip_amounts[row.id]
+            shipment.moneda = bid.currency
+        elif row.id in delivery_package_amounts:
+            shipment.precio_aceptado = delivery_package_amounts[row.id]
+            shipment.moneda = bid.currency
         shipment.transportador_id = bid.carrier_id
         shipment.transportador_preferente_id = None
         shipment.transportador_preferente_expira_at = None
