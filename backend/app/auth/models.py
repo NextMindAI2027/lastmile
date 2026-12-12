@@ -7,7 +7,6 @@ from sqlalchemy import (
     CheckConstraint,
     DateTime,
     ForeignKey,
-    Index,
     Integer,
     Numeric,
     String,
@@ -79,10 +78,7 @@ class UserRegistrationLocation(Base):
     """Ubicación GPS desde la que se creó la cuenta de un usuario."""
 
     __tablename__ = "userRegistrationLocation"
-    __table_args__ = (
-        UniqueConstraint("user_id", name="uq_userRegistrationLocation_user"),
-        Index("ix_userRegistrationLocation_user_id", "user_id"),
-    )
+    __table_args__ = (UniqueConstraint("user_id", name="uq_userRegistrationLocation_user"),)
 
     id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True)
     user_id: Mapped[UUID] = mapped_column(
