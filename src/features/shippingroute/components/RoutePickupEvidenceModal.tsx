@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { getSession, savePickupEvidence } from '../../../services/auth';
+import { getSession, refreshPickupQr, savePickupEvidence } from '../../../services/auth';
 import { QrStandardModal } from '../../../shared/qr/QrStandard';
 
 export type RoutePickupPackage = {
@@ -265,6 +265,25 @@ export default function RoutePickupEvidenceModal({
     ? buildGroupQrPayload(groupCode, carrierId, routeId, recipientId, packages.map(pkg => pkg.shipmentId), location)
     : '';
 
+  const refreshGroupQr = async () => {
+    const session = getSession();
+    if (!session) {
+      setSaveError('Tu sesión expiró. Inicia sesión nuevamente.');
+      return;
+    }
+    setSaveError('');
+    try {
+      let latest: string | null = null;
+      for (const pkg of packages) {
+        const updated = await refreshPickupQr(session, pkg.shipmentId);
+        latest = updated.pickup_evidence_at || latest;
+      }
+      setSavedAt(latest || new Date().toISOString());
+    } catch (cause) {
+      setSaveError(cause instanceof Error ? cause.message : 'No fue posible renovar el QR grupal');
+    }
+  };
+
   if (saved) {
     return (
       <QrStandardModal
@@ -280,10 +299,10 @@ export default function RoutePickupEvidenceModal({
         qrId="routePickupQrCode"
         overlayId="routePickupQrOverlay"
         titleId="routePickupTitle"
-        status={groupQrValue ? 'ready' : 'error'}
-        statusMessage="No se pudo generar el QR grupal: la ruta no tiene transportador asignado."
+        status={saveError ? 'error' : groupQrValue ? 'ready' : 'error'}
+        statusMessage={saveError || 'No se pudo generar el QR grupal: la ruta no tiene transportador asignado.'}
         onClose={onClose}
-        onRegenerate={() => setSavedAt(new Date().toISOString())}
+        onRegenerate={() => { void refreshGroupQr(); }}
         extraMeta={[
           { label: 'Parada', value: recipientName },
           { label: 'Paquetes', value: String(packages.length) },

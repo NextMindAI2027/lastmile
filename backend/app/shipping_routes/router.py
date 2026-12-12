@@ -24,6 +24,7 @@ from app.shipments.addresses import (
     validate_address_data,
 )
 from app.shipments.durations import record_carrier_delivery_delay
+from app.shipments.qr import ensure_qr_fresh
 from app.shipments.models import (
     ShipmentAttachment,
     ShipmentContact,
@@ -1017,6 +1018,8 @@ def accept_group_return(
             status_code=409,
             detail="El receptor aún no ha generado el QR de devolución",
         )
+    for record in return_records:
+        ensure_qr_fresh(record.qr_generated_at, label="QR de devolución grupal")
 
     now = datetime.now(timezone.utc)
     for shipment, record in zip(shipments, return_records, strict=True):
@@ -1191,6 +1194,8 @@ def receive_group_return(
             status_code=409,
             detail="El transportador aún no ha generado el QR de entrega de la devolución",
         )
+    for record in return_records:
+        ensure_qr_fresh(record.delivery_qr_generated_at, label="QR de entrega de devolución grupal")
 
     now = datetime.now(timezone.utc)
     for shipment, record in zip(shipments, return_records, strict=True):

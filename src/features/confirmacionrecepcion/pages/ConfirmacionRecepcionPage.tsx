@@ -253,7 +253,7 @@ export default function ConfirmacionRecepcionPage() {
           context.routeId,
           context.recipientId,
           observations,
-          { signatureDataUrl, photoDataUrls },
+          { signatureDataUrl, photoDataUrls, deliveryQrGeneratedAt: context.deliveredAt },
         );
         setDeliveredAt(
           updatedGroup[0]?.actual_delivery_at ?? context.deliveredAt ?? new Date().toISOString(),
@@ -271,6 +271,7 @@ export default function ConfirmacionRecepcionPage() {
       const updated = await confirmReception(session, shipmentId, observations, {
         signatureDataUrl,
         photoDataUrls,
+        deliveryQrGeneratedAt: context.deliveredAt,
       });
       setDeliveredAt(updated.actual_delivery_at ?? context.deliveredAt ?? new Date().toISOString());
       window.dispatchEvent(new CustomEvent('refresh-receptor-shipments', { bubbles: true }));

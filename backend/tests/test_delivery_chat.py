@@ -176,6 +176,34 @@ class DeliveryChatTests(unittest.TestCase):
         self.assertIsNotNone(shipment)
         self.assertEqual(shipment.hora_entrega_real, messages[0].created_at)
 
+    def test_expired_delivery_qr_is_rejected(self) -> None:
+        shipment_id = self._create_shipment()
+        expired_at = datetime.now(UTC) - timedelta(minutes=16)
+
+        response = self.client.post(
+            f"/api/v1/shipments/{shipment_id}/entregar",
+            json={"delivery_qr_generated_at": expired_at.isoformat()},
+        )
+
+        self.assertEqual(409, response.status_code)
+        self.assertIn("QR de entrega expiró", response.json()["detail"])
+        with self.Session() as db:
+            shipment = db.get(ShipmentRecord, shipment_id)
+            self.assertIsNotNone(shipment)
+            self.assertEqual("EN_TRANSITO", shipment.estado)
+
+    def test_fresh_delivery_qr_is_accepted(self) -> None:
+        shipment_id = self._create_shipment()
+        fresh_at = datetime.now(UTC) - timedelta(minutes=5)
+
+        response = self.client.post(
+            f"/api/v1/shipments/{shipment_id}/entregar",
+            json={"delivery_qr_generated_at": fresh_at.isoformat()},
+        )
+
+        self.assertEqual(200, response.status_code, response.text)
+        self.assertEqual("ENTREGADO", response.json()["status"])
+
     def test_third_party_delivery_posts_one_message(self) -> None:
         shipment_id = self._create_shipment(receptor_no_registrado=True)
         self._as(CARRIER)

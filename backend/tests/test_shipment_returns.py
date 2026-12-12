@@ -1,6 +1,6 @@
 import json
 import unittest
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from unittest.mock import patch
 from uuid import UUID, uuid4
@@ -329,6 +329,28 @@ class ShipmentReturnEndpointTests(unittest.TestCase):
 
         self.assertEqual(409, response.status_code)
 
+    def test_cannot_accept_expired_return_qr(self) -> None:
+        shipment_id = self._create_shipment(transportador_id=CARRIER_ID)
+        self._reject_shipment(shipment_id)
+        generated = self._generate_return_qr(shipment_id)
+        self.assertEqual(200, generated.status_code, generated.text)
+        with self.Session() as db:
+            record = db.scalar(
+                select(ShipmentReturn).where(ShipmentReturn.shipment_id == shipment_id)
+            )
+            self.assertIsNotNone(record)
+            assert record is not None
+            record.qr_generated_at = datetime.now(timezone.utc) - timedelta(minutes=16)
+            db.commit()
+
+        self._as(CARRIER)
+        response = self.client.post(
+            f"/api/v1/shipments/{shipment_id}/aceptar-devolucion"
+        )
+
+        self.assertEqual(409, response.status_code)
+        self.assertIn("QR de devolución expiró", response.json()["detail"])
+
     def test_only_assigned_carrier_can_accept_return(self) -> None:
         shipment_id = self._create_shipment(transportador_id=CARRIER_ID)
         self._reject_shipment(shipment_id)
@@ -421,6 +443,27 @@ class ShipmentReturnEndpointTests(unittest.TestCase):
             self.assertIsNotNone(history)
             self.assertEqual("DEVOLUCION_RECIBIDA", history.to_status)
             self.assertEqual("return_received", history.operation)
+
+    def test_sender_cannot_receive_expired_return_delivery_qr(self) -> None:
+        shipment_id = self._accepted_return()
+        generated = self._generate_return_delivery_qr(shipment_id)
+        self.assertEqual(200, generated.status_code, generated.text)
+        with self.Session() as db:
+            record = db.scalar(
+                select(ShipmentReturn).where(ShipmentReturn.shipment_id == shipment_id)
+            )
+            self.assertIsNotNone(record)
+            assert record is not None
+            record.delivery_qr_generated_at = datetime.now(timezone.utc) - timedelta(minutes=16)
+            db.commit()
+
+        self._as(SENDER)
+        response = self.client.post(
+            f"/api/v1/shipments/{shipment_id}/recibir-devolucion"
+        )
+
+        self.assertEqual(409, response.status_code)
+        self.assertIn("QR de entrega de la devolución expiró", response.json()["detail"])
 
     def test_sender_cannot_receive_without_delivery_qr(self) -> None:
         shipment_id = self._accepted_return()

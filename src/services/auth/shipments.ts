@@ -564,6 +564,7 @@ export async function completeGroupPickup(
 export interface ReceptionEvidence {
   signatureDataUrl?: string | null;
   photoDataUrls?: string[];
+  deliveryQrGeneratedAt?: string | null;
 }
 
 export interface RecipientLookupResult {
@@ -644,6 +645,7 @@ export async function confirmReception(
       observacion: observacion.trim(),
       signature_data_url: evidence.signatureDataUrl || null,
       photo_data_urls: evidence.photoDataUrls || [],
+      delivery_qr_generated_at: evidence.deliveryQrGeneratedAt || null,
     }),
   });
   if (!response.ok) throw new Error(await getErrorMessage(response));
@@ -672,6 +674,7 @@ export async function confirmGroupReception(
       observacion: observacion.trim(),
       signature_data_url: evidence.signatureDataUrl || null,
       photo_data_urls: evidence.photoDataUrls || [],
+      delivery_qr_generated_at: evidence.deliveryQrGeneratedAt || null,
     }),
   });
   if (!response.ok) throw new Error(await getErrorMessage(response));
@@ -1005,6 +1008,22 @@ export async function savePickupEvidence(
         longitude: payload.longitude,
         accuracy_m: payload.accuracyM ?? null,
       }),
+    },
+  );
+  if (!response.ok) throw new Error(await getErrorMessage(response));
+  return (await response.json()) as VisibleShipment;
+}
+
+/** Renueva la vigencia del QR de recogida conservando foto y ubicación. */
+export async function refreshPickupQr(
+  session: AuthSession,
+  shipmentId: string,
+): Promise<VisibleShipment> {
+  const response = await apiFetch(
+    `${API_BASE_URL}/shipments/${encodeURIComponent(shipmentId)}/pickup-qr/refresh`,
+    {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${session.access_token}` },
     },
   );
   if (!response.ok) throw new Error(await getErrorMessage(response));

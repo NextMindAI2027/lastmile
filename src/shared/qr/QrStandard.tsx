@@ -132,7 +132,7 @@ export const QR_CASE_DEFINITIONS: Record<QrCase, QrCaseDefinition> = {
   },
 };
 
-/** Vigencia visual estándar de los QR, igual al cronómetro de la recogida. */
+/** Vigencia estándar de los QR; el backend también la valida. */
 export const QR_DISPLAY_TTL_SECONDS = 15 * 60;
 
 const pad = (value: number) => String(value).padStart(2, '0');

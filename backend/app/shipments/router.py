@@ -55,6 +55,7 @@ from app.shipments.models import (
     ShipmentStatusHistory,
 )
 
+from app.shipments.qr import ensure_qr_fresh, ensure_qr_fresh_if_present
 from app.shipments.queries import (
     list_available_shipments,
     list_carrier_vehicles,
@@ -249,6 +250,7 @@ def complete_pickup(
         )
     if shipment.transportador_id is None:
         raise HTTPException(status_code=409, detail="El envío aún no tiene transportador asignado")
+    ensure_qr_fresh_if_present(shipment.recogida_evidencia_at, label="QR de recogida")
 
     now = datetime.now(timezone.utc)
     _record_status_transition(
@@ -333,6 +335,8 @@ def complete_group_pickup(
                 status_code=409,
                 detail=f"Uno o más envíos no están pendientes de recogida (estado: {shipment.estado})",
             )
+        if shipment.estado == "PENDIENTE_RECOGIDA":
+            ensure_qr_fresh_if_present(shipment.recogida_evidencia_at, label="QR de recogida grupal")
 
     now = datetime.now(timezone.utc)
     for shipment in shipments:
@@ -392,6 +396,42 @@ def save_pickup_evidence(
     shipment.recogida_precision_m = (
         Decimal(str(command.accuracy_m)) if command.accuracy_m is not None else None
     )
+    shipment.recogida_evidencia_at = now
+    shipment.updated_at = now
+    db.commit()
+    db.refresh(shipment)
+    return _shipment_response(db, shipment)
+
+
+@router.post("/{shipment_id}/pickup-qr/refresh", response_model=ShipmentListItem)
+def refresh_pickup_qr(
+    shipment_id: UUID,
+    db: Session = Depends(get_db),
+    user: AuthenticatedUser = Depends(get_current_user),
+):
+    """Renueva la vigencia del QR de recogida sin volver a capturar evidencia."""
+    try:
+        user_id = UUID(user.id)
+    except ValueError as exc:
+        raise HTTPException(status_code=401, detail="Sesión inválida") from exc
+
+    shipment = _locked_shipment(db, shipment_id)
+    if shipment is None:
+        raise HTTPException(status_code=404, detail="La solicitud de entrega no existe")
+    if not user.is_admin and shipment.remitente_id != user_id:
+        raise HTTPException(status_code=403, detail="Solo el remitente puede renovar el QR de recogida")
+    if shipment.estado != "PENDIENTE_RECOGIDA":
+        raise HTTPException(
+            status_code=409,
+            detail=f"Solo se renueva el QR antes de la recogida (estado: {shipment.estado})",
+        )
+    if shipment.recogida_evidencia_at is None:
+        raise HTTPException(
+            status_code=409,
+            detail="Primero debes registrar la foto y la ubicación de recogida",
+        )
+
+    now = datetime.now(timezone.utc)
     shipment.recogida_evidencia_at = now
     shipment.updated_at = now
     db.commit()
@@ -489,6 +529,8 @@ def confirm_reception(
             status_code=409,
             detail=f"Solo se confirma la recepción de envíos en tránsito (estado: {shipment.estado})",
         )
+    if command is not None and command.delivery_qr_generated_at is not None:
+        ensure_qr_fresh(command.delivery_qr_generated_at, label="QR de entrega")
 
     now = datetime.now(timezone.utc)
     _record_status_transition(
@@ -556,6 +598,12 @@ def confirm_group_reception(
     )
     if len(shipments) != len(shipment_ids):
         raise HTTPException(status_code=404, detail="Uno o más envíos del QR no existen")
+
+    if (
+        command.delivery_qr_generated_at is not None
+        and any(shipment.estado != "ENTREGADO" for shipment in shipments)
+    ):
+        ensure_qr_fresh(command.delivery_qr_generated_at, label="QR de entrega grupal")
 
     for shipment in shipments:
         if not user.is_admin and shipment.destinatario_id != user_id:
@@ -906,6 +954,7 @@ def accept_return(
             status_code=409,
             detail="El receptor aún no ha generado el QR de devolución",
         )
+    ensure_qr_fresh(return_record.qr_generated_at, label="QR de devolución")
 
     now = datetime.now(timezone.utc)
     return_record.accepted_at = now
@@ -1055,6 +1104,7 @@ def receive_return(
             status_code=409,
             detail="El transportador aún no ha generado el QR de entrega de la devolución",
         )
+    ensure_qr_fresh(return_record.delivery_qr_generated_at, label="QR de entrega de la devolución")
 
     now = datetime.now(timezone.utc)
     return_record.received_at = now

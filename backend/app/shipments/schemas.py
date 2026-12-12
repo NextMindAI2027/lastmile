@@ -150,12 +150,14 @@ class GroupReceptionCommand(BaseModel):
     observacion: str = Field(default="", max_length=1000)
     signature_data_url: str | None = Field(default=None, max_length=8_000_000)
     photo_data_urls: list[str] = Field(default_factory=list, max_length=5)
+    delivery_qr_generated_at: datetime | None = None
 
 
 class ReceptionObservationCommand(BaseModel):
     observacion: str = Field(default="", max_length=1000)
     signature_data_url: str | None = Field(default=None, max_length=8_000_000)
     photo_data_urls: list[str] = Field(default_factory=list, max_length=5)
+    delivery_qr_generated_at: datetime | None = None
 
 
 ReturnCheckKey = Literal[

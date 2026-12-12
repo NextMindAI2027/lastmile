@@ -5,6 +5,7 @@ import {
   discardPickupEvidence,
   getSession,
   getVisibleShipments,
+  refreshPickupQr,
   savePickupEvidence,
   savePickupObservation,
 } from '../../../services/auth';
@@ -182,7 +183,7 @@ export default function QRGeneradoPage({
     setQrVisible(true);
     qrVisibleRef.current = true;
     setEvidenceVisible(false);
-    setQrGeneratedAt(new Date().toISOString());
+    setQrGeneratedAt(target.pickup_evidence_at || new Date().toISOString());
     return true;
   }, []);
 
@@ -457,6 +458,26 @@ export default function QRGeneradoPage({
     }
   };
 
+  const regeneratePickupQr = useCallback(async () => {
+    if (!shipmentId) {
+      setQrGeneratedAt(new Date().toISOString());
+      return;
+    }
+    const activeSession = getSession();
+    if (!activeSession) {
+      showToast('Sesión no disponible', 'error');
+      return;
+    }
+    try {
+      const updated = await refreshPickupQr(activeSession, shipmentId);
+      setCurrentShipment(updated);
+      setQrGeneratedAt(updated.pickup_evidence_at || new Date().toISOString());
+      showToast('QR de recogida renovado por 15 minutos', 'success');
+    } catch (error) {
+      showToast(errorMessage(error, 'No se pudo renovar el QR de recogida'), 'error');
+    }
+  }, [shipmentId, showToast]);
+
   const finalizePickup = useCallback(() => {
     window.dispatchEvent(new CustomEvent('refresh-sender-shipments', { bubbles: true }));
     window.dispatchEvent(new CustomEvent('refresh-available-shipments', { bubbles: true }));
@@ -713,7 +734,7 @@ export default function QRGeneradoPage({
               cardId="qrStandardCard"
               timerId="qrTimer"
               timerTextId="timerText"
-              onRegenerate={() => setQrGeneratedAt(new Date().toISOString())}
+              onRegenerate={() => { void regeneratePickupQr(); }}
             />
           </div>
         )}
