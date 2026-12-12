@@ -1,0 +1,136 @@
+/* Stepper del registro para el perfil transportista. */
+
+.register-stepper {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 4px 0 18px;
+}
+
+.register-stepper--three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.register-step {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+  padding: 8px 7px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: var(--glass-bg);
+  color: var(--text-muted);
+}
+
+.register-step.is-active {
+  border-color: rgba(99, 102, 241, 0.45);
+  background: rgba(99, 102, 241, 0.12);
+  color: var(--text);
+}
+
+.register-step.is-complete {
+  color: var(--text);
+}
+
+.register-step-index {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  border: 1px solid var(--glass-border);
+  border-radius: 50%;
+  background: var(--glass-hover);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.register-step-index svg {
+  width: 12px;
+  height: 12px;
+}
+
+.register-step.is-active .register-step-index {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: #ffffff;
+}
+
+.register-step.is-complete .register-step-index {
+  border-color: rgba(16, 185, 129, 0.5);
+  background: rgba(16, 185, 129, 0.18);
+  color: #34d399;
+}
+
+.register-step-text {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+}
+
+.register-step-kicker {
+  font-size: 0.56rem;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  opacity: 0.72;
+}
+
+.register-step-label {
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.register-step-actions {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.register-step-actions .btn {
+  margin-bottom: 0;
+}
+
+.register-step-actions .btn-primary {
+  flex: 1 1 auto;
+}
+
+.register-step-back {
+  flex: 0 0 auto;
+  width: auto;
+  padding: 13px 18px;
+  border: 1px solid var(--glass-border);
+  background: var(--glass-bg);
+  color: var(--text);
+}
+
+.register-step-back:hover {
+  border-color: rgba(99, 102, 241, 0.45);
+  background: rgba(99, 102, 241, 0.12);
+}
+
+html[data-theme="light"] body.registro-page .register-step {
+  background: rgba(15, 23, 42, 0.03);
+}
+
+html[data-theme="light"] body.registro-page .register-step-index {
+  background: #ffffff;
+  border-color: rgba(15, 23, 42, 0.16);
+}
+
+html[data-theme="light"] body.registro-page .register-step-back {
+  background: #ffffff;
+  border-color: rgba(15, 23, 42, 0.14);
+  color: #172033;
+}
+
+@media (max-width: 380px) {
+  .register-stepper {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

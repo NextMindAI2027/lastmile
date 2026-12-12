@@ -501,6 +501,7 @@ export default function RegistroVehiculosTransportador({
             className="rv-modal-form"
             onSubmit={event => {
               event.preventDefault();
+              event.stopPropagation();
               saveVehicle();
             }}
           >
@@ -595,6 +596,7 @@ export default function RegistroVehiculosTransportador({
             className="rv-modal-form"
             onSubmit={event => {
               event.preventDefault();
+              event.stopPropagation();
               saveCrew();
             }}
           >

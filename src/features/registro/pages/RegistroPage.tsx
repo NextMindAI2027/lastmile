@@ -20,9 +20,18 @@ import { REGISTRATION_LOCATION_REQUIRED_MESSAGE } from '../models/registro.model
 import { registroService } from '../services/registro.service';
 import './registro-address-validation.css';
 import './registro-page-theme.css';
+import './registro-stepper.css';
 
 type RegistroLegalDocument = 'terms' | 'privacy';
 type ToastState = { message: string; type: 'success' | 'error' } | null;
+type RegisterStepKey = 'profile' | 'contact' | 'vehicles' | 'security';
+
+const REGISTER_STEP_LABELS: Record<RegisterStepKey, string> = {
+  profile: 'Datos',
+  contact: 'Contacto',
+  vehicles: 'Vehículos',
+  security: 'Seguridad',
+};
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_ALREADY_EXISTS_MESSAGE = 'Este número de teléfono ya existe, para otro usuario, utiliza un número distinto.';
@@ -86,10 +95,23 @@ export default function RegistroPage() {
   });
   const [phoneErrorMessage, setPhoneErrorMessage] = useState('Ingresa el teléfono para el uso empresarial');
   const [submitting, setSubmitting] = useState(false);
+  const [registrationStep, setRegistrationStep] = useState<RegisterStepKey>('profile');
   const [toast, setToast] = useState<ToastState>(null);
   const toastTimer = useRef<number | undefined>(undefined);
+  const cardRef = useRef<HTMLElement>(null);
 
   const isBusinessUsage = context?.usageType === 'empresarial';
+  const isCarrier = context?.role === 'transportista';
+  const registrationSteps: RegisterStepKey[] = isCarrier
+    ? ['profile', 'contact', 'vehicles', 'security']
+    : ['profile', 'contact', 'security'];
+  const currentStepIndex = registrationSteps.indexOf(registrationStep);
+  const isLastStep = registrationStep === 'security';
+  const companyRequired = Boolean(isBusinessUsage || isCarrier);
+  const phoneRequired = Boolean(isBusinessUsage || isCarrier);
+  const phoneRequiredMessage = isBusinessUsage
+    ? 'Ingresa el teléfono para el uso empresarial'
+    : 'Ingresa el teléfono';
   const canAcceptLegal = acceptedLegalDocuments.terms && acceptedLegalDocuments.privacy;
   const strength = passwordStrength(password);
   const missingLegal = [
@@ -114,6 +136,12 @@ export default function RegistroPage() {
       setAcceptedTerms(false);
     }
   }, [canAcceptLegal]);
+
+  useEffect(() => {
+    cardRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [registrationStep]);
+
+  const showsStep = (step: RegisterStepKey) => registrationStep === step;
 
   const referralEmail = useMemo(() => {
     const raw = new URLSearchParams(location.search).get('invite_email')?.trim().toLowerCase() ?? '';
@@ -156,18 +184,76 @@ export default function RegistroPage() {
     setAddressModalOpen(true);
   };
 
+  const validateRegistrationStep = (step: RegisterStepKey): boolean => {
+    if (step === 'profile') {
+      const nextErrors = {
+        fullName: fullName.trim().length < 2,
+        email: !EMAIL_PATTERN.test(email.trim()),
+        company: companyRequired && !company.trim(),
+        address: !address.trim() || !validateAddress(address).isValid,
+      };
+      setErrors(current => ({ ...current, ...nextErrors }));
+      return !Object.values(nextErrors).some(Boolean);
+    }
+    if (step === 'contact') {
+      const phoneIsInvalid = Boolean(phone.trim()) && !isValidPhone(phone);
+      const phoneError = (phoneRequired && !phone.trim()) || phoneIsInvalid;
+      if (phoneIsInvalid) setPhoneErrorMessage(PHONE_VALIDATION_MESSAGE);
+      else if (phoneError) setPhoneErrorMessage(phoneRequiredMessage);
+      setErrors(current => ({ ...current, phone: phoneError }));
+      if (!registrationLocation) {
+        document.getElementById('registerLocationRoot')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        showToast(REGISTRATION_LOCATION_REQUIRED_MESSAGE, 'error');
+        return false;
+      }
+      return !phoneError;
+    }
+    if (step === 'vehicles') {
+      if (vehicles.length === 0) {
+        showToast('Registra al menos un vehículo para crear tu cuenta de transportista.', 'error');
+        return false;
+      }
+      return true;
+    }
+    const passwordError = password.length < 8;
+    const confirmError = !confirmPassword || confirmPassword !== password;
+    setErrors(current => ({ ...current, password: passwordError, confirmPassword: confirmError }));
+    if (!canAcceptLegal) {
+      showToast('Debes validar los Términos y la Política de Privacidad para continuar.', 'error');
+      return false;
+    }
+    if (!acceptedTerms) {
+      showToast('Debes aceptar la casilla de Términos y Condiciones y Política de Privacidad.', 'error');
+      return false;
+    }
+    return !passwordError && !confirmError;
+  };
+
+  const goToNextRegistrationStep = () => {
+    if (!validateRegistrationStep(registrationStep)) return;
+    const next = registrationSteps[currentStepIndex + 1];
+    if (next) setRegistrationStep(next);
+  };
+
+  const goBackRegistrationStep = () => {
+    const previous = registrationSteps[currentStepIndex - 1];
+    if (previous) setRegistrationStep(previous);
+  };
+
   const validate = (): boolean => {
     const nextErrors = {
       fullName: fullName.trim().length < 2,
       email: !EMAIL_PATTERN.test(email.trim()),
-      company: Boolean(isBusinessUsage) && !company.trim(),
+      company: companyRequired && !company.trim(),
       address: !address.trim() || !validateAddress(address).isValid,
-      phone: (Boolean(isBusinessUsage) && !phone.trim()) || (Boolean(phone.trim()) && !isValidPhone(phone)),
+      phone: (phoneRequired && !phone.trim()) || (Boolean(phone.trim()) && !isValidPhone(phone)),
       password: password.length < 8,
       confirmPassword: !confirmPassword || confirmPassword !== password,
     };
     if (phone.trim() && !isValidPhone(phone)) {
       setPhoneErrorMessage(PHONE_VALIDATION_MESSAGE);
+    } else if (phoneRequired && !phone.trim()) {
+      setPhoneErrorMessage(phoneRequiredMessage);
     }
     setErrors(nextErrors);
     return !Object.values(nextErrors).some(Boolean);
@@ -175,26 +261,53 @@ export default function RegistroPage() {
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setPhoneErrorMessage('Ingresa el teléfono para el uso empresarial');
+    if (!isLastStep) {
+      goToNextRegistrationStep();
+      return;
+    }
+    setPhoneErrorMessage(phoneRequiredMessage);
     if (!validate()) {
       if (addressNeedsStandardValidation()) {
+        setRegistrationStep('profile');
         setAddressStandardWarningOpen(true);
         return;
+      }
+      const profileInvalid = (
+        fullName.trim().length < 2
+        || !EMAIL_PATTERN.test(email.trim())
+        || (companyRequired && !company.trim())
+        || !address.trim()
+        || !validateAddress(address).isValid
+      );
+      const contactInvalid = (
+        (phoneRequired && !phone.trim())
+        || (Boolean(phone.trim()) && !isValidPhone(phone))
+        || !registrationLocation
+      );
+      if (profileInvalid) {
+        setRegistrationStep('profile');
+      } else if (contactInvalid) {
+        setRegistrationStep('contact');
+      } else if (isCarrier && vehicles.length === 0) {
+        setRegistrationStep('vehicles');
       }
       showToast('Revisa los campos marcados antes de continuar.', 'error');
       document.querySelector<HTMLInputElement>('[aria-invalid="true"]')?.focus();
       return;
     }
     if (!acceptedTerms) {
+      setRegistrationStep('security');
       showToast('Debes validar los Términos y la Política de Privacidad y aceptar la casilla para continuar.', 'error');
       return;
     }
     if (!registrationLocation) {
+      setRegistrationStep('contact');
       document.getElementById('registerLocationRoot')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       showToast(REGISTRATION_LOCATION_REQUIRED_MESSAGE, 'error');
       return;
     }
     if (context?.role === 'transportista' && vehicles.length === 0) {
+      setRegistrationStep('vehicles');
       document.getElementById('registerVehiclesRoot')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       showToast('Registra al menos un vehículo para crear tu cuenta de transportista.', 'error');
       return;
@@ -269,7 +382,7 @@ export default function RegistroPage() {
         <span id="toastMessage">{toast?.message ?? 'Mensaje'}</span>
       </div>
 
-      <main className="register-card" role="main">
+      <main className="register-card" role="main" ref={cardRef}>
         <div className="logo-wrapper">
           <div className="logo corporate-brand" aria-label="Logo de la empresa">
             <img className="corporate-logo" src="/logo-logistica-pin-rojo.svg" width="48" height="48" alt="Logística Última Milla" />
@@ -283,6 +396,37 @@ export default function RegistroPage() {
             <span className="register-selection-city">Ciudad por defecto: Bogotá, Colombia</span>
           </div>
 
+          <nav
+            className={`register-stepper${registrationSteps.length === 3 ? ' register-stepper--three' : ''}`}
+            aria-label="Pasos del registro"
+          >
+            {registrationSteps.map((step, index) => {
+              const stepNumber = index + 1;
+              const state = registrationStep === step ? 'is-active' : index < currentStepIndex ? 'is-complete' : '';
+              return (
+                <div
+                  className={`register-step ${state}`.trim()}
+                  key={step}
+                  aria-current={registrationStep === step ? 'step' : undefined}
+                >
+                  <span className="register-step-index" aria-hidden="true">
+                    {index < currentStepIndex ? (
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                        <polyline points="20 6 9 17 4 12" />
+                      </svg>
+                    ) : stepNumber}
+                  </span>
+                  <span className="register-step-text">
+                    <span className="register-step-kicker">Paso {stepNumber}</span>
+                    <span className="register-step-label">{REGISTER_STEP_LABELS[step]}</span>
+                  </span>
+                </div>
+              );
+            })}
+          </nav>
+
+          {showsStep('profile') && (
+            <>
           <div className="form-group">
             <label className="form-label" htmlFor="fullName">Nombre completo</label>
             <div className="input-wrapper">
@@ -329,8 +473,8 @@ export default function RegistroPage() {
 
           <div className="form-group">
             <label className="form-label" htmlFor="company">
-              Empresa <span id="companyRequirement" style={{ color: 'var(--text-muted)', fontWeight: isBusinessUsage ? 700 : 400 }}>
-                {isBusinessUsage ? 'Obligatoria' : '(opcional)'}
+              Empresa <span id="companyRequirement" style={{ color: 'var(--text-muted)', fontWeight: companyRequired ? 700 : 400 }}>
+                {companyRequired ? 'Obligatoria' : '(opcional)'}
               </span>
             </label>
             <div className="input-wrapper">
@@ -350,7 +494,9 @@ export default function RegistroPage() {
                 onChange={event => { setCompany(event.target.value); clearError('company'); }}
               />
             </div>
-            <div className={`error-message${errors.company ? ' visible' : ''}`} id="companyError">Ingresa el nombre de la empresa para el uso empresarial</div>
+            <div className={`error-message${errors.company ? ' visible' : ''}`} id="companyError">
+              {isBusinessUsage ? 'Ingresa el nombre de la empresa para el uso empresarial' : 'Ingresa el nombre de la empresa'}
+            </div>
           </div>
 
           <div className="form-group">
@@ -388,15 +534,19 @@ export default function RegistroPage() {
             </div>
             <div className={`error-message${errors.address ? ' visible' : ''}`} id="addressError">Ingresa una dirección válida</div>
           </div>
+            </>
+          )}
 
+          {showsStep('contact') && (
+            <>
           <div id="registerLocationRoot">
             <RegistroUbicacion value={registrationLocation} onChange={setRegistrationLocation} />
           </div>
 
           <div className="form-group">
             <label className="form-label" htmlFor="phone">
-              Teléfono <span id="phoneRequirement" style={{ color: 'var(--text-muted)', fontWeight: isBusinessUsage ? 700 : 400 }}>
-                {isBusinessUsage ? 'Obligatorio' : '(opcional)'}
+              Teléfono <span id="phoneRequirement" style={{ color: 'var(--text-muted)', fontWeight: phoneRequired ? 700 : 400 }}>
+                {phoneRequired ? 'Obligatorio' : '(opcional)'}
               </span>
             </label>
             <div className="input-wrapper">
@@ -413,7 +563,7 @@ export default function RegistroPage() {
                 maxLength={10}
                 aria-invalid={errors.phone}
                 value={phone}
-                onChange={event => { setPhone(sanitizePhoneInput(event.target.value)); clearError('phone'); setPhoneErrorMessage('Ingresa el teléfono para el uso empresarial'); }}
+                onChange={event => { setPhone(sanitizePhoneInput(event.target.value)); clearError('phone'); setPhoneErrorMessage(phoneRequiredMessage); }}
               />
             </div>
             <div className={`error-message${errors.phone ? ' visible' : ''}`} id="phoneError">{phoneErrorMessage}</div>
@@ -422,13 +572,17 @@ export default function RegistroPage() {
           <div id="registerPhotoRoot">
             <RegistroFotoUsuario value={photoDataUrl} onChange={setPhotoDataUrl} />
           </div>
+            </>
+          )}
 
-          {context.role === 'transportista' && (
+          {showsStep('vehicles') && (
             <div id="registerVehiclesRoot">
               <RegistroVehiculosTransportador vehicles={vehicles} onChange={setVehicles} />
             </div>
           )}
 
+          {showsStep('security') && (
+            <>
           <div className="form-group">
             <label className="form-label" htmlFor="password">Contraseña</label>
             <div className="input-wrapper">
@@ -540,17 +694,41 @@ export default function RegistroPage() {
               </svg>
             </span>
             <span className="checkbox-text">
-              Acepto los <a href="#" id="termsLink" onClick={event => { event.preventDefault(); event.stopPropagation(); setOpenLegalDocument('terms'); }}>Términos y Condiciones</a> y la <a href="#" id="privacyLink" onClick={event => { event.preventDefault(); event.stopPropagation(); setOpenLegalDocument('privacy'); }}>Política de Privacidad</a>
+              Acepto los <a href="#" id="termsLink" onClick={event => { event.preventDefault(); event.stopPropagation(); setOpenLegalDocument('terms'); }}>Términos y Condiciones</a> y la <a href="#" id="privacyLink" onClick={event => { event.preventDefault(); event.stopPropagation(); setOpenLegalDocument('privacy'); }}>Política de Privacidad</a>{isCarrier ? ', y el resto de controles.' : ''}
             </span>
           </label>
           <p className={`legal-validation-hint${canAcceptLegal ? ' is-complete' : ''}`} id="legalValidationHint" role="status" aria-live="polite">
             {legalHint}
           </p>
+            </>
+          )}
 
-          <button type="submit" className={`btn btn-primary${submitting ? ' loading' : ''}`} id="submitBtn" disabled={submitting}>
-            <span className="btn-text">Crear cuenta</span>
-            <div className="spinner" />
-          </button>
+          <div className="register-step-actions">
+            {currentStepIndex > 0 && (
+              <button type="button" className="btn register-step-back" id="registerBackBtn" onClick={goBackRegistrationStep}>
+                Atrás
+              </button>
+            )}
+            {isLastStep ? (
+              <button key="submit" type="submit" className={`btn btn-primary${submitting ? ' loading' : ''}`} id="submitBtn" disabled={submitting}>
+                <span className="btn-text">Crear cuenta</span>
+                <div className="spinner" />
+              </button>
+            ) : (
+              <button
+                key="continue"
+                type="button"
+                className="btn btn-primary"
+                id="registerContinueBtn"
+                onClick={event => {
+                  event.preventDefault();
+                  goToNextRegistrationStep();
+                }}
+              >
+                <span className="btn-text">Continuar</span>
+              </button>
+            )}
+          </div>
         </form>
 
         <div className="footer">
