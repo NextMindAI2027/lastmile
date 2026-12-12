@@ -566,6 +566,15 @@ type ProfileEditModalProps = {
   onSaved: () => Promise<void>;
 };
 
+type ProfileFieldErrors = Partial<Record<'name' | 'phone' | 'address' | 'cityId', string>>;
+
+const PROFILE_FIELD_IDS = {
+  name: 'settingsProfileNameInput',
+  phone: 'settingsProfilePhoneInput',
+  address: 'settingsProfileAddressInput',
+  cityId: 'settingsProfileCityInput',
+} as const;
+
 function ProfileEditModal({ open, profile, photoUrl, cities, onClose, onSaved }: ProfileEditModalProps) {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
@@ -575,6 +584,7 @@ function ProfileEditModal({ open, profile, photoUrl, cities, onClose, onSaved }:
   const [photoDraft, setPhotoDraft] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<ProfileFieldErrors>({});
   const [addressModalOpen, setAddressModalOpen] = useState(false);
   const [addressWarningOpen, setAddressWarningOpen] = useState(false);
 
@@ -587,6 +597,7 @@ function ProfileEditModal({ open, profile, photoUrl, cities, onClose, onSaved }:
     setCityId(profile.city_id || '');
     setPhotoDraft(null);
     setError(null);
+    setFieldErrors({});
     setAddressModalOpen(false);
     setAddressWarningOpen(false);
   }, [open, profile]);
@@ -631,6 +642,56 @@ function ProfileEditModal({ open, profile, photoUrl, cities, onClose, onSaved }:
     reader.readAsDataURL(file);
   };
 
+  const clearFieldError = (field: keyof ProfileFieldErrors) => {
+    setFieldErrors(current => {
+      if (!current[field]) return current;
+      const next = { ...current };
+      delete next[field];
+      return next;
+    });
+    if (error) setError(null);
+  };
+
+  const validateForm = () => {
+    const next: ProfileFieldErrors = {};
+    const nameValue = name.trim();
+    const phoneValue = phone.trim();
+    const addressValue = address.trim();
+
+    if (nameValue.length < 2) {
+      next.name = 'Ingresa tu nombre completo (mínimo 2 caracteres).';
+    }
+    if (phoneValue && !isValidPhone(phoneValue)) {
+      next.phone = PHONE_VALIDATION_MESSAGE;
+    }
+    if (!addressValue) {
+      next.address = 'La dirección es obligatoria.';
+    } else if (addressValue.length < 5) {
+      next.address = 'La dirección debe tener al menos 5 caracteres.';
+    }
+    if (!cityId) {
+      next.cityId = 'Selecciona una ciudad.';
+    }
+
+    return { next, nameValue, phoneValue, addressValue };
+  };
+
+  const fieldClass = (field: keyof ProfileFieldErrors) => (
+    `settings-profile-field${fieldErrors[field] ? ' has-error' : ''}`
+  );
+
+  const fieldError = (field: keyof ProfileFieldErrors) => (
+    fieldErrors[field] ? (
+      <span
+        className="settings-profile-field-error"
+        id={`${PROFILE_FIELD_IDS[field]}Error`}
+        role="alert"
+      >
+        {fieldErrors[field]}
+      </span>
+    ) : null
+  );
+
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!profile) return;
@@ -639,29 +700,31 @@ function ProfileEditModal({ open, profile, photoUrl, cities, onClose, onSaved }:
       setError('No hay una sesión activa.');
       return;
     }
-    if (!name.trim()) {
-      setError('El nombre completo es obligatorio.');
+
+    const { next, nameValue, phoneValue, addressValue } = validateForm();
+    if (Object.keys(next).length > 0) {
+      setFieldErrors(next);
+      setError('Revisa los campos marcados.');
       return;
     }
-    const phoneValue = phone.trim();
-    if (phoneValue && !isValidPhone(phoneValue)) {
-      setError(PHONE_VALIDATION_MESSAGE);
-      return;
-    }
+
     if (addressNeedsStandard()) {
+      setFieldErrors({});
       setError(null);
       setAddressWarningOpen(true);
       return;
     }
+
     setSaving(true);
     setError(null);
+    setFieldErrors({});
     try {
       await updateMyProfile(session, {
-        name: name.trim(),
+        name: nameValue,
         phone: phoneValue,
         company: company.trim(),
-        address: address.trim(),
-        ...(cityId ? { city_id: cityId } : {}),
+        address: addressValue,
+        city_id: cityId,
         ...(photoDraft ? { photo_data_url: photoDraft } : {}),
       });
       await onSaved();
@@ -699,37 +762,81 @@ function ProfileEditModal({ open, profile, photoUrl, cities, onClose, onSaved }:
         </div>
       </div>
 
-      <form className="settings-profile-form" onSubmit={handleSubmit}>
+      <form className="settings-profile-form" onSubmit={handleSubmit} noValidate>
         <label className="settings-profile-field">
           <span>Correo electrónico</span>
-          <input type="email" value={profile?.email ?? ''} readOnly disabled />
+          <input type="email" value={profile?.email ?? ''} readOnly disabled autoComplete="email" />
         </label>
-        <label className="settings-profile-field">
+        <label className={fieldClass('name')}>
           <span>Nombre completo</span>
-          <input type="text" value={name} onChange={event => setName(event.target.value)} required maxLength={180} />
+          <input
+            id={PROFILE_FIELD_IDS.name}
+            type="text"
+            value={name}
+            onChange={event => {
+              setName(event.target.value);
+              clearFieldError('name');
+            }}
+            autoComplete="name"
+            required
+            minLength={2}
+            maxLength={160}
+            aria-required="true"
+            aria-invalid={Boolean(fieldErrors.name)}
+            aria-describedby={fieldErrors.name ? `${PROFILE_FIELD_IDS.name}Error` : undefined}
+          />
+          {fieldError('name')}
         </label>
-        <label className="settings-profile-field">
+        <label className={fieldClass('phone')}>
           <span>Teléfono</span>
-          <input type="tel" inputMode="numeric" maxLength={10} value={phone} onChange={event => { setPhone(sanitizePhoneInput(event.target.value)); if (error) setError(null); }} />
+          <input
+            id={PROFILE_FIELD_IDS.phone}
+            type="tel"
+            inputMode="numeric"
+            maxLength={10}
+            value={phone}
+            onChange={event => {
+              setPhone(sanitizePhoneInput(event.target.value));
+              clearFieldError('phone');
+            }}
+            autoComplete="tel-national"
+            aria-invalid={Boolean(fieldErrors.phone)}
+            aria-describedby={fieldErrors.phone ? `${PROFILE_FIELD_IDS.phone}Error` : undefined}
+          />
+          {fieldError('phone')}
         </label>
         <label className="settings-profile-field">
           <span>Empresa</span>
-          <input type="text" value={company} onChange={event => setCompany(event.target.value)} maxLength={180} />
+          <input
+            type="text"
+            value={company}
+            onChange={event => setCompany(event.target.value)}
+            autoComplete="organization"
+            maxLength={160}
+          />
         </label>
-        <div className="settings-profile-field settings-profile-field-wide">
+        <div className={`${fieldClass('address')} settings-profile-field-wide`}>
           <span>Dirección</span>
           <div className="address-field-row">
             <input
-              id="settingsProfileAddressInput"
+              id={PROFILE_FIELD_IDS.address}
               type="text"
               value={address}
-              onChange={event => setAddress(event.target.value)}
+              onChange={event => {
+                setAddress(event.target.value);
+                clearFieldError('address');
+              }}
               onBlur={event => {
                 const next = event.relatedTarget as HTMLElement | null;
                 if (next?.classList.contains('address-validate-btn')) return;
                 if (addressNeedsStandard()) setAddressWarningOpen(true);
               }}
+              autoComplete="street-address"
+              required
               maxLength={250}
+              aria-required="true"
+              aria-invalid={Boolean(fieldErrors.address)}
+              aria-describedby={fieldErrors.address ? `${PROFILE_FIELD_IDS.address}Error` : undefined}
             />
             <button
               type="button"
@@ -739,12 +846,36 @@ function ProfileEditModal({ open, profile, photoUrl, cities, onClose, onSaved }:
               Validar
             </button>
           </div>
+          {fieldError('address')}
         </div>
-        <label className="settings-profile-field">
+        <label className={fieldClass('cityId')}>
           <span>Ciudad</span>
-          <select value={cityId} onChange={event => setCityId(event.target.value)}>
+          <select
+            id={PROFILE_FIELD_IDS.cityId}
+            value={cityId}
+            onChange={event => {
+              setCityId(event.target.value);
+              clearFieldError('cityId');
+            }}
+            required
+            aria-required="true"
+            aria-invalid={Boolean(fieldErrors.cityId)}
+            aria-describedby={fieldErrors.cityId ? `${PROFILE_FIELD_IDS.cityId}Error` : undefined}
+          >
+            <option value="">Selecciona una ciudad</option>
             {cityOptions.map(city => <option key={city.id} value={city.id}>{city.name}</option>)}
           </select>
+          {fieldError('cityId')}
+        </label>
+        <label className="settings-profile-field">
+          <span>País</span>
+          <input
+            type="text"
+            value={profile?.country || 'Colombia'}
+            readOnly
+            disabled
+            autoComplete="country-name"
+          />
         </label>
         <div className="settings-profile-readonly">
           <span>{roleLabels[profile?.role ?? 'remitente']}</span>
@@ -752,7 +883,7 @@ function ProfileEditModal({ open, profile, photoUrl, cities, onClose, onSaved }:
           <span>{profile?.account_type ?? 'Freemium'}</span>
         </div>
 
-        {error && <p className="settings-profile-error">{error}</p>}
+        {error && <p className="settings-profile-error" role="alert">{error}</p>}
 
         <div className="settings-profile-actions">
           <button type="button" className="settings-modal-btn" onClick={onClose} disabled={saving}>

@@ -1007,7 +1007,7 @@
     padding: 22px;
     text-align: left;
   }
-  .settings-component .settings-profile-head {
+  .settings-modal-profile .settings-profile-head {
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
@@ -1023,14 +1023,14 @@
     text-align: left;
     font-size: 12px;
   }
-  .settings-component .settings-profile-photo {
+  .settings-modal-profile .settings-profile-photo {
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 5px;
     flex-shrink: 0;
   }
-  .settings-component .settings-profile-photo > img, .settings-component .settings-profile-photo > span {
+  .settings-modal-profile .settings-profile-photo > img, .settings-modal-profile .settings-profile-photo > span {
     width: 76px;
     height: 76px;
     border-radius: 50%;
@@ -1042,25 +1042,25 @@
     color: var(--settings-modal-muted);
     font-size: 10px;
   }
-  .settings-component .settings-photo-action {
+  .settings-modal-profile .settings-photo-action {
     position: relative;
     color: #818cf8;
     font-size: 10px;
     font-weight: 700;
     cursor: pointer;
   }
-  .settings-component .settings-photo-action input {
+  .settings-modal-profile .settings-photo-action input {
     position: absolute;
     inset: 0;
     opacity: 0;
     cursor: pointer;
   }
-  .settings-component .settings-profile-form {
+  .settings-modal-profile .settings-profile-form {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 10px;
   }
-  .settings-component .settings-profile-field {
+  .settings-modal-profile .settings-profile-field {
     display: flex;
     flex-direction: column;
     gap: 4px;
@@ -1068,8 +1068,8 @@
     color: var(--settings-modal-muted);
     font-size: 11px;
   }
-  .settings-component .settings-profile-field-wide { grid-column: 1 / -1; }
-  .settings-component .settings-profile-field input, .settings-component .settings-profile-field select {
+  .settings-modal-profile .settings-profile-field-wide { grid-column: 1 / -1; }
+  .settings-modal-profile .settings-profile-field input, .settings-modal-profile .settings-profile-field select {
     width: 100%;
     padding: 10px 12px;
     border: 1px solid var(--settings-modal-border);
@@ -1080,21 +1080,36 @@
     font-size: 13px;
     outline: none;
   }
-  .settings-component .settings-profile-field input:focus, .settings-component .settings-profile-field select:focus {
+  .settings-modal-profile .settings-profile-field input:focus, .settings-modal-profile .settings-profile-field select:focus {
     border-color: #818cf8;
     box-shadow: 0 0 0 3px rgba(129, 140, 248, .15);
   }
-  .settings-component .settings-profile-field input:disabled {
+  .settings-modal-profile .settings-profile-field input:disabled {
     opacity: .7;
     cursor: not-allowed;
   }
-  .settings-component .settings-profile-readonly {
+  .settings-modal-profile .settings-profile-field.has-error input,
+  .settings-modal-profile .settings-profile-field.has-error select {
+    border-color: #f87171;
+    box-shadow: 0 0 0 3px rgba(248, 113, 113, .12);
+  }
+  .settings-modal-profile .settings-profile-field-error {
+    color: #f87171;
+    font-size: 10px;
+    line-height: 1.35;
+  }
+  .settings-modal-profile .settings-photo-action:focus-within {
+    outline: 2px solid #818cf8;
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+  .settings-modal-profile .settings-profile-readonly {
     grid-column: 1 / -1;
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
   }
-  .settings-component .settings-profile-readonly span {
+  .settings-modal-profile .settings-profile-readonly span {
     padding: 3px 8px;
     border: 1px solid var(--settings-modal-border);
     border-radius: 999px;
@@ -1112,7 +1127,7 @@
     font-size: 12px;
     text-align: left;
   }
-  .settings-component .settings-profile-actions {
+  .settings-modal-profile .settings-profile-actions {
     grid-column: 1 / -1;
     display: flex;
     gap: 8px;
@@ -1120,10 +1135,28 @@
   }
   .settings-profile-actions .settings-modal-btn { flex: 1; }
   @media (max-width: 600px) {
-    .settings-component .settings-profile-form { grid-template-columns: 1fr; }
-    .settings-component .settings-profile-head { flex-direction: column; align-items: center; text-align: center; }
+    .settings-modal.settings-modal-profile {
+      max-height: calc(100dvh - 24px);
+      padding: 18px 16px;
+    }
+    .settings-modal-profile .settings-profile-form { grid-template-columns: 1fr; gap: 8px; }
+    .settings-modal-profile .settings-profile-head {
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+      text-align: center;
+    }
     .settings-modal-profile .settings-profile-head h3,
     .settings-modal-profile .settings-profile-head p { text-align: center; }
+    .settings-modal-profile .settings-profile-photo > img,
+    .settings-modal-profile .settings-profile-photo > span {
+      width: 62px;
+      height: 62px;
+    }
+    .settings-modal-profile .settings-profile-field input,
+    .settings-modal-profile .settings-profile-field select { padding: 9px 11px; }
+    .settings-modal-profile .settings-profile-actions { margin-top: 2px; }
   }
   @media (max-width: 600px) {
     .settings-modal.settings-modal-rates { padding: 18px 14px; }
