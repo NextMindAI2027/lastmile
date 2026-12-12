@@ -1,14 +1,21 @@
 import {
+  createAdminUser,
+  deactivateAdminUser,
   getAdminEvents,
   getAdminNodes,
+  getAdminProfiles,
   getAdminSummary,
   getAdminUser,
   getAdminUsers,
   getVisibleShipments,
+  updateAdminUser,
   type AdminEvent,
   type AdminNode,
+  type AdminProfile,
   type AdminSummary,
   type AdminUser,
+  type AdminUserCreateInput,
+  type AdminUserUpdateInput,
   type AuthSession,
   type VisibleShipment,
 } from '../../../services/auth';
@@ -26,6 +33,18 @@ export const paneladminService = {
   },
   getUser(session: AuthSession, userId: string): Promise<AdminUser> {
     return getAdminUser(session, userId);
+  },
+  createUser(session: AuthSession, input: AdminUserCreateInput): Promise<AdminUser> {
+    return createAdminUser(session, input);
+  },
+  updateUser(session: AuthSession, userId: string, input: AdminUserUpdateInput): Promise<AdminUser> {
+    return updateAdminUser(session, userId, input);
+  },
+  deactivateUser(session: AuthSession, userId: string): Promise<void> {
+    return deactivateAdminUser(session, userId);
+  },
+  getProfiles(): Promise<AdminProfile[]> {
+    return getAdminProfiles();
   },
   getPackages(session: AuthSession): Promise<VisibleShipment[]> {
     // Los envíos creados por cuentas de prueba se ocultan del panel, sin borrarlos.

@@ -47,6 +47,7 @@ La documentación interactiva queda en `http://localhost:8000/docs` y el health 
 - **Perfiles:** `GET /api/v1/profiles` devuelve los cuatro perfiles y su catálogo de permisos.
 - **Autenticación:** `POST /api/v1/auth/login` valida usuarios existentes de Django (PBKDF2-SHA256) y emite token firmado; `GET /api/v1/auth/me` devuelve la identidad del token.
 - **Envíos por usuario:** `GET /api/v1/shipments/visible` requiere Bearer token, filtra por remitente, receptor, transportista relacionado y estado; el administrador puede consultar todos.
+- **Administración de usuarios:** `GET/POST/PATCH/DELETE /api/v1/admin/users` permite listar, crear, editar, cambiar rol y desactivar cuentas. Las operaciones preservan al menos un administrador activo, revocan sesiones al cambiar rol/estado y registran auditoría.
 - **Concurrencia:** `expected_version` permite detectar comandos basados en una versión desactualizada (HTTP 409).
 - **Idempotencia:** `idempotency_key` evita guardar dos veces un reintento del mismo comando.
 - **Reproyección:** `python -m app.events.rebuild` reconstruye la proyección de envíos desde el event store.

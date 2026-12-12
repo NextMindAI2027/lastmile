@@ -3,7 +3,7 @@ from datetime import date, datetime, time, timedelta
 from typing import Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
@@ -16,7 +16,15 @@ from app.admin.schemas import (
     AdminSummaryRead,
     AdminStandardMetricsRead,
     AdminTotals,
+    AdminUserCreateCommand,
     AdminUserRead,
+    AdminUserUpdateCommand,
+)
+from app.admin.users import (
+    create_admin_user,
+    deactivate_admin_user,
+    to_admin_user_read,
+    update_admin_user,
 )
 from app.admin.metrics import build_metrics
 from app.admin.standard_metrics import build_standard_metrics
@@ -31,25 +39,6 @@ from app.shipments.models import ShipmentRecord
 from app.shipping_routes.models import ShippingRoute
 
 router = APIRouter(prefix="/admin", tags=["administración"])
-
-
-def _to_admin_user_read(user: AppUser) -> AdminUserRead:
-    return AdminUserRead(
-        id=str(user.id),
-        name=user.name,
-        email=user.email,
-        role=normalize_role(user.role),
-        company=user.company or "",
-        phone=user.phone or "",
-        city=user.city or "",
-        country=user.country or "",
-        usage_type=user.usage_type or "personal",
-        account_type=user.account_type_record.name if user.account_type_record else "Freemium",
-        rating_avg=float(user.rating_avg or 0),
-        rating_count=int(user.rating_count or 0),
-        is_active=bool(user.is_active),
-        created_at=user.created_at,
-    )
 
 
 def _start_of_day(day: date) -> datetime:
@@ -244,7 +233,7 @@ def list_users(
             )
         )
     users = db.scalars(statement.order_by(AppUser.created_at.desc()).limit(limit)).all()
-    return [_to_admin_user_read(user) for user in users]
+    return [to_admin_user_read(user) for user in users]
 
 
 @router.get("/users/{user_id}", response_model=AdminUserRead)
@@ -260,7 +249,39 @@ def get_user(
     user = db.get(AppUser, identifier)
     if user is None:
         raise HTTPException(status_code=404, detail="Usuario no encontrado")
-    return _to_admin_user_read(user)
+    return to_admin_user_read(user)
+
+
+@router.post("/users", response_model=AdminUserRead, status_code=status.HTTP_201_CREATED)
+def create_user(
+    command: AdminUserCreateCommand,
+    request: Request,
+    db: Session = Depends(get_db),
+    admin: AuthenticatedUser = Depends(require_admin),
+) -> AdminUserRead:
+    return create_admin_user(command, db=db, admin=admin, request=request)
+
+
+@router.patch("/users/{user_id}", response_model=AdminUserRead)
+def update_user(
+    user_id: str,
+    command: AdminUserUpdateCommand,
+    request: Request,
+    db: Session = Depends(get_db),
+    admin: AuthenticatedUser = Depends(require_admin),
+) -> AdminUserRead:
+    return update_admin_user(user_id, command, db=db, admin=admin, request=request)
+
+
+@router.delete("/users/{user_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_user(
+    user_id: str,
+    request: Request,
+    db: Session = Depends(get_db),
+    admin: AuthenticatedUser = Depends(require_admin),
+) -> Response:
+    deactivate_admin_user(user_id, db=db, admin=admin, request=request)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.get("/events", response_model=list[AdminEventRead])

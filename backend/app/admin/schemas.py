@@ -1,7 +1,10 @@
 from datetime import datetime
-from typing import Any
+import re
+from typing import Any, Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, field_validator, model_validator
+
+from app.core.address_validation import validate_address_string
 
 
 class AdminTotals(BaseModel):
@@ -127,6 +130,122 @@ class AdminStandardMetricsRead(BaseModel):
     metrics: list[StandardMetricRead]
 
 
+AdminUserRole = Literal["remitente", "transportista", "receptor", "administrador"]
+EMAIL_PATTERN = re.compile(r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
+
+
+class AdminUserCreateCommand(BaseModel):
+    name: str = Field(min_length=2, max_length=160)
+    email: str = Field(min_length=3, max_length=254)
+    password: str = Field(min_length=8, max_length=1024)
+    role: AdminUserRole
+    company: str = Field(default="", max_length=160)
+    phone: str = Field(default="", max_length=32)
+    address: str = Field(default="", max_length=250)
+    city_id: str = Field(default="BOG", min_length=2, max_length=8)
+    usage_type: Literal["personal", "empresarial"] = "personal"
+    account_type: Literal["freemium", "premium"] = "freemium"
+    is_active: bool = True
+
+    @field_validator("name")
+    @classmethod
+    def validate_name(cls, value: str) -> str:
+        cleaned = value.strip()
+        if len(cleaned) < 2:
+            raise ValueError("El nombre debe contener al menos dos caracteres")
+        return cleaned
+
+    @field_validator("company", "phone")
+    @classmethod
+    def strip_text(cls, value: str) -> str:
+        return value.strip()
+
+    @field_validator("email")
+    @classmethod
+    def normalize_email(cls, value: str) -> str:
+        email = value.strip().lower()
+        if not EMAIL_PATTERN.fullmatch(email):
+            raise ValueError("Ingresa un correo electrónico válido")
+        return email
+
+    @field_validator("address")
+    @classmethod
+    def validate_address(cls, value: str) -> str:
+        address = value.strip()
+        if not address:
+            return ""
+        if len(address) < 5:
+            raise ValueError("La dirección debe tener al menos 5 caracteres")
+        validate_address_string(address)
+        return address
+
+    @model_validator(mode="after")
+    def validate_usage_fields(self) -> "AdminUserCreateCommand":
+        if self.usage_type == "empresarial":
+            if not self.company.strip():
+                raise ValueError("La empresa es obligatoria para el uso empresarial")
+            if not self.phone.strip():
+                raise ValueError("El teléfono es obligatorio para el uso empresarial")
+        return self
+
+
+class AdminUserUpdateCommand(BaseModel):
+    name: str | None = Field(default=None, min_length=2, max_length=160)
+    email: str | None = Field(default=None, min_length=3, max_length=254)
+    role: AdminUserRole | None = None
+    company: str | None = Field(default=None, max_length=160)
+    phone: str | None = Field(default=None, max_length=32)
+    address: str | None = Field(default=None, max_length=250)
+    city_id: str | None = Field(default=None, min_length=2, max_length=8)
+    usage_type: Literal["personal", "empresarial"] | None = None
+    account_type: Literal["freemium", "premium"] | None = None
+    is_active: bool | None = None
+
+    @field_validator("name")
+    @classmethod
+    def validate_name(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        if len(cleaned) < 2:
+            raise ValueError("El nombre debe contener al menos dos caracteres")
+        return cleaned
+
+    @field_validator("company", "phone")
+    @classmethod
+    def strip_text(cls, value: str | None) -> str | None:
+        return value.strip() if value is not None else None
+
+    @field_validator("email")
+    @classmethod
+    def normalize_email(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        email = value.strip().lower()
+        if not EMAIL_PATTERN.fullmatch(email):
+            raise ValueError("Ingresa un correo electrónico válido")
+        return email
+
+    @field_validator("address")
+    @classmethod
+    def validate_address(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        address = value.strip()
+        if not address:
+            return ""
+        if len(address) < 5:
+            raise ValueError("La dirección debe tener al menos 5 caracteres")
+        validate_address_string(address)
+        return address
+
+    @model_validator(mode="after")
+    def require_some_field(self) -> "AdminUserUpdateCommand":
+        if not self.model_fields_set:
+            raise ValueError("Debes indicar al menos un campo a actualizar")
+        return self
+
+
 class AdminUserRead(BaseModel):
     id: str
     name: str
@@ -134,14 +253,19 @@ class AdminUserRead(BaseModel):
     role: str
     company: str
     phone: str
+    address: str
     city: str
     country: str
+    city_id: str
     usage_type: str
     account_type: str
+    account_type_id: int
     rating_avg: float
     rating_count: int
     is_active: bool
     created_at: datetime
+    updated_at: datetime
+    last_login: datetime | None = None
 
 
 class AdminNodeRead(BaseModel):

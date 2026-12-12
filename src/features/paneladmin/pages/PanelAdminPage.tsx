@@ -474,12 +474,14 @@ function PanelAdminContent({ session, embedded }: { session: AuthSession; embedd
 
           <section className="admin-view" data-admin-view="users" hidden={view !== 'users'}>
             <AdminUsersView
+              session={session}
               users={users}
               query={usersQuery}
               loading={usersLoading}
               error={usersError}
               onQueryChange={setUsersQuery}
               onRefresh={() => void loadUsers(usersQuery)}
+              onNotify={showToast}
             />
           </section>
 

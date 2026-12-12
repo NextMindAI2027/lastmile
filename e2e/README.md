@@ -1,6 +1,6 @@
 # Pruebas E2E
 
-Suite Playwright de 29 pruebas en 13 archivos. Cubre:
+Suite Playwright de 30 pruebas en 14 archivos. Cubre:
 
 - Carga de la pantalla de login.
 - Registro de un remitente vía API.
@@ -18,6 +18,7 @@ Suite Playwright de 29 pruebas en 13 archivos. Cubre:
 - Persistencia del filtro del remitente al cerrar el recibo y las pujas.
 - Los dashboards de remitente, transportista y receptor no muestran `Ver QR` para envíos en estado `EN_TRANSITO`.
 - Acceso al panel admin con un administrador sembrado para la suite.
+- CRUD de usuarios desde el panel admin: crear, editar, cambiar rol y desactivar.
 
 ## Requisitos
 

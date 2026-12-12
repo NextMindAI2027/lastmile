@@ -127,6 +127,8 @@ export interface AdminStandardMetrics {
   metrics: StandardMetric[];
 }
 
+export type AdminUserRole = 'remitente' | 'transportista' | 'receptor' | 'administrador';
+
 export interface AdminUser {
   id: string;
   name: string;
@@ -134,15 +136,44 @@ export interface AdminUser {
   role: string;
   company: string;
   phone: string;
+  address: string;
   city: string;
   country: string;
+  city_id: string;
   usage_type?: string;
   account_type?: string;
+  account_type_id?: number;
   rating_avg: number;
   rating_count: number;
   is_active: boolean;
   created_at: string;
+  updated_at?: string;
+  last_login?: string | null;
 }
+
+export interface AdminProfile {
+  code: string;
+  database_role: string;
+  display_name: string;
+  description: string;
+  is_active: boolean;
+}
+
+export interface AdminUserCreateInput {
+  name: string;
+  email: string;
+  password: string;
+  role: AdminUserRole;
+  company: string;
+  phone: string;
+  address: string;
+  city_id: string;
+  usage_type: 'personal' | 'empresarial';
+  account_type: 'freemium' | 'premium';
+  is_active: boolean;
+}
+
+export type AdminUserUpdateInput = Partial<Omit<AdminUserCreateInput, 'password'>>;
 
 export interface AdminNode {
   id: string;
@@ -204,6 +235,53 @@ export async function getAdminUser(session: AuthSession, userId: string): Promis
   });
   if (!response.ok) throw new Error(await getErrorMessage(response));
   return (await response.json()) as AdminUser;
+}
+
+export async function getAdminProfiles(): Promise<AdminProfile[]> {
+  const response = await apiFetch(`${API_BASE_URL}/profiles`);
+  if (!response.ok) throw new Error(await getErrorMessage(response));
+  return (await response.json()) as AdminProfile[];
+}
+
+export async function createAdminUser(
+  session: AuthSession,
+  input: AdminUserCreateInput,
+): Promise<AdminUser> {
+  const response = await apiFetch(`${API_BASE_URL}/admin/users`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${session.access_token}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(input),
+  });
+  if (!response.ok) throw new Error(await getErrorMessage(response));
+  return (await response.json()) as AdminUser;
+}
+
+export async function updateAdminUser(
+  session: AuthSession,
+  userId: string,
+  input: AdminUserUpdateInput,
+): Promise<AdminUser> {
+  const response = await apiFetch(`${API_BASE_URL}/admin/users/${encodeURIComponent(userId)}`, {
+    method: 'PATCH',
+    headers: {
+      Authorization: `Bearer ${session.access_token}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(input),
+  });
+  if (!response.ok) throw new Error(await getErrorMessage(response));
+  return (await response.json()) as AdminUser;
+}
+
+export async function deactivateAdminUser(session: AuthSession, userId: string): Promise<void> {
+  const response = await apiFetch(`${API_BASE_URL}/admin/users/${encodeURIComponent(userId)}`, {
+    method: 'DELETE',
+    headers: { Authorization: `Bearer ${session.access_token}` },
+  });
+  if (!response.ok) throw new Error(await getErrorMessage(response));
 }
 
 export async function getAdminEvents(session: AuthSession, limit = 50): Promise<AdminEvent[]> {
