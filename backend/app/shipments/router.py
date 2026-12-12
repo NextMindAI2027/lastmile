@@ -1652,12 +1652,13 @@ def download_shipment_attachment(
         raise HTTPException(status_code=404, detail="El adjunto no existe")
     if not can_download_attachment(
         record.kind,
+        is_sender=shipment.remitente_id == user_id,
         is_recipient=shipment.destinatario_id == user_id,
         is_admin=bool(user.is_admin),
     ):
         raise HTTPException(
             status_code=403,
-            detail="Solo el receptor del envío puede descargar los anexos",
+            detail="Solo el remitente y el receptor del envío pueden descargar los anexos",
         )
 
     documents_root = settings.documents_path.resolve()

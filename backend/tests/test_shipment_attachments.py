@@ -55,17 +55,33 @@ class ShipmentAttachmentHelperTests(unittest.TestCase):
         self.assertEqual(MAX_DOCUMENTS_PER_SHIPMENT, 2)
         self.assertTrue({".pdf", ".jpg", ".jpeg", ".png", ".doc", ".docx", ".xls", ".xlsx"} <= ATTACHMENT_SUFFIXES)
 
-    def test_only_recipient_or_admin_can_download_documents(self) -> None:
+    def test_sender_recipient_or_admin_can_download_documents(self) -> None:
         for kind in ATTACHMENT_KINDS:
-            self.assertFalse(can_download_attachment(kind, is_recipient=False))
-            self.assertTrue(can_download_attachment(kind, is_recipient=True))
+            self.assertFalse(
+                can_download_attachment(kind, is_sender=False, is_recipient=False)
+            )
             self.assertTrue(
-                can_download_attachment(kind, is_recipient=False, is_admin=True)
+                can_download_attachment(kind, is_sender=True, is_recipient=False)
+            )
+            self.assertTrue(
+                can_download_attachment(kind, is_sender=False, is_recipient=True)
+            )
+            self.assertTrue(
+                can_download_attachment(
+                    kind,
+                    is_sender=False,
+                    is_recipient=False,
+                    is_admin=True,
+                )
             )
 
     def test_evidence_attachments_remain_available_to_participants(self) -> None:
-        self.assertTrue(can_download_attachment("firma", is_recipient=False))
-        self.assertTrue(can_download_attachment("foto", is_recipient=False))
+        self.assertTrue(
+            can_download_attachment("firma", is_sender=False, is_recipient=False)
+        )
+        self.assertTrue(
+            can_download_attachment("foto", is_sender=False, is_recipient=False)
+        )
 
 
 if __name__ == "__main__":

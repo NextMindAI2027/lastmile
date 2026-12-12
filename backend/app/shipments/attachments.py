@@ -47,8 +47,14 @@ def valid_attachment_kind(value: str) -> str | None:
     return normalized if normalized in ATTACHMENT_KINDS else None
 
 
-def can_download_attachment(kind: str, *, is_recipient: bool, is_admin: bool = False) -> bool:
-    """Los documentos del envío solo puede descargarlos el receptor (o un administrador)."""
+def can_download_attachment(
+    kind: str,
+    *,
+    is_sender: bool,
+    is_recipient: bool,
+    is_admin: bool = False,
+) -> bool:
+    """Los documentos del envío solo pueden descargarlos remitente, receptor o administrador."""
     if kind not in ATTACHMENT_KINDS:
         return True
-    return is_recipient or is_admin
+    return is_sender or is_recipient or is_admin

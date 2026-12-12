@@ -50,17 +50,24 @@ async function openWithSession(
 const receiptPath = () => `/app/confirmacionexitosa?shipmentId=${shipmentId}`;
 const filePath = () => `/api/v1/shipments/${shipmentId}/attachments/${attachmentId}/file`;
 
-test('remitente: ve el anexo pero no puede descargarlo', async ({ page, request }) => {
+test('remitente: descarga el anexo desde el recibo', async ({ page, request }) => {
   const apiResponse = await request.get(filePath(), {
     headers: { Authorization: `Bearer ${sender.session.access_token}` },
   });
-  expect(apiResponse.status()).toBe(403);
+  expect(apiResponse.status()).toBe(200);
+  expect(await apiResponse.text()).toBe(attachmentContent);
 
   await openWithSession(page, sender.session, receiptPath());
   await expect(page.getByRole('heading', { name: 'Anexos del envío' })).toBeVisible();
   await expect(page.getByText('factura-e2e.pdf')).toBeVisible();
-  await expect(page.locator('.receipt-attachment-download')).toHaveCount(0);
-  await expect(page.getByText('Solo el receptor del envío puede descargar estos anexos.')).toBeVisible();
+  const downloadButton = page.locator('.receipt-attachment-download');
+  await expect(downloadButton).toBeVisible();
+  await expect(page.getByText('Solo el remitente y el receptor del envío pueden descargar estos anexos.')).toHaveCount(0);
+
+  const downloadPromise = page.waitForEvent('download');
+  await downloadButton.click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toBe('factura-e2e.pdf');
 });
 
 test('receptor: descarga el anexo desde el recibo', async ({ page, request }) => {
@@ -74,7 +81,7 @@ test('receptor: descarga el anexo desde el recibo', async ({ page, request }) =>
   await expect(page.getByRole('heading', { name: 'Anexos del envío' })).toBeVisible();
   const downloadButton = page.locator('.receipt-attachment-download');
   await expect(downloadButton).toBeVisible();
-  await expect(page.getByText('Solo el receptor del envío puede descargar estos anexos.')).toHaveCount(0);
+  await expect(page.getByText('Solo el remitente y el receptor del envío pueden descargar estos anexos.')).toHaveCount(0);
 
   const downloadPromise = page.waitForEvent('download');
   await downloadButton.click();

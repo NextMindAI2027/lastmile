@@ -419,7 +419,11 @@ export default function ConfirmacionExitosaPage({ embedded = false }: Props) {
   const canDownloadDocuments = Boolean(
     session
     && receipt
-    && (receipt.recipient?.id === session.user.id || session.user.is_admin),
+    && (
+      receipt.sender?.id === session.user.id
+      || receipt.recipient?.id === session.user.id
+      || session.user.is_admin
+    ),
   );
 
   const downloadPdf = async () => {
@@ -661,7 +665,7 @@ export default function ConfirmacionExitosaPage({ embedded = false }: Props) {
                     </div>
                     {!canDownloadDocuments && (
                       <p className="receipt-attachment-note">
-                        Solo el receptor del envío puede descargar estos anexos.
+                        Solo el remitente y el receptor del envío pueden descargar estos anexos.
                       </p>
                     )}
                   </>

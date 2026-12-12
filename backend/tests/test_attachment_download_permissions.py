@@ -115,9 +115,10 @@ class AttachmentDownloadPermissionTests(unittest.TestCase):
             f"/api/v1/shipments/{self.shipment_id}/attachments/{attachment_id}/file"
         )
 
-    def test_sender_cannot_download_document_attachment(self) -> None:
+    def test_sender_can_request_document_attachment(self) -> None:
         self._as(make_user(self.sender_id, "remitente"))
-        self.assertEqual(403, self._download(self.document_id).status_code)
+        # Supera la autorización; el archivo no existe en la prueba.
+        self.assertEqual(404, self._download(self.document_id).status_code)
 
     def test_recipient_can_request_document_attachment(self) -> None:
         self._as(make_user(self.recipient_id, "receptor"))
