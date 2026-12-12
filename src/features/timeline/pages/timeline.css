@@ -2,6 +2,36 @@
    Las clases base (.glass-card, .timeline, .timeline-item, etc.) siguen
    viviendo en template.css como sistema compartido. */
 
+.package-banner-title {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+}
+
+.package-banner-sender {
+    display: inline-flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--text-muted, #94a3b8);
+}
+
+.package-banner-sender-name::before {
+    content: '👤';
+    margin-right: 4px;
+}
+
+.package-banner-sender-email {
+    font-family: 'SF Mono', Monaco, monospace;
+    font-size: 0.78rem;
+    font-weight: 500;
+    color: var(--primary-light, #c084fc);
+    word-break: break-all;
+}
+
 .timeline-progress-card {
     animation: fadeInUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.2s backwards;
 }

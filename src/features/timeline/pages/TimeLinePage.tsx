@@ -24,6 +24,8 @@ function contextFromQuery(params: URLSearchParams): TimelineShipmentContext {
     origin: params.get('origin') || '',
     destination: params.get('destination') || '',
     transport: params.get('transport') || '',
+    senderName: params.get('senderName') || '',
+    senderEmail: params.get('senderEmail') || '',
     recipientName: params.get('recipientName') || '',
     status: params.get('status') || 'CREADO',
     createdAt: params.get('createdAt') || undefined,
@@ -45,6 +47,8 @@ function resolveContext(
     origin: shipment?.origin || query.origin || '',
     destination: shipment?.destination || query.destination || '',
     transport: shipment?.transport || query.transport || '',
+    senderName: shipment?.senderName || query.senderName || '',
+    senderEmail: shipment?.senderEmail || query.senderEmail || '',
     recipientName: shipment?.recipientName || query.recipientName || '',
     status: shipment?.status || query.status || 'CREADO',
     createdAt: shipment?.createdAt || query.createdAt,
@@ -68,6 +72,8 @@ function mergeRemoteContext(
     origin: remote.origin || base.origin,
     destination: remote.destination || base.destination,
     transport: remote.transport || base.transport,
+    senderName: remote.senderName || base.senderName,
+    senderEmail: remote.senderEmail || base.senderEmail,
     recipientName: remote.recipientName || base.recipientName,
     status: remote.status || base.status,
     createdAt: remote.createdAt || base.createdAt,
@@ -91,6 +97,8 @@ function shipmentToContext(shipment: VisibleShipment, session: AuthSession): Tim
     origin: shipment.origin,
     destination: shipment.destination,
     transport: shipment.carrier_name || '',
+    senderName: shipment.sender_name || '',
+    senderEmail: shipment.sender_email || '',
     recipientName: shipment.recipient_name,
     status: shipment.status,
     createdAt: shipment.created_at,
@@ -120,7 +128,6 @@ export default function TimeLinePage({ embedded = false, shipment }: Props) {
   const context = useMemo(() => mergeRemoteContext(baseContext, remoteContext), [baseContext, remoteContext]);
   const viewModel = useMemo(() => buildTimelineViewModel(context), [context]);
   const closeIsReturn = String(context.status || '').trim().toUpperCase().replace(/[\s-]+/g, '_') === 'DEVOLUCION_RECIBIDA';
-  const queryShipmentId = queryContext.shipmentId;
 
   const showToast = useCallback((message: string, type: ToastType = 'info') => {
     if (toastTimer.current !== undefined) window.clearTimeout(toastTimer.current);
@@ -133,39 +140,38 @@ export default function TimeLinePage({ embedded = false, shipment }: Props) {
     if (closeTimer.current !== undefined) window.clearTimeout(closeTimer.current);
   }, []);
 
-  /** En la ruta independiente se completa el contexto con datos actuales del envío. */
+  /** Completa el contexto con los datos actuales del envío, incluido el remitente. */
   useEffect(() => {
     setRemoteContext(null);
-    if (embedded || !queryShipmentId) return;
+    const shipmentId = baseContext.shipmentId;
+    if (!shipmentId) return;
     const session = getSession();
     if (!session) return;
     let cancelled = false;
 
     void (async () => {
-      const [shipmentResult, timelineResult] = await Promise.allSettled([
-        timelineService.loadShipment(session, queryShipmentId),
-        timelineService.loadEvents(session, queryShipmentId),
-      ]);
-      if (cancelled) return;
-
       const next: TimelineShipmentContext = {};
-      if (shipmentResult.status === 'fulfilled' && shipmentResult.value) {
-        Object.assign(next, shipmentToContext(shipmentResult.value, session));
-      } else if (shipmentResult.status === 'rejected') {
-        console.warn('No fue posible cargar los datos actuales del envío:', shipmentResult.reason);
+      try {
+        const current = await timelineService.loadShipment(session, shipmentId);
+        if (cancelled) return;
+        if (current) Object.assign(next, shipmentToContext(current, session));
+      } catch (error) {
+        console.warn('No fue posible cargar los datos actuales del envío:', error);
       }
-      if (timelineResult.status === 'fulfilled') {
-        next.timelineEvents = timelineResult.value;
-      } else {
-        console.warn('No fue posible cargar la trazabilidad del envío:', timelineResult.reason);
+      if (!embedded) {
+        try {
+          next.timelineEvents = await timelineService.loadEvents(session, shipmentId);
+        } catch (error) {
+          console.warn('No fue posible cargar la trazabilidad del envío:', error);
+        }
       }
-      setRemoteContext(next);
+      if (!cancelled) setRemoteContext(next);
     })();
 
     return () => {
       cancelled = true;
     };
-  }, [embedded, queryShipmentId]);
+  }, [baseContext.shipmentId, embedded]);
 
   useEffect(() => {
     if (isEmbedded) return;
@@ -271,7 +277,15 @@ export default function TimeLinePage({ embedded = false, shipment }: Props) {
           <div className="package-banner-icon">📦</div>
           <div className="package-banner-content">
             <div className="package-banner-title">
-              Envío <span className="package-id pkg-id">{viewModel.code}</span>
+              <span>
+                Envío <span className="package-id pkg-id">{viewModel.code}</span>
+              </span>
+              <span className="package-banner-sender">
+                <span className="package-banner-sender-name">{viewModel.senderName}</span>
+                {viewModel.senderEmail && (
+                  <span className="package-banner-sender-email">{viewModel.senderEmail}</span>
+                )}
+              </span>
             </div>
             <div className="package-banner-meta">
               <span className="route-badge">

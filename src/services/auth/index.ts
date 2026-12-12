@@ -171,6 +171,7 @@ export interface VisibleShipment {
   carrier_id: string | null;
   carrier_name?: string | null;
   sender_name: string;
+  sender_email?: string | null;
   recipient_name: string;
   recipient_email?: string | null;
   recipient_not_registered?: boolean;

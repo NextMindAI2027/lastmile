@@ -276,6 +276,8 @@ export function buildTimelineViewModel(context: TimelineShipmentContext): TimeLi
     headerTitle: `TIMELINE DEL ENVÍO ${timelineCode}`,
     originLabel: context.origin || 'Origen no registrado',
     destinationLabel: context.destination || 'Destino no registrado',
+    senderName: context.senderName || 'Remitente no registrado',
+    senderEmail: context.senderEmail || '',
     recipientLabel: `👤 ${context.recipientName || 'Receptor no asignado'}`,
     transportLabel: `🚚 ${context.transport || 'Transportador no asignado'}`,
     progressSummary: events.length

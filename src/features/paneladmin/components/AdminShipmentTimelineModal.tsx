@@ -114,6 +114,11 @@ export default function AdminShipmentTimelineModal({ session, shipment, onClose 
             <div className="admin-timeline-header-sub">
               <span className="package-id admin-strong">{shipment.code}</span>
               <span>•</span>
+              <span>
+                {shipment.sender_name}
+                {shipment.sender_email ? ` · ${shipment.sender_email}` : ''}
+              </span>
+              <span>•</span>
               <span>{shipment.origin} → {shipment.destination}</span>
             </div>
             <div className="admin-timeline-header-meta">

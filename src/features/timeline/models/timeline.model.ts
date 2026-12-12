@@ -8,6 +8,8 @@ export type TimelineShipmentContext = {
   origin?: string;
   destination?: string;
   transport?: string;
+  senderName?: string;
+  senderEmail?: string;
   recipientName?: string;
   status?: string;
   createdAt?: string;
@@ -69,6 +71,8 @@ export interface TimeLineViewModel {
   headerTitle: string;
   originLabel: string;
   destinationLabel: string;
+  senderName: string;
+  senderEmail: string;
   recipientLabel: string;
   transportLabel: string;
   progressSummary: string;

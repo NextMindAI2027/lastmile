@@ -52,6 +52,7 @@ def to_list_item(
     contact: ShipmentContact | None = None,
     carrier_name: str | None = None,
     my_rating: float | None = None,
+    sender_email: str | None = None,
 ) -> ShipmentListItem:
     return ShipmentListItem(
         id=str(record.id),
@@ -64,6 +65,7 @@ def to_list_item(
         carrier_id=str(record.transportador_id) if record.transportador_id else None,
         carrier_name=carrier_name,
         sender_name=record.nombre_resp_remitente,
+        sender_email=sender_email or None,
         recipient_name=record.nombre_resp_destino,
         recipient_email=(contact.destination_email or None) if contact else None,
         recipient_not_registered=bool(record.receptor_no_registrado),
@@ -96,6 +98,17 @@ def to_list_item(
         my_rating=my_rating,
         created_at=record.created_at,
     )
+
+
+def _sender_emails(db: Session, sender_ids: set[UUID]) -> dict[UUID, str]:
+    if not sender_ids:
+        return {}
+    return {
+        user_id: email
+        for user_id, email in db.execute(
+            select(AppUser.id, AppUser.email).where(AppUser.id.in_(sender_ids))
+        ).all()
+    }
 
 
 def list_available_shipments(db: Session, user: AuthenticatedUser) -> list[ShipmentListItem]:
@@ -136,7 +149,15 @@ def list_available_shipments(db: Session, user: AuthenticatedUser) -> list[Shipm
         .order_by(ShipmentRecord.created_at.desc())
     )
     rows = db.execute(statement).all()
-    return [to_list_item(record, contact) for record, contact in rows]
+    sender_emails = _sender_emails(db, {record.remitente_id for record, _contact in rows})
+    return [
+        to_list_item(
+            record,
+            contact,
+            sender_email=sender_emails.get(record.remitente_id),
+        )
+        for record, contact in rows
+    ]
 
 
 def list_my_bids(db: Session, user: AuthenticatedUser) -> list[BidListItem]:
@@ -371,6 +392,7 @@ def list_visible_shipments(
         .limit(limit)
     )
     rows = db.execute(statement).all()
+    sender_emails = _sender_emails(db, {record.remitente_id for record, _contact in rows})
     carrier_ids = {record.transportador_id for record, _contact in rows if record.transportador_id}
     carrier_names: dict = {}
     if carrier_ids:
@@ -397,6 +419,12 @@ def list_visible_shipments(
             if carrier_by_shipment.get(rating.shipment_id) == rating.rated_user_id
         }
     return [
-        to_list_item(record, contact, carrier_names.get(record.transportador_id), rating_by_shipment.get(record.id))
+        to_list_item(
+            record,
+            contact,
+            carrier_names.get(record.transportador_id),
+            rating_by_shipment.get(record.id),
+            sender_emails.get(record.remitente_id),
+        )
         for record, contact in rows
     ]

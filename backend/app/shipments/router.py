@@ -1352,7 +1352,8 @@ def _shipment_response(db: Session, shipment: ShipmentRecord) -> ShipmentListIte
     carrier_name = None
     if shipment.transportador_id is not None:
         carrier_name = db.scalar(select(AppUser.name).where(AppUser.id == shipment.transportador_id))
-    return to_list_item(shipment, contact, carrier_name)
+    sender_email = db.scalar(select(AppUser.email).where(AppUser.id == shipment.remitente_id))
+    return to_list_item(shipment, contact, carrier_name, sender_email=sender_email)
 
 
 def _update_transition_observation(
@@ -1932,7 +1933,7 @@ def create_shipment(
         existing_contact = db.get(ShipmentContact, existing.id)
         response.status_code = status.HTTP_200_OK
         response.headers["Idempotency-Replayed"] = "true"
-        return to_list_item(existing, existing_contact)
+        return to_list_item(existing, existing_contact, sender_email=user.email)
 
     now = datetime.now(timezone.utc)
     suggested, receive_from, receive_until = _delivery_window(
@@ -2061,10 +2062,10 @@ def create_shipment(
             existing_contact = db.get(ShipmentContact, existing.id)
             response.status_code = status.HTTP_200_OK
             response.headers["Idempotency-Replayed"] = "true"
-            return to_list_item(existing, existing_contact)
+            return to_list_item(existing, existing_contact, sender_email=user.email)
         raise HTTPException(status_code=409, detail="No fue posible crear la solicitud de entrega") from exc
     db.refresh(record)
-    return to_list_item(record, contact)
+    return to_list_item(record, contact, sender_email=user.email)
 
 @bids_router.post("", response_model=BidOut, status_code=status.HTTP_201_CREATED)
 def create_bid(
