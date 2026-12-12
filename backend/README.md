@@ -85,7 +85,7 @@ Ejemplo para asignar un transportista al envío (versión actual esperada: 1):
 
 Los comandos están en `app/events/commands.py`, las consultas en `app/events/queries.py` y los tipos admitidos en `app/events/catalog.py`. El catálogo cubre cuentas, solicitudes, pujas, asignaciones, recogida, entrega, mensajes, adjuntos, notificaciones, QR, pagos y anclaje blockchain. Los eventos conservan el payload capturado; la proyección especializada implementada actualmente es la de envíos.
 
-Los perfiles de remitente, transportista, receptor y administrador se guardan en `profiles`; sus capacidades funcionales están en `profile_permissions`. Para mantener compatibilidad con los usuarios existentes, `users.role='destinatario'` se asocia al perfil `receptor` y `users.role='admin'` al perfil `administrador`. La clave foránea impide asignar roles sin perfil. El catálogo describe permisos, pero aún no sustituye la autenticación ni impone autorización en cada endpoint.
+Los perfiles de remitente, transportista, receptor y administrador se guardan en `profiles`; sus capacidades funcionales están en `profile_permissions`. Para mantener compatibilidad con los usuarios existentes, `users.role='destinatario'` se asocia al perfil `receptor` y `users.role='admin'` al perfil `administrador`. La clave foránea impide asignar roles sin perfil. Los endpoints administrativos consultan el catálogo mediante `require_permission` (`user:read_all`, `user:manage`, `rate:read`, `rate:manage`, etc.); los endpoints operativos mantienen además sus checks de propiedad y rol específicos.
 
 ## Tests
 

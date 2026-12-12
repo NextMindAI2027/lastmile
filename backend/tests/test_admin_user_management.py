@@ -6,7 +6,7 @@ from unittest.mock import patch
 from uuid import UUID, uuid4
 
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, select
+from sqlalchemy import create_engine, delete, select
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
@@ -17,7 +17,7 @@ from app.db.session import get_db
 from app.events.models import StoredEvent
 from app.locations.models import City, Country
 from app.main import app
-from app.profiles.models import Profile
+from app.profiles.models import Profile, ProfilePermission
 
 ADMIN_ID = UUID("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa")
 TARGET_ID = UUID("bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb")
@@ -69,6 +69,7 @@ class AdminUserManagementTests(unittest.TestCase):
         )
         for table in (
             Profile.__table__,
+            ProfilePermission.__table__,
             AccountType.__table__,
             Country.__table__,
             City.__table__,
@@ -112,6 +113,16 @@ class AdminUserManagementTests(unittest.TestCase):
                         description="Administrador",
                         is_active=True,
                         created_at=now,
+                    ),
+                    ProfilePermission(
+                        profile_code="administrador",
+                        permission_code="user:read_all",
+                        description="Consultar usuarios",
+                    ),
+                    ProfilePermission(
+                        profile_code="administrador",
+                        permission_code="user:manage",
+                        description="Gestionar usuarios",
                     ),
                     AccountType(id=1, name="Freemium", description="", created_at=now),
                     AccountType(id=2, name="Premium", description="", created_at=now),
@@ -316,6 +327,33 @@ class AdminUserManagementTests(unittest.TestCase):
 
         self.assertEqual(409, response.status_code)
         self.assertIn("al menos un administrador", response.json()["detail"])
+
+    def test_admin_without_user_manage_permission_is_rejected(self) -> None:
+        with self.Session() as db:
+            db.execute(
+                delete(ProfilePermission).where(
+                    ProfilePermission.profile_code == "administrador",
+                    ProfilePermission.permission_code == "user:manage",
+                )
+            )
+            db.commit()
+
+        response = self.client.post(
+            "/api/v1/admin/users",
+            json={
+                "name": "Sin permiso",
+                "email": "sin-permiso@example.com",
+                "password": "Clave123!",
+                "role": "remitente",
+                "phone": "",
+                "city_id": "BOG",
+                "usage_type": "personal",
+                "account_type": "freemium",
+            },
+        )
+
+        self.assertEqual(403, response.status_code)
+        self.assertIn("permiso requerido", response.json()["detail"])
 
     def test_non_admin_cannot_manage_users(self) -> None:
         app.dependency_overrides[get_current_user] = lambda: AuthenticatedUser(

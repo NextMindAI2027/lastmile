@@ -105,9 +105,12 @@ PERMISSIONS_BY_PROFILE: dict[str, list[tuple[str, str]]] = {
         ("dashboard:read_all", "Consultar métricas globales"),
         ("shipment:read_all", "Monitorear todos los envíos"),
         ("user:read_all", "Consultar usuarios"),
+        ("user:manage", "Crear, editar, cambiar rol y desactivar usuarios"),
         ("transaction:read_all", "Consultar transacciones"),
         ("network:read", "Supervisar nodos y estado de la red"),
         ("alert:manage", "Revisar y atender alertas del sistema"),
+        ("rate:read", "Consultar la configuración de tarifas"),
+        ("rate:manage", "Crear y modificar la configuración de tarifas"),
     ],
 }
 

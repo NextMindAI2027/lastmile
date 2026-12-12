@@ -28,7 +28,7 @@ from app.admin.users import (
 )
 from app.admin.metrics import build_metrics
 from app.admin.standard_metrics import build_standard_metrics
-from app.auth.guards import require_admin
+from app.auth.guards import require_permission
 from app.auth.models import AppUser
 from app.auth.schemas import AuthenticatedUser
 from app.auth.security import normalize_role
@@ -78,7 +78,7 @@ def _to_event_read(event: StoredEvent, actors: dict[str, AppUser]) -> AdminEvent
 def get_summary(
     days: int = Query(default=7, ge=1, le=365),
     db: Session = Depends(get_db),
-    _admin: AuthenticatedUser = Depends(require_admin),
+    _admin: AuthenticatedUser = Depends(require_permission("dashboard:read_all", admin_only=True)),
 ) -> AdminSummaryRead:
     today = date.today()
     start_day = today - timedelta(days=days - 1)
@@ -199,7 +199,7 @@ def get_metrics(
     start: date | None = Query(default=None),
     end: date | None = Query(default=None),
     db: Session = Depends(get_db),
-    _admin: AuthenticatedUser = Depends(require_admin),
+    _admin: AuthenticatedUser = Depends(require_permission("dashboard:read_all", admin_only=True)),
 ) -> AdminMetricsRead:
     try:
         return build_metrics(db, granularity=granularity, start=start, end=end)
@@ -210,7 +210,7 @@ def get_metrics(
 @router.get("/metrics/standard", response_model=AdminStandardMetricsRead)
 def get_standard_metrics(
     db: Session = Depends(get_db),
-    _admin: AuthenticatedUser = Depends(require_admin),
+    _admin: AuthenticatedUser = Depends(require_permission("dashboard:read_all", admin_only=True)),
 ) -> AdminStandardMetricsRead:
     return build_standard_metrics(db)
 
@@ -220,7 +220,7 @@ def list_users(
     query: str | None = Query(default=None, max_length=160),
     limit: int = Query(default=100, ge=1, le=500),
     db: Session = Depends(get_db),
-    _admin: AuthenticatedUser = Depends(require_admin),
+    _admin: AuthenticatedUser = Depends(require_permission("user:read_all", admin_only=True)),
 ) -> list[AdminUserRead]:
     statement = select(AppUser)
     if query and query.strip():
@@ -240,7 +240,7 @@ def list_users(
 def get_user(
     user_id: str,
     db: Session = Depends(get_db),
-    _admin: AuthenticatedUser = Depends(require_admin),
+    _admin: AuthenticatedUser = Depends(require_permission("user:read_all", admin_only=True)),
 ) -> AdminUserRead:
     try:
         identifier = UUID(user_id)
@@ -257,7 +257,7 @@ def create_user(
     command: AdminUserCreateCommand,
     request: Request,
     db: Session = Depends(get_db),
-    admin: AuthenticatedUser = Depends(require_admin),
+    admin: AuthenticatedUser = Depends(require_permission("user:manage", admin_only=True)),
 ) -> AdminUserRead:
     return create_admin_user(command, db=db, admin=admin, request=request)
 
@@ -268,7 +268,7 @@ def update_user(
     command: AdminUserUpdateCommand,
     request: Request,
     db: Session = Depends(get_db),
-    admin: AuthenticatedUser = Depends(require_admin),
+    admin: AuthenticatedUser = Depends(require_permission("user:manage", admin_only=True)),
 ) -> AdminUserRead:
     return update_admin_user(user_id, command, db=db, admin=admin, request=request)
 
@@ -278,7 +278,7 @@ def delete_user(
     user_id: str,
     request: Request,
     db: Session = Depends(get_db),
-    admin: AuthenticatedUser = Depends(require_admin),
+    admin: AuthenticatedUser = Depends(require_permission("user:manage", admin_only=True)),
 ) -> Response:
     deactivate_admin_user(user_id, db=db, admin=admin, request=request)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
@@ -288,7 +288,7 @@ def delete_user(
 def list_events(
     limit: int = Query(default=50, ge=1, le=500),
     db: Session = Depends(get_db),
-    _admin: AuthenticatedUser = Depends(require_admin),
+    _admin: AuthenticatedUser = Depends(require_permission("transaction:read_all", admin_only=True)),
 ) -> list[AdminEventRead]:
     events = db.scalars(
         select(StoredEvent).order_by(StoredEvent.occurred_at.desc()).limit(limit)
@@ -301,7 +301,7 @@ def list_events(
 def list_nodes(
     limit: int = Query(default=100, ge=1, le=500),
     db: Session = Depends(get_db),
-    _admin: AuthenticatedUser = Depends(require_admin),
+    _admin: AuthenticatedUser = Depends(require_permission("network:read", admin_only=True)),
 ) -> list[AdminNodeRead]:
     nodes = db.scalars(
         select(AppUser)

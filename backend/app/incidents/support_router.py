@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Query, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.admin.router import require_admin
+from app.auth.guards import require_permission
 from app.auth.models import AppUser
 from app.auth.schemas import AuthenticatedUser
 from app.auth.security import get_current_user
@@ -50,7 +50,7 @@ def _plan_out(plan: IncidentSupportPlanRecord) -> IncidentSupportPlanRead:
 
 @router.get("/candidates", response_model=list[IncidentSupportCandidate])
 def list_support_candidates(
-    _: AuthenticatedUser = Depends(require_admin),
+    _: AuthenticatedUser = Depends(require_permission("alert:manage", admin_only=True)),
     db: Session = Depends(get_db),
     include_critical: bool = Query(default=False),
 ):
@@ -93,7 +93,7 @@ def create_support_plan(
     incident_id: str,
     command: IncidentSupportPlanCreate,
     idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
-    admin: AuthenticatedUser = Depends(require_admin),
+    admin: AuthenticatedUser = Depends(require_permission("alert:manage", admin_only=True)),
     db: Session = Depends(get_db),
 ):
     try:

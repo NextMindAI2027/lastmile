@@ -3,7 +3,7 @@ from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, Request
 from sqlalchemy.orm import Session
 
-from app.auth.guards import require_admin
+from app.auth.guards import require_permission
 from app.auth.schemas import AuthenticatedUser
 from app.core.audit import audit_event, get_client_ip
 from app.db.session import get_db
@@ -31,7 +31,7 @@ def _to_read(row: RateManagementSettings | None) -> RateSettingsRead:
 @router.get("", response_model=RateSettingsRead)
 def get_rate_settings(
     db: Session = Depends(get_db),
-    _admin: AuthenticatedUser = Depends(require_admin),
+    _admin: AuthenticatedUser = Depends(require_permission("rate:read", admin_only=True)),
 ) -> RateSettingsRead:
     return _to_read(db.get(RateManagementSettings, RATE_SETTINGS_ID))
 
@@ -41,7 +41,7 @@ def save_rate_settings(
     command: RateManagementState,
     request: Request,
     db: Session = Depends(get_db),
-    admin: AuthenticatedUser = Depends(require_admin),
+    admin: AuthenticatedUser = Depends(require_permission("rate:manage", admin_only=True)),
 ) -> RateSettingsRead:
     row = db.get(RateManagementSettings, RATE_SETTINGS_ID)
     state = command.model_dump(mode="json", by_alias=True)
