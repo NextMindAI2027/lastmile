@@ -336,7 +336,9 @@
 
         /* Privacy & SLA section */
         .info-block {
-            margin: 16px 0 16px 38px;
+            width: 100%;
+            box-sizing: border-box;
+            margin: 16px 0;
             padding: 18px;
             background: rgba(255, 255, 255, 0.02);
             border: 1px solid var(--glass-border);
@@ -377,8 +379,10 @@
 
         /* ====== INFO ITEM CON CHECKBOX ====== */
         .info-item {
-            display: flex;
-            gap: 12px;
+            display: grid;
+            grid-template-columns: auto auto minmax(0, 1fr);
+            gap: 6px 12px;
+            align-items: start;
             padding: 14px;
             background: rgba(255, 255, 255, 0.02);
             border-radius: 10px;
@@ -478,16 +482,22 @@
             color: #34d399;
         }
 
-        .info-item-content { flex: 1; min-width: 0; }
+        .info-item-content { display: contents; }
 
         .info-item-title {
+            grid-column: 3;
+            grid-row: 1;
+            align-self: center;
             font-size: 0.88rem;
             font-weight: 700;
             color: var(--text);
-            margin-bottom: 4px;
+            margin-bottom: 0;
         }
 
         .info-item-text {
+            grid-column: 1 / -1;
+            grid-row: 2;
+            margin-top: 2px;
             font-size: 0.85rem;
             color: var(--text-muted);
             line-height: 1.6;
@@ -707,6 +717,12 @@
             .page-title h1 { font-size: 1.8rem; }
             .glass-card { padding: 40px; }
             .hero-banner { padding: 48px 40px; }
+        }
+
+        @media (max-width: 639px) {
+            .section-content { padding-left: 0; }
+            .info-block { padding: 14px; }
+            .info-item { padding: 12px; }
         }
 
         @keyframes fadeInUp {
