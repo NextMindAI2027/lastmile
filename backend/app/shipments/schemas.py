@@ -145,19 +145,40 @@ class GroupPickupCommand(BaseModel):
     token: str = Field(min_length=20, max_length=128)
 
 
+class ReceptionChecklistCommand(BaseModel):
+    packaging_intact: bool
+    declared_weight_matches: bool
+    security_seals_intact: bool
+    contents_match_request: bool
+
+    @model_validator(mode="after")
+    def require_all_checks(self) -> "ReceptionChecklistCommand":
+        checks = (
+            self.packaging_intact,
+            self.declared_weight_matches,
+            self.security_seals_intact,
+            self.contents_match_request,
+        )
+        if not all(checks):
+            raise ValueError("Todos los puntos del checklist de recepción deben confirmarse")
+        return self
+
+
 class GroupReceptionCommand(BaseModel):
     route_id: UUID
     recipient_id: UUID
     shipment_ids: list[UUID] = Field(min_length=1, max_length=100)
     observacion: str = Field(default="", max_length=1000)
-    signature_data_url: str | None = Field(default=None, max_length=8_000_000)
+    checklist: ReceptionChecklistCommand
+    signature_data_url: str = Field(min_length=1, max_length=8_000_000)
     photo_data_urls: list[str] = Field(default_factory=list, max_length=5)
     delivery_qr_generated_at: datetime | None = None
 
 
 class ReceptionObservationCommand(BaseModel):
     observacion: str = Field(default="", max_length=1000)
-    signature_data_url: str | None = Field(default=None, max_length=8_000_000)
+    checklist: ReceptionChecklistCommand
+    signature_data_url: str = Field(min_length=1, max_length=8_000_000)
     photo_data_urls: list[str] = Field(default_factory=list, max_length=5)
     delivery_qr_generated_at: datetime | None = None
 

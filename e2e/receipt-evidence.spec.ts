@@ -6,6 +6,8 @@ import {
   registerCarrier,
   registerBusinessSender,
   registerRecipient,
+  RECEPTION_CHECKLIST,
+  RECEPTION_SIGNATURE,
 } from './fixtures';
 
 const PHOTO_DATA_URL =
@@ -50,6 +52,8 @@ test.beforeAll(async ({ request }) => {
     headers: { Authorization: `Bearer ${recipient.session.access_token}` },
     data: {
       observacion: 'Entrega con foto E2E',
+      checklist: RECEPTION_CHECKLIST,
+      signature_data_url: RECEPTION_SIGNATURE,
       photo_data_urls: [PHOTO_DATA_URL],
     },
   });

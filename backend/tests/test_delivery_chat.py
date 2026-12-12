@@ -40,6 +40,15 @@ RECIPIENT = AuthenticatedUser(
     role="receptor",
     is_admin=False,
 )
+
+RECEPTION_CHECKLIST = {
+    "packaging_intact": True,
+    "declared_weight_matches": True,
+    "security_seals_intact": True,
+    "contents_match_request": True,
+}
+RECEPTION_SIGNATURE = "data:image/png;base64,AAAA"
+
 CARRIER = AuthenticatedUser(
     id=str(CARRIER_ID),
     email="carrier@deliverychat.test",
@@ -164,7 +173,11 @@ class DeliveryChatTests(unittest.TestCase):
             response = self.client.post(
                 f"/api/v1/shipments/{shipment_id}/entregar",
                 headers=headers,
-                json={"observacion": "Entregado en portería"},
+                json={
+                    "observacion": "Entregado en portería",
+                    "checklist": RECEPTION_CHECKLIST,
+                    "signature_data_url": RECEPTION_SIGNATURE,
+                },
             )
             self.assertEqual(200, response.status_code, response.text)
 
@@ -176,13 +189,41 @@ class DeliveryChatTests(unittest.TestCase):
         self.assertIsNotNone(shipment)
         self.assertEqual(shipment.hora_entrega_real, messages[0].created_at)
 
+    def test_reception_requires_checklist_and_signature(self) -> None:
+        shipment_id = self._create_shipment()
+
+        missing = self.client.post(
+            f"/api/v1/shipments/{shipment_id}/entregar",
+            json={"observacion": "Sin evidencia"},
+        )
+        self.assertEqual(422, missing.status_code)
+
+        unchecked = self.client.post(
+            f"/api/v1/shipments/{shipment_id}/entregar",
+            json={
+                "checklist": {**RECEPTION_CHECKLIST, "packaging_intact": False},
+                "signature_data_url": RECEPTION_SIGNATURE,
+            },
+        )
+        self.assertEqual(422, unchecked.status_code)
+
+        unsigned = self.client.post(
+            f"/api/v1/shipments/{shipment_id}/entregar",
+            json={"checklist": RECEPTION_CHECKLIST},
+        )
+        self.assertEqual(422, unsigned.status_code)
+
     def test_expired_delivery_qr_is_rejected(self) -> None:
         shipment_id = self._create_shipment()
         expired_at = datetime.now(UTC) - timedelta(minutes=16)
 
         response = self.client.post(
             f"/api/v1/shipments/{shipment_id}/entregar",
-            json={"delivery_qr_generated_at": expired_at.isoformat()},
+            json={
+                "checklist": RECEPTION_CHECKLIST,
+                "signature_data_url": RECEPTION_SIGNATURE,
+                "delivery_qr_generated_at": expired_at.isoformat(),
+            },
         )
 
         self.assertEqual(409, response.status_code)
@@ -198,7 +239,11 @@ class DeliveryChatTests(unittest.TestCase):
 
         response = self.client.post(
             f"/api/v1/shipments/{shipment_id}/entregar",
-            json={"delivery_qr_generated_at": fresh_at.isoformat()},
+            json={
+                "checklist": RECEPTION_CHECKLIST,
+                "signature_data_url": RECEPTION_SIGNATURE,
+                "delivery_qr_generated_at": fresh_at.isoformat(),
+            },
         )
 
         self.assertEqual(200, response.status_code, response.text)
@@ -287,6 +332,8 @@ class DeliveryChatTests(unittest.TestCase):
                 "route_id": str(route_id),
                 "recipient_id": str(recipient_id),
                 "shipment_ids": [str(delivered_shipment_id), str(new_shipment_id)],
+                "checklist": RECEPTION_CHECKLIST,
+                "signature_data_url": RECEPTION_SIGNATURE,
             },
         )
         self.assertEqual(200, response.status_code, response.text)

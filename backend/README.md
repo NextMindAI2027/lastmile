@@ -50,6 +50,7 @@ La documentación interactiva queda en `http://localhost:8000/docs` y el health 
 - **Administración de usuarios:** `GET/POST/PATCH/DELETE /api/v1/admin/users` permite listar, crear, editar, cambiar rol y desactivar cuentas. Las operaciones preservan al menos un administrador activo, revocan sesiones al cambiar rol/estado y registran auditoría.
 - **Administración de tarifas:** `GET/PUT /api/v1/admin/rates` persiste en backend la configuración global del panel de tarifas (catálogo, TRM, proyecciones, asignaciones y tarifas por defecto). Es un recurso singleton, solo para administradores y auditado.
 - **Vigencia y tokens QR:** los QR de recogida usan tokens opacos emitidos por el backend, válidos 15 minutos y de un solo uso; los QR de entrega y devolución también validan su vigencia. Los QR de recogida pueden renovarse sin repetir la evidencia.
+- **Recepción:** la confirmación del receptor exige el checklist completo y una firma válida, tanto para envíos individuales como para entregas grupales.
 - **Concurrencia:** `expected_version` permite detectar comandos basados en una versión desactualizada (HTTP 409).
 - **Idempotencia:** `idempotency_key` evita guardar dos veces un reintento del mismo comando.
 - **Reproyección:** `python -m app.events.rebuild` reconstruye la proyección de envíos desde el event store.

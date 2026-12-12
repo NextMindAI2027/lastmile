@@ -238,6 +238,13 @@ export default function ConfirmacionRecepcionPage() {
     setIsSubmitting(true);
     showToast('Confirmando recepción…', 'info');
 
+    const checklist = {
+      packaging_intact: checks.packagingIntact,
+      declared_weight_matches: checks.declaredWeightMatches,
+      security_seals_intact: checks.securitySealsIntact,
+      contents_match_request: checks.contentsMatchRequest,
+    };
+
     try {
       const photoDataUrls: string[] = [];
       if (photo) {
@@ -253,7 +260,7 @@ export default function ConfirmacionRecepcionPage() {
           context.routeId,
           context.recipientId,
           observations,
-          { signatureDataUrl, photoDataUrls, deliveryQrGeneratedAt: context.deliveredAt },
+          { signatureDataUrl, photoDataUrls, checklist, deliveryQrGeneratedAt: context.deliveredAt },
         );
         setDeliveredAt(
           updatedGroup[0]?.actual_delivery_at ?? context.deliveredAt ?? new Date().toISOString(),
@@ -271,6 +278,7 @@ export default function ConfirmacionRecepcionPage() {
       const updated = await confirmReception(session, shipmentId, observations, {
         signatureDataUrl,
         photoDataUrls,
+        checklist,
         deliveryQrGeneratedAt: context.deliveredAt,
       });
       setDeliveredAt(updated.actual_delivery_at ?? context.deliveredAt ?? new Date().toISOString());

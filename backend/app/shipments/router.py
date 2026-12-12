@@ -496,7 +496,7 @@ def discard_pickup_evidence_endpoint(
 @router.post("/{shipment_id}/entregar", response_model=ShipmentListItem)
 def confirm_reception(
     shipment_id: UUID,
-    command: ReceptionObservationCommand | None = None,
+    command: ReceptionObservationCommand,
     idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
     db: Session = Depends(get_db),
     user: AuthenticatedUser = Depends(get_current_user),
@@ -524,9 +524,9 @@ def confirm_reception(
             status_code=409,
             detail="El envío no tiene un receptor registrado; la entrega debe registrarla el transportador como EntregaTercero",
         )
-    observacion = (command.observacion if command else "").strip()
-    signature_data_url = command.signature_data_url if command else None
-    photo_data_urls = command.photo_data_urls if command else []
+    observacion = command.observacion.strip()
+    signature_data_url = command.signature_data_url
+    photo_data_urls = command.photo_data_urls
     if shipment.estado == "ENTREGADO":
         changed = False
         now = datetime.now(timezone.utc)
@@ -547,7 +547,7 @@ def confirm_reception(
             status_code=409,
             detail=f"Solo se confirma la recepción de envíos en tránsito (estado: {shipment.estado})",
         )
-    if command is not None and command.delivery_qr_generated_at is not None:
+    if command.delivery_qr_generated_at is not None:
         ensure_qr_fresh(command.delivery_qr_generated_at, label="QR de entrega")
 
     now = datetime.now(timezone.utc)

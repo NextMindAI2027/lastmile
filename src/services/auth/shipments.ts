@@ -574,9 +574,17 @@ export async function completeGroupPickup(
   return (await response.json()) as VisibleShipment[];
 }
 
+export interface ReceptionChecklistPayload {
+  packaging_intact: boolean;
+  declared_weight_matches: boolean;
+  security_seals_intact: boolean;
+  contents_match_request: boolean;
+}
+
 export interface ReceptionEvidence {
   signatureDataUrl?: string | null;
   photoDataUrls?: string[];
+  checklist?: ReceptionChecklistPayload;
   deliveryQrGeneratedAt?: string | null;
 }
 
@@ -656,6 +664,7 @@ export async function confirmReception(
     },
     body: JSON.stringify({
       observacion: observacion.trim(),
+      checklist: evidence.checklist,
       signature_data_url: evidence.signatureDataUrl || null,
       photo_data_urls: evidence.photoDataUrls || [],
       delivery_qr_generated_at: evidence.deliveryQrGeneratedAt || null,
@@ -685,6 +694,7 @@ export async function confirmGroupReception(
       recipient_id: recipientId,
       shipment_ids: shipmentIds,
       observacion: observacion.trim(),
+      checklist: evidence.checklist,
       signature_data_url: evidence.signatureDataUrl || null,
       photo_data_urls: evidence.photoDataUrls || [],
       delivery_qr_generated_at: evidence.deliveryQrGeneratedAt || null,

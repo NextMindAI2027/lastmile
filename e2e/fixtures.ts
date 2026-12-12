@@ -2,6 +2,14 @@ import { expect, type APIRequestContext } from '@playwright/test';
 
 export const PASSWORD = 'Actual1!Segura';
 export const NEW_PASSWORD = 'Nueva2#Segura';
+export const RECEPTION_SIGNATURE =
+  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+export const RECEPTION_CHECKLIST = {
+  packaging_intact: true,
+  declared_weight_matches: true,
+  security_seals_intact: true,
+  contents_match_request: true,
+};
 const AUTH_RATE_LIMIT_WAIT_MS = 61_000;
 
 async function postRegistration(

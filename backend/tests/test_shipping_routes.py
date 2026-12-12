@@ -20,6 +20,7 @@ from app.main import app
 from app.shipments.models import (
     AddressRecord,
     ShipmentAddress,
+    ShipmentAttachment,
     ShipmentContact,
     ShipmentRecord,
     ShipmentReturn,
@@ -39,6 +40,14 @@ RECIPIENT_ID = UUID("bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb")
 OTHER_RECIPIENT_ID = UUID("cccccccc-cccc-4ccc-8ccc-cccccccccccc")
 CARRIER_ID = UUID("dddddddd-dddd-4ddd-8ddd-dddddddddddd")
 OTHER_USER_ID = UUID("eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee")
+
+RECEPTION_CHECKLIST = {
+    "packaging_intact": True,
+    "declared_weight_matches": True,
+    "security_seals_intact": True,
+    "contents_match_request": True,
+}
+RECEPTION_SIGNATURE = "data:image/png;base64,AAAA"
 
 
 def make_user(
@@ -80,6 +89,7 @@ class ShippingRouteEndpointTests(unittest.TestCase):
             ShipmentRecord.__table__,
             ShipmentContact.__table__,
             ShipmentAddress.__table__,
+            ShipmentAttachment.__table__,
             ShipmentStatusHistory.__table__,
             ShipmentReturn.__table__,
             ShippingRoute.__table__,
@@ -588,6 +598,8 @@ class ShippingRouteEndpointTests(unittest.TestCase):
                 "recipient_id": stop_a["id"],
                 "shipment_ids": ids_a,
                 "observacion": "Recibido A",
+                "checklist": RECEPTION_CHECKLIST,
+                "signature_data_url": RECEPTION_SIGNATURE,
             },
         )
         self.assertEqual(200, receive_a.status_code, receive_a.text)

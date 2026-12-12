@@ -6,6 +6,8 @@ import {
   registerBusinessSender,
   registerCarrier,
   registerRecipient,
+  RECEPTION_CHECKLIST,
+  RECEPTION_SIGNATURE,
 } from './fixtures';
 
 let sender: Awaited<ReturnType<typeof registerBusinessSender>>;
@@ -43,7 +45,11 @@ async function deliverShipment(request: APIRequestContext) {
 
   const reception = await request.post(`/api/v1/shipments/${shipment.id}/entregar`, {
     headers: { Authorization: `Bearer ${recipient.session.access_token}` },
-    data: { observacion: 'Entrega E2E' },
+    data: {
+      observacion: 'Entrega E2E',
+      checklist: RECEPTION_CHECKLIST,
+      signature_data_url: RECEPTION_SIGNATURE,
+    },
   });
   expect(reception.status()).toBe(200);
 
