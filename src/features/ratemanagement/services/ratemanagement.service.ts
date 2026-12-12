@@ -1,3 +1,6 @@
+import { apiFetch } from '../../../services/http';
+import { API_BASE_URL, getErrorMessage } from '../../../services/auth/shared';
+import type { AuthSession } from '../../../services/auth';
 import {
   ACCOUNT_TYPES,
   CATEGORY_ORDER,
@@ -214,34 +217,47 @@ function sanitizeDefaultRates(raw: unknown): DefaultRate[] {
 }
 
 /**
- * Carga y normaliza todo el estado persistido.
+ * Normaliza un estado de tarifas sin tocar el almacenamiento local.
  *
- * Reglas de validación:
- * - La estructura de tarifas se reconstruye por uso/cuenta/categoría; las entradas
- *   inválidas se descartan y se conservan los valores por defecto cuando el bloque
- *   completo está corrupto.
- * - Solo se aceptan proyecciones de tarifas existentes y valores positivos.
- * - Solo se aceptan claves marcadas con formato y tarifa válidos.
- * - Solo se aceptan asignaciones a tarifas existentes.
+ * Se usa tanto para migrar la copia local como para aceptar la respuesta del
+ * backend, de modo que la UI siempre reciba una estructura completa y segura.
+ */
+export function normalizeRateManagementState(raw: unknown): PersistedRateManagementState {
+  const record = isRecord(raw) ? raw : {};
+  const fallbackData = createDefaultData();
+  const data = sanitizeData(record.data, fallbackData);
+  const currency = sanitizeCurrency(record.currency);
+  const validTariffKeys = collectTariffKeys(data);
+  const projections = sanitizeProjections(record.projections, validTariffKeys);
+  const checked = sanitizeChecked(record.checked, data);
+  const assignments = sanitizeAssignments(record.assignments, validTariffKeys);
+  const defaultRates = sanitizeDefaultRates(record.defaultRates);
+
+  return { data, currency, projections, checked, assignments, defaultRates };
+}
+
+/**
+ * Carga y normaliza el estado local.
  *
- * El resultado normalizado se vuelve a escribir para dejar el almacenamiento consistente.
+ * Se conserva como caché de respaldo y como fuente de migración cuando el
+ * backend todavía no tiene una configuración guardada.
  */
 export function loadRateManagementState(): PersistedRateManagementState {
-  const fallbackData = createDefaultData();
-  const data = sanitizeData(readJson<unknown>(STORAGE_KEYS.data), fallbackData);
-  const currency = sanitizeCurrency(readJson<unknown>(STORAGE_KEYS.currency));
-  const validTariffKeys = collectTariffKeys(data);
-  const projections = sanitizeProjections(readJson<unknown>(STORAGE_KEYS.projections), validTariffKeys);
-  const checked = sanitizeChecked(readJson<unknown>(STORAGE_KEYS.checked), data);
-  const assignments = sanitizeAssignments(readJson<unknown>(STORAGE_KEYS.assignments), validTariffKeys);
-  const defaultRates = sanitizeDefaultRates(readJson<unknown>(STORAGE_KEYS.defaultRates));
+  const state = normalizeRateManagementState({
+    data: readJson<unknown>(STORAGE_KEYS.data),
+    currency: readJson<unknown>(STORAGE_KEYS.currency),
+    projections: readJson<unknown>(STORAGE_KEYS.projections),
+    checked: readJson<unknown>(STORAGE_KEYS.checked),
+    assignments: readJson<unknown>(STORAGE_KEYS.assignments),
+    defaultRates: readJson<unknown>(STORAGE_KEYS.defaultRates),
+  });
 
-  saveData(data);
-  saveCurrency(currency);
-  saveProjections(projections);
-  saveChecked(checked);
-  saveAssignments(assignments);
-  saveDefaultRates(defaultRates);
+  saveData(state.data);
+  saveCurrency(state.currency);
+  saveProjections(state.projections);
+  saveChecked(state.checked);
+  saveAssignments(state.assignments);
+  saveDefaultRates(state.defaultRates);
   writeJson(STORAGE_KEYS.schema, PERSISTENCE_VERSION);
   try {
     // La lista de usuarios dejó de persistirse: ahora proviene del sistema.
@@ -250,7 +266,51 @@ export function loadRateManagementState(): PersistedRateManagementState {
     /* sin acceso a almacenamiento */
   }
 
-  return { data, currency, projections, checked, assignments, defaultRates };
+  return state;
+}
+
+export interface RateSettingsResponse {
+  configured: boolean;
+  state: PersistedRateManagementState | null;
+  schema_version?: number | null;
+  updated_at?: string | null;
+  updated_by?: string | null;
+}
+
+export async function loadRateManagementStateFromBackend(
+  session: AuthSession,
+): Promise<RateSettingsResponse> {
+  const response = await apiFetch(`${API_BASE_URL}/admin/rates`, {
+    headers: { Authorization: `Bearer ${session.access_token}` },
+  });
+  if (!response.ok) throw new Error(await getErrorMessage(response));
+  const payload = (await response.json()) as RateSettingsResponse;
+  return {
+    ...payload,
+    state: payload.state ? normalizeRateManagementState(payload.state) : null,
+  };
+}
+
+export async function saveRateManagementStateToBackend(
+  session: AuthSession,
+  state: PersistedRateManagementState,
+): Promise<void> {
+  const response = await apiFetch(`${API_BASE_URL}/admin/rates`, {
+    method: 'PUT',
+    headers: {
+      Authorization: `Bearer ${session.access_token}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      data: state.data,
+      currency: state.currency,
+      projections: state.projections,
+      checked: state.checked,
+      assignments: state.assignments,
+      defaultRates: state.defaultRates,
+    }),
+  });
+  if (!response.ok) throw new Error(await getErrorMessage(response));
 }
 
 export function saveData(data: RateManagementData): void {

@@ -31,12 +31,14 @@ import {
   fetchTrm,
   formatCurrencyValue,
   loadRateManagementState,
+  loadRateManagementStateFromBackend,
   saveAssignments,
   saveChecked,
   saveCurrency,
   saveData,
   saveDefaultRates,
   saveProjections,
+  saveRateManagementStateToBackend,
   setsFromAssignments,
   toDisplayValue,
   toUsdValue,
@@ -114,6 +116,8 @@ export default function RateManagementPage() {
   const [usersError, setUsersError] = useState<string | null>(null);
   const [assignments, setAssignments] = useState<Record<string, Set<string>>>(() => setsFromAssignments(persisted.assignments));
   const [defaultRates, setDefaultRates] = useState<DefaultRate[]>(persisted.defaultRates);
+  const [backendReady, setBackendReady] = useState(false);
+  const [hydratedFromBackend, setHydratedFromBackend] = useState(false);
 
   const [usage, setUsage] = useState<UsageType>('empresarial');
   const [account, setAccount] = useState<AccountType>('freemium');
@@ -127,12 +131,93 @@ export default function RateManagementPage() {
 
   const toastTimer = useRef<number | null>(null);
   const trmInputRef = useRef<HTMLInputElement>(null);
+  const skipNextPersist = useRef(false);
+  const trmAutoRequested = useRef(false);
+  const persistErrorShown = useRef(false);
 
   const showToast = (message: string) => {
     setToastMessage(message);
     if (toastTimer.current) window.clearTimeout(toastTimer.current);
     toastTimer.current = window.setTimeout(() => setToastMessage(null), 2500);
   };
+
+  useEffect(() => {
+    let active = true;
+    const session = getSession();
+    if (!session) return;
+    void loadRateManagementStateFromBackend(session)
+      .then(response => {
+        if (!active) return;
+        if (response.configured && response.state) {
+          const next = response.state;
+          skipNextPersist.current = true;
+          setData(next.data);
+          setCurrencyState(next.currency);
+          setProjections(next.projections);
+          setChecked(new Set(next.checked));
+          setAssignments(setsFromAssignments(next.assignments));
+          setDefaultRates(next.defaultRates);
+          setHydratedFromBackend(true);
+          // Mantiene la copia local como respaldo de lectura.
+          saveData(next.data);
+          saveCurrency(next.currency);
+          saveProjections(next.projections);
+          saveChecked(next.checked);
+          saveAssignments(next.assignments);
+          saveDefaultRates(next.defaultRates);
+        }
+        setBackendReady(true);
+      })
+      .catch(error => {
+        if (!active) return;
+        showToast(
+          error instanceof Error
+            ? error.message
+            : 'No fue posible cargar la configuración de tarifas del backend',
+        );
+      });
+    return () => {
+      active = false;
+    };
+    // La carga se ejecuta una sola vez al montar la pantalla.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (!backendReady) return;
+    if (skipNextPersist.current) {
+      skipNextPersist.current = false;
+      return;
+    }
+    const session = getSession();
+    if (!session) return;
+    const timer = window.setTimeout(() => {
+      void saveRateManagementStateToBackend(session, {
+        data,
+        currency: currencyState,
+        projections,
+        checked: Array.from(checked),
+        assignments: assignmentsFromSets(assignments),
+        defaultRates,
+      })
+        .then(() => {
+          persistErrorShown.current = false;
+        })
+        .catch(error => {
+          if (!persistErrorShown.current) {
+            persistErrorShown.current = true;
+            showToast(
+              error instanceof Error
+                ? error.message
+                : 'No fue posible guardar la configuración de tarifas',
+            );
+          }
+        });
+    }, 450);
+    return () => window.clearTimeout(timer);
+    // La persistencia se recalcula cuando cambia cualquiera de los bloques.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [backendReady, data, currencyState, projections, checked, assignments, defaultRates]);
 
   /**
    * La lista de usuarios ya no vive en localStorage: se obtiene del sistema
@@ -263,14 +348,16 @@ export default function RateManagementPage() {
   };
 
   useEffect(() => {
+    if (!backendReady || hydratedFromBackend || trmAutoRequested.current) return;
     if (currencyState.currency !== 'COP') return;
+    trmAutoRequested.current = true;
     const timer = window.setTimeout(() => {
       void runTrmFetch();
     }, 500);
     return () => window.clearTimeout(timer);
-    // Solo al montar: se comporta como la carga inicial del HTML original.
+    // La TRM automática solo se solicita al migrar una configuración nueva.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [backendReady, hydratedFromBackend, currencyState.currency]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {

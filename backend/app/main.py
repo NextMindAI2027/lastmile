@@ -20,6 +20,7 @@ from app.incidents.support_router import router as incident_support_router
 from app.locations.router import router as locations_router
 from app.notifications.router import router as notifications_router
 from app.profiles.router import router as profiles_router
+from app.rates.router import router as rates_router
 from app.ratings.router import router as ratings_router
 from app.shipments.expiry import expire_overdue_shipments
 from app.shipments.router import bids_router, router as shipments_router
@@ -93,6 +94,7 @@ def create_app() -> FastAPI:
     application.include_router(shipments_router, prefix=settings.api_v1_prefix)
     application.include_router(bids_router, prefix=settings.api_v1_prefix)
     application.include_router(profiles_router, prefix=settings.api_v1_prefix)
+    application.include_router(rates_router, prefix=settings.api_v1_prefix)
     application.include_router(events_router, prefix=settings.api_v1_prefix)
     application.include_router(ratings_router, prefix=settings.api_v1_prefix)
     application.include_router(chat_router, prefix=settings.api_v1_prefix)

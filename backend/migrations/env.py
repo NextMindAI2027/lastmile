@@ -14,6 +14,7 @@ from app.incidents import support as incident_support_models  # noqa: F401 - reg
 from app.locations import models as location_models  # noqa: F401 - registra metadata de ubicaciones
 from app.notifications import models as notification_models  # noqa: F401 - registra lecturas de notificaciones
 from app.profiles import models as profile_models  # noqa: F401 - registra metadata de perfiles
+from app.rates import models as rate_models  # noqa: F401 - registra metadata de tarifas
 from app.ratings import models as rating_models  # noqa: F401 - registra metadata de calificaciones
 from app.referrals import models as referral_models  # noqa: F401 - registra metadata de referidos
 from app.shipments import models as shipment_models  # noqa: F401 - registra metadata de envíos
