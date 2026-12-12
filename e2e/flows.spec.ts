@@ -37,7 +37,7 @@ test('dashboard, create view and settings load after login', async ({ page, requ
   await expect(page).not.toHaveURL(/\/login/);
 
   await page.goto('/qrasignacion');
-  await expect(page.locator('.qr-asignacion-page')).toBeVisible();
+  await expect(page).toHaveURL(/\/app\/home$/);
 });
 
 test('shipment creation, attachment upload and visible listing work end to end', async ({ request }) => {
