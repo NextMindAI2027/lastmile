@@ -110,7 +110,6 @@ htmls.rar
 /*.html
 !/index.html
 !/politicaCalidad.html
-!/Terminos_Con_Checks.html
 .tmp-*
 /error.png
 /PantallaMainNavigation.png
