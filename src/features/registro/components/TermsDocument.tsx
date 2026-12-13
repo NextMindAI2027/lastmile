@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import './terms-document.css';
+import { createPortal } from 'react-dom';
+import termsDocumentCss from './terms-document.css?raw';
 
 type TermsDocumentProps = {
   accepted: boolean;
@@ -137,14 +138,33 @@ export default function TermsDocument({ accepted, onAccepted, onClose }: TermsDo
     () => new Set(accepted ? ALL_CHECKS : []),
   );
   const [toast, setToast] = useState<ToastState>(null);
-  const [activeTab, setActiveTab] = useState('introduccion');
+  const [activeTab, setActiveTab] = useState('');
   const rootRef = useRef<HTMLDivElement>(null);
+  const hostRef = useRef<HTMLDivElement>(null);
+  const [portalHost, setPortalHost] = useState<HTMLElement | null>(null);
   const toastTimer = useRef<number | undefined>(undefined);
 
   const privacyChecked = PRIVACY_CHECKS.filter(id => checkedIds.has(id)).length;
   const slaChecked = SLA_CHECKS.filter(id => checkedIds.has(id)).length;
   const allChecked = privacyChecked === PRIVACY_CHECKS.length && slaChecked === SLA_CHECKS.length;
   const remaining = ALL_CHECKS.length - privacyChecked - slaChecked;
+
+  useEffect(() => {
+    const host = hostRef.current;
+    if (!host) return undefined;
+    const shadow = host.shadowRoot ?? host.attachShadow({ mode: 'open' });
+    shadow.innerHTML = '';
+    const style = document.createElement('style');
+    style.textContent = termsDocumentCss;
+    const mount = document.createElement('div');
+    mount.dataset.termsMount = 'true';
+    shadow.append(style, mount);
+    setPortalHost(mount);
+    return () => {
+      setPortalHost(null);
+      shadow.innerHTML = '';
+    };
+  }, []);
 
   useEffect(() => {
     if (!accepted) return;
@@ -157,12 +177,12 @@ export default function TermsDocument({ accepted, onAccepted, onClose }: TermsDo
 
   useEffect(() => {
     const root = rootRef.current;
-    const scroller = root?.closest('.legal-modal') as HTMLElement | null;
+    const scroller = hostRef.current?.closest('.legal-modal') as HTMLElement | null;
     if (!root || !scroller) return undefined;
     const sections = Array.from(root.querySelectorAll<HTMLElement>('.terms-section[id]'));
     const updateActiveTab = () => {
       const scrollerTop = scroller.getBoundingClientRect().top;
-      let current = sections[0]?.id ?? 'introduccion';
+      let current = '';
       for (const section of sections) {
         if (section.getBoundingClientRect().top - scrollerTop <= 220) current = section.id;
       }
@@ -171,7 +191,7 @@ export default function TermsDocument({ accepted, onAccepted, onClose }: TermsDo
     updateActiveTab();
     scroller.addEventListener('scroll', updateActiveTab, { passive: true });
     return () => scroller.removeEventListener('scroll', updateActiveTab);
-  }, []);
+  }, [portalHost]);
 
   const showToast = (message: string, type: ToastType = 'info') => {
     setToast({ message, type });
@@ -238,7 +258,10 @@ export default function TermsDocument({ accepted, onAccepted, onClose }: TermsDo
   };
 
   return (
-    <div className="terms-document" ref={rootRef}>
+    <>
+      <div ref={hostRef} className="legal-document-host terms-document-host" />
+      {portalHost && createPortal(
+        <div className="terms-document" ref={rootRef}>
       {toast && (
         <div className={`toast ${toast.type} show`} role="status" aria-live="polite">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ width: 18, height: 18 }}>
@@ -331,7 +354,7 @@ export default function TermsDocument({ accepted, onAccepted, onClose }: TermsDo
                           <p>
                               Los presentes Términos y Condiciones (en adelante, los <strong>"Términos"</strong>) 
                               constituyen un acuerdo legal vinculante entre usted (en adelante, el <strong>"Usuario"</strong>) 
-                              y <strong>Entrega-Chain S.A.S.</strong> (en adelante, la <strong>"Plataforma"</strong> o 
+                              y <strong>Entrega-Chain S.A.S.</strong> (en adelante, la <strong>"Plataforma"</strong> o{' '}
                               <strong>"Entrega-Chain"</strong>), sociedad comercial debidamente constituida conforme a las 
                               leyes de la República de Colombia.
                           </p>
@@ -634,7 +657,7 @@ export default function TermsDocument({ accepted, onAccepted, onClose }: TermsDo
                           </p>
                           <p>
                               Para dudas, reclamaciones o solicitudes relacionadas con estos Términos, puede contactarnos 
-                              a través de los canales oficiales habilitados en la Plataforma o al correo electrónico 
+                              a través de los canales oficiales habilitados en la Plataforma o al correo electrónico{' '}
                               <strong style={{ color: 'var(--primary-light)' }}>legal@entrega-chain.com</strong>.
                           </p>
                       </div>
@@ -689,6 +712,9 @@ export default function TermsDocument({ accepted, onAccepted, onClose }: TermsDo
                   </p>
               </div>
       </div>
-    </div>
+        </div>,
+        portalHost,
+      )}
+    </>
   );
 }
