@@ -1,0 +1,630 @@
+/* Estilos del documento de Políticas de Calidad, extraídos de politicaCalidad.html
+   y acotados a .privacy-document para evitar colisiones con el resto de la app. */
+
+.privacy-document, .privacy-document *{ margin: 0; padding: 0; box-sizing: border-box; }
+
+.privacy-document{
+    --primary: #6366f1;
+    --primary-light: #818cf8;
+    --primary-dark: #4f46e5;
+    --accent: #06b6d4;
+    --success: #10b981;
+    --warning: #f59e0b;
+    --danger: #ef4444;
+    --text: #f1f5f9;
+    --text-muted: #94a3b8;
+    --glass-bg: rgba(255, 255, 255, 0.06);
+    --glass-border: rgba(255, 255, 255, 0.12);
+    --glass-hover: rgba(255, 255, 255, 0.1);
+}
+
+.privacy-document{ scroll-behavior: smooth; }
+
+.privacy-document{
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    background:
+        radial-gradient(circle at 10% 6%, rgba(99, 102, 241, 0.2), transparent 34%),
+        radial-gradient(circle at 92% 88%, rgba(6, 182, 212, 0.12), transparent 36%),
+        #0a0e27;
+    color: var(--text);
+    min-height: 100vh;
+    position: relative;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+    padding: 20px 16px 60px;
+}
+
+.privacy-document::before{
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+        linear-gradient(rgba(255, 255, 255, 0.015) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.015) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 1;
+}
+
+.privacy-document .container{ position: relative; z-index: 2; max-width: 900px; margin: 0 auto; }
+
+/* Header */
+.privacy-document .page-header{
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 28px;
+    animation: privacy-fade-in-up 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.privacy-document .back-btn{
+    width: 44px; height: 44px; border-radius: 12px;
+    background: var(--glass-bg); backdrop-filter: blur(20px);
+    border: 1px solid var(--glass-border); color: var(--text);
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s; flex-shrink: 0;
+}
+
+.privacy-document .back-btn:hover{ background: var(--glass-hover); transform: translateX(-2px); }
+.privacy-document .back-btn svg{ width: 20px; height: 20px; }
+
+.privacy-document .page-title{ flex: 1; }
+.privacy-document .page-title h1{
+    font-size: 1.5rem; font-weight: 700; letter-spacing: -0.5px; margin-bottom: 2px;
+    background: linear-gradient(135deg, #fff 0%, #cbd5e1 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+}
+.privacy-document .page-title p{ font-size: 0.85rem; color: var(--text-muted); }
+
+/* Glass card */
+.privacy-document .glass-card{
+    background: var(--glass-bg);
+    backdrop-filter: blur(24px) saturate(180%);
+    border: 1px solid var(--glass-border);
+    border-radius: 20px;
+    padding: 28px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2), 0 0 0 1px rgba(255, 255, 255, 0.05) inset;
+    position: relative;
+    overflow: hidden;
+    margin-bottom: 20px;
+    animation: privacy-fade-in-up 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.privacy-document .glass-card::before{
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+}
+
+/* Meta info */
+.privacy-document .terms-meta{
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+    padding: 12px 16px;
+    background: rgba(16, 185, 129, 0.06);
+    border: 1px solid rgba(16, 185, 129, 0.2);
+    border-radius: 12px;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+}
+
+.privacy-document .terms-meta-item{
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.privacy-document .terms-meta-item svg{ width: 14px; height: 14px; color: #34d399; }
+.privacy-document .terms-meta-item strong{ color: var(--text); font-weight: 600; }
+
+/* Sections */
+.privacy-document .terms-section{
+    margin-bottom: 28px;
+    padding-bottom: 24px;
+    border-bottom: 1px dashed var(--glass-border);
+}
+
+.privacy-document .terms-section:last-of-type{
+    border-bottom: none;
+    margin-bottom: 0;
+    padding-bottom: 0;
+}
+
+.privacy-document .terms-section-header{
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
+}
+
+.privacy-document .terms-section-number{
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, var(--primary) 0%, var(--accent) 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.85rem;
+    font-weight: 800;
+    color: white;
+    flex-shrink: 0;
+    box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+}
+
+.privacy-document .terms-section-title{
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: -0.3px;
+}
+
+.privacy-document .terms-section-content{
+    padding-left: 44px;
+    font-size: 0.9rem;
+    line-height: 1.7;
+    color: var(--text-muted);
+}
+
+.privacy-document .terms-section-content p{ margin-bottom: 12px; }
+.privacy-document .terms-section-content p:last-child{ margin-bottom: 0; }
+.privacy-document .terms-section-content strong{ color: var(--text); font-weight: 600; }
+
+.privacy-document .terms-section-content ul{
+    margin: 10px 0 12px 20px;
+    color: var(--text-muted);
+}
+
+.privacy-document .terms-section-content li{
+    margin-bottom: 6px;
+    line-height: 1.6;
+}
+
+.privacy-document .terms-section-content li::marker{ color: var(--primary-light); }
+
+/* Role cards */
+.privacy-document .roles-grid{
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+    margin-top: 14px;
+}
+
+@media (min-width: 640px) {
+    .privacy-document .roles-grid{ grid-template-columns: repeat(3, 1fr); }
+}
+
+.privacy-document .role-card{
+    padding: 16px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid var(--glass-border);
+    border-radius: 12px;
+    transition: all 0.2s;
+}
+
+.privacy-document .role-card:hover{
+    background: rgba(255, 255, 255, 0.05);
+    border-color: rgba(255, 255, 255, 0.2);
+    transform: translateY(-2px);
+}
+
+.privacy-document .role-card-header{
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+    padding-bottom: 10px;
+    border-bottom: 1px dashed rgba(255, 255, 255, 0.08);
+}
+
+.privacy-document .role-icon{
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.privacy-document .role-icon.remitente{ background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%); }
+.privacy-document .role-icon.transportista{ background: linear-gradient(135deg, #06b6d4 0%, #0891b2 100%); }
+.privacy-document .role-icon.receptor{ background: linear-gradient(135deg, #10b981 0%, #059669 100%); }
+
+.privacy-document .role-icon svg{ width: 20px; height: 20px; color: white; }
+
+.privacy-document .role-title{
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--text);
+}
+
+.privacy-document .role-subtitle{
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    margin-top: 2px;
+}
+
+.privacy-document .role-card ul{
+    margin: 0;
+    padding-left: 18px;
+}
+
+.privacy-document .role-card li{
+    font-size: 0.82rem;
+    line-height: 1.5;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+}
+
+.privacy-document .role-card li::marker{ color: var(--primary-light); }
+
+/* Indicators */
+.privacy-document .indicators-grid{
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    margin-top: 14px;
+}
+
+@media (min-width: 640px) {
+    .privacy-document .indicators-grid{ grid-template-columns: repeat(4, 1fr); }
+}
+
+.privacy-document .indicator-card{
+    padding: 14px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid var(--glass-border);
+    border-radius: 10px;
+    text-align: center;
+}
+
+.privacy-document .indicator-value{
+    font-size: 1.6rem;
+    font-weight: 800;
+    color: var(--primary-light);
+    margin-bottom: 4px;
+}
+
+.privacy-document .indicator-label{
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    line-height: 1.3;
+}
+
+/* ====== CONDICIONES PERSONALIZABLES ====== */
+.privacy-document .custom-conditions{
+    margin-top: 20px;
+    padding: 20px;
+    background: linear-gradient(135deg, rgba(168, 85, 247, 0.08), rgba(99, 102, 241, 0.04));
+    border: 1.5px solid rgba(168, 85, 247, 0.3);
+    border-radius: 14px;
+    position: relative;
+}
+
+.privacy-document .custom-conditions::before{
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(168, 85, 247, 0.5), transparent);
+}
+
+.privacy-document .custom-conditions-header{
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 16px;
+}
+
+.privacy-document .custom-conditions-icon{
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #a855f7 0%, #6366f1 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 12px rgba(168, 85, 247, 0.3);
+}
+
+.privacy-document .custom-conditions-icon svg{ width: 18px; height: 18px; color: white; }
+
+.privacy-document .custom-conditions-title{
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--text);
+}
+
+.privacy-document .custom-conditions-subtitle{
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    margin-top: 2px;
+}
+
+.privacy-document .custom-condition-item{
+    padding: 14px 16px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid var(--glass-border);
+    border-radius: 10px;
+    margin-bottom: 10px;
+    transition: all 0.2s;
+}
+
+.privacy-document .custom-condition-item:last-child{ margin-bottom: 0; }
+
+.privacy-document .custom-condition-item:hover{
+    background: rgba(255, 255, 255, 0.05);
+    border-color: rgba(168, 85, 247, 0.3);
+}
+
+.privacy-document .custom-condition-number{
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    background: rgba(168, 85, 247, 0.2);
+    border: 1px solid rgba(168, 85, 247, 0.4);
+    border-radius: 6px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: #d8b4fe;
+    margin-right: 8px;
+}
+
+.privacy-document .custom-condition-text{
+    font-size: 0.88rem;
+    line-height: 1.6;
+    color: var(--text);
+    display: inline;
+}
+
+.privacy-document .custom-condition-text strong{ color: #d8b4fe; }
+
+/* ====== SECCIÓN DE ACEPTACIÓN ====== */
+.privacy-document .acceptance-section{
+    margin-top: 32px;
+    padding: 24px;
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.06), rgba(6, 182, 212, 0.04));
+    border: 1.5px solid rgba(16, 185, 129, 0.3);
+    border-radius: 16px;
+    position: relative;
+}
+
+.privacy-document .acceptance-section::before{
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(16, 185, 129, 0.5), transparent);
+}
+
+.privacy-document .acceptance-checkbox-wrapper{
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    margin-bottom: 20px;
+    cursor: pointer;
+    user-select: none;
+}
+
+.privacy-document .acceptance-checkbox-wrapper input{
+    position: absolute;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.privacy-document .acceptance-checkmark{
+    width: 24px;
+    height: 24px;
+    border-radius: 7px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 2px solid rgba(255, 255, 255, 0.2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: all 0.2s;
+    margin-top: 2px;
+}
+
+.privacy-document .acceptance-checkbox-wrapper input:checked ~ .acceptance-checkmark{
+    background: var(--success);
+    border-color: var(--success);
+}
+
+.privacy-document .acceptance-checkmark svg{
+    width: 14px;
+    height: 14px;
+    color: white;
+    opacity: 0;
+    transform: scale(0.5);
+    transition: all 0.2s;
+}
+
+.privacy-document .acceptance-checkbox-wrapper input:checked ~ .acceptance-checkmark svg{
+    opacity: 1;
+    transform: scale(1);
+}
+
+.privacy-document .acceptance-label{
+    font-size: 0.9rem;
+    color: var(--text);
+    line-height: 1.5;
+}
+
+.privacy-document .acceptance-label strong{ color: var(--success); }
+
+.privacy-document .btn-accept{
+    width: 100%;
+    padding: 16px 24px;
+    background: linear-gradient(135deg, var(--success) 0%, #059669 100%);
+    border: none;
+    border-radius: 12px;
+    color: white;
+    font-size: 1rem;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 8px 20px rgba(16, 185, 129, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.1) inset;
+}
+
+.privacy-document .btn-accept::before{
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, #34d399 0%, var(--success) 100%);
+    opacity: 0;
+    transition: opacity 0.25s;
+}
+
+.privacy-document .btn-accept:hover::before{ opacity: 1; }
+.privacy-document .btn-accept:hover{ transform: translateY(-2px); box-shadow: 0 12px 28px rgba(16, 185, 129, 0.5); }
+.privacy-document .btn-accept:active{ transform: translateY(0); }
+
+.privacy-document .btn-accept:disabled{
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: var(--text-muted);
+    cursor: not-allowed;
+    box-shadow: none;
+}
+
+.privacy-document .btn-accept:disabled::before{ display: none; }
+.privacy-document .btn-accept:disabled:hover{ transform: none; box-shadow: none; }
+
+.privacy-document .btn-accept span, .privacy-document .btn-accept svg{ position: relative; z-index: 1; }
+.privacy-document .btn-accept svg{ width: 20px; height: 20px; }
+
+.privacy-document .btn-decline{
+    width: 100%;
+    padding: 14px 24px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 12px;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: all 0.2s;
+    margin-top: 10px;
+}
+
+.privacy-document .btn-decline:hover{
+    background: rgba(239, 68, 68, 0.08);
+    border-color: rgba(239, 68, 68, 0.3);
+    color: #fca5a5;
+}
+
+.privacy-document .btn-decline svg{ width: 16px; height: 16px; }
+
+.privacy-document .acceptance-buttons{
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+/* Toast */
+.privacy-document .toast{
+    position: fixed;
+    top: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-100px);
+    background: rgba(15, 23, 42, 0.95);
+    backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    padding: 12px 20px;
+    border-radius: 12px;
+    font-size: 0.875rem;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    z-index: 1200;
+    transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+    max-width: 90vw;
+}
+
+.privacy-document .toast.show{ transform: translateX(-50%) translateY(0); }
+.privacy-document .toast.success{ border-color: rgba(16, 185, 129, 0.3); }
+.privacy-document .toast.error{ border-color: rgba(239, 68, 68, 0.3); }
+.privacy-document .toast.info{ border-color: rgba(99, 102, 241, 0.3); }
+
+/* Progress bar */
+.privacy-document .reading-progress{
+    position: fixed;
+    top: 0;
+    left: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--success) 0%, var(--accent) 100%, var(--primary) 100%);
+    z-index: 100;
+    transition: width 0.1s;
+    width: 0%;
+}
+
+/* Scroll to top */
+.privacy-document .scroll-top-btn{
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--success) 0%, var(--accent) 100%);
+    border: none;
+    color: white;
+    cursor: pointer;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 8px 20px rgba(16, 185, 129, 0.4);
+    transition: all 0.2s;
+    z-index: 50;
+}
+
+.privacy-document .scroll-top-btn.visible{ display: flex; }
+.privacy-document .scroll-top-btn:hover{ transform: translateY(-3px); box-shadow: 0 12px 28px rgba(16, 185, 129, 0.6); }
+.privacy-document .scroll-top-btn svg{ width: 22px; height: 22px; }
+
+@media (min-width: 640px) {
+    .privacy-document{ padding: 32px 24px 60px; }
+    .privacy-document .page-title h1{ font-size: 1.8rem; }
+    .privacy-document .glass-card{ padding: 36px; }
+}
+
+@keyframes privacy-fade-in-up {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .privacy-document, .privacy-document *, .privacy-document *::before, .privacy-document *::after{ animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+.privacy-document button:focus-visible, .privacy-document input:focus-visible{
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.privacy-document ::-webkit-scrollbar{ width: 8px; }
+.privacy-document ::-webkit-scrollbar-track{ background: transparent; }
+.privacy-document ::-webkit-scrollbar-thumb{ background: rgba(255, 255, 255, 0.1); border-radius: 4px; }
+.privacy-document ::-webkit-scrollbar-thumb:hover{ background: rgba(255, 255, 255, 0.2); }
