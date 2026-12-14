@@ -10,7 +10,6 @@ import type { CarrierVehicleDetails, PujaBid, PujaPageProps, VehicleLoadState } 
 import {
   MOCK_PUJA_BIDS,
   bidFromShipmentBid,
-  deliveryPromiseMatchesDesiredDate,
   formatEstimatedDuration,
   formatPackageDateTime,
   parseEstimatedDurationMs,
@@ -62,8 +61,6 @@ export default function PujaPage({
 
   const [acceptOpen, setAcceptOpen] = useState(false);
   const [activeBid, setActiveBid] = useState<PujaBid | null>(null);
-  const [promiseMismatch, setPromiseMismatch] = useState(false);
-  const [promiseAccepted, setPromiseAccepted] = useState(false);
   const [acceptedBidId, setAcceptedBidId] = useState<string | null>(null);
   const acceptRedirectRef = useRef<number | undefined>(undefined);
 
@@ -155,8 +152,6 @@ export default function PujaPage({
       } else if (acceptOpen) {
         setAcceptOpen(false);
         setActiveBid(null);
-        setPromiseMismatch(false);
-        setPromiseAccepted(false);
       }
     };
     window.addEventListener('keydown', onKeydown);
@@ -235,27 +230,17 @@ export default function PujaPage({
   };
 
   const openAcceptModal = (bid: PujaBid) => {
-    const mismatch = Boolean(
-      embedded &&
-        shipment?.deliveryAt &&
-        !deliveryPromiseMatchesDesiredDate(bid.deliveryRaw || bid.deliveryLabel, shipment.deliveryAt),
-    );
     setActiveBid(bid);
-    setPromiseMismatch(mismatch);
-    setPromiseAccepted(false);
     setAcceptOpen(true);
   };
 
   const closeAcceptModal = () => {
     setAcceptOpen(false);
     setActiveBid(null);
-    setPromiseMismatch(false);
-    setPromiseAccepted(false);
   };
 
   const handleConfirmAccept = async () => {
     if (!activeBid) return;
-    if (promiseMismatch && !promiseAccepted) return;
     const bid = activeBid;
     closeAcceptModal();
 
@@ -355,9 +340,6 @@ export default function PujaPage({
       <BidAcceptModal
         open={acceptOpen}
         bid={activeBid}
-        promiseMismatch={promiseMismatch}
-        promiseAccepted={promiseAccepted}
-        onAcceptPromise={() => setPromiseAccepted(true)}
         onConfirm={() => void handleConfirmAccept()}
         onCancel={closeAcceptModal}
       />

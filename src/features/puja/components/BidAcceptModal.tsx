@@ -5,9 +5,6 @@ import { formatPrice } from '../utils/puja.utils';
 type BidAcceptModalProps = {
   open: boolean;
   bid: PujaBid | null;
-  promiseMismatch: boolean;
-  promiseAccepted: boolean;
-  onAcceptPromise: () => void;
   onConfirm: () => void;
   onCancel: () => void;
 };
@@ -15,16 +12,12 @@ type BidAcceptModalProps = {
 export default function BidAcceptModal({
   open,
   bid,
-  promiseMismatch,
-  promiseAccepted,
-  onAcceptPromise,
   onConfirm,
   onCancel,
 }: BidAcceptModalProps) {
   const handleBackdrop = (event: MouseEvent<HTMLDivElement>) => {
     if (event.target === event.currentTarget) onCancel();
   };
-  const confirmDisabled = promiseMismatch && !promiseAccepted;
 
   return (
     <div
@@ -71,21 +64,6 @@ export default function BidAcceptModal({
             </span>
           </div>
         </div>
-        <div className="delivery-promise-warning" id="deliveryPromiseWarning" role="alert" hidden={!promiseMismatch}>
-          <p className="delivery-promise-message">
-            La promesa de entrega del Transportador no coincide en la fecha y hora deseadas, ¿desea aceptar la puja de
-            todas formas?
-          </p>
-          <button
-            type="button"
-            className="delivery-promise-btn"
-            id="acceptDeliveryPromiseBtn"
-            disabled={promiseAccepted}
-            onClick={onAcceptPromise}
-          >
-            Acepta promesa de entrega del transportador
-          </button>
-        </div>
         <div className="modal-actions">
           <button className="modal-btn cancel" id="modalCancel" type="button" onClick={onCancel}>
             Cancelar
@@ -94,7 +72,6 @@ export default function BidAcceptModal({
             className="modal-btn confirm"
             id="modalConfirm"
             type="button"
-            disabled={confirmDisabled}
             onClick={onConfirm}
           >
             Confirmar

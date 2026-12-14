@@ -1,8 +1,6 @@
 import type { ShipmentBid } from '../../../services/auth';
 import type { PujaBid } from '../models/puja.model';
 
-export const PUJA_DELIVERY_TOLERANCE_MS = 5 * 60 * 1000;
-
 const pad = (value: number) => String(value).padStart(2, '0');
 
 export function initialsOf(name: string): string {
@@ -44,19 +42,6 @@ export function parseEstimatedDurationMs(value: string | null | undefined): numb
     else totalMs += amount * 60 * 1000;
   }
   return matched ? totalMs : null;
-}
-
-export function deliveryPromiseMatchesDesiredDate(
-  deliveryValue: string | null | undefined,
-  desiredValue: string | null | undefined,
-  now = Date.now(),
-): boolean {
-  if (!desiredValue) return true;
-  const desiredAt = new Date(desiredValue).getTime();
-  if (Number.isNaN(desiredAt)) return true;
-  const durationMs = parseEstimatedDurationMs(deliveryValue);
-  if (durationMs === null) return true;
-  return Math.abs(now + durationMs - desiredAt) <= PUJA_DELIVERY_TOLERANCE_MS;
 }
 
 export function formatBidDate(value: string | null | undefined): string {
