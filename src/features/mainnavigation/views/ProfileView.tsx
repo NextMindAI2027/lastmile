@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   getMyProfile,
   getMyProfilePhoto,
@@ -79,6 +80,7 @@ function updateHeaderAvatar(name: string) {
 }
 
 export default function ProfileView() {
+  const navigate = useNavigate();
   const { toast, showToast } = useToast();
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [cities, setCities] = useState<City[]>([]);
@@ -200,6 +202,11 @@ export default function ProfileView() {
       setForm({ ...EMPTY_FORM, name: session.user.name || '' });
     }
     setPhotoDraft(null);
+  };
+
+  const handleCancel = () => {
+    resetForm();
+    navigate('/app/home', { replace: true });
   };
 
   const handlePhotoChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -448,7 +455,7 @@ export default function ProfileView() {
               </div>
             </div>
             <div className="profile-actions">
-              <button type="button" className="btn btn-ghost" id="cancelProfile" onClick={resetForm} disabled={saving}>
+              <button type="button" className="btn btn-ghost" id="cancelProfile" onClick={handleCancel} disabled={saving}>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
                 <span>Cancelar</span>
               </button>
