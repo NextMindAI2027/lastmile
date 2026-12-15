@@ -3,8 +3,15 @@ import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import termsDocumentCss from './terms-document.css?raw';
 
+export type TermsCheckItem = {
+  id: string;
+  label: string;
+};
+
 type TermsDocumentProps = {
   accepted: boolean;
+  checkedIds: Set<string>;
+  onToggleCheck: (id: string) => void;
   onAccepted: () => void;
   onClose: () => void;
 };
@@ -133,10 +140,17 @@ const SLA_ITEMS: InfoItem[] = [
   },
 ];
 
-export default function TermsDocument({ accepted, onAccepted, onClose }: TermsDocumentProps) {
-  const [checkedIds, setCheckedIds] = useState<Set<string>>(
-    () => new Set(accepted ? ALL_CHECKS : []),
-  );
+export const TERMS_CHECK_ITEMS: TermsCheckItem[] = [...PRIVACY_ITEMS, ...SLA_ITEMS].map(
+  item => ({ id: item.id, label: `${item.number} ${item.title}` }),
+);
+
+export default function TermsDocument({
+  accepted,
+  checkedIds,
+  onToggleCheck,
+  onAccepted,
+  onClose,
+}: TermsDocumentProps) {
   const [toast, setToast] = useState<ToastState>(null);
   const [activeTab, setActiveTab] = useState('');
   const rootRef = useRef<HTMLDivElement>(null);
@@ -144,8 +158,9 @@ export default function TermsDocument({ accepted, onAccepted, onClose }: TermsDo
   const [portalHost, setPortalHost] = useState<HTMLElement | null>(null);
   const toastTimer = useRef<number | undefined>(undefined);
 
-  const privacyChecked = PRIVACY_CHECKS.filter(id => checkedIds.has(id)).length;
-  const slaChecked = SLA_CHECKS.filter(id => checkedIds.has(id)).length;
+  const effectiveCheckedIds = accepted ? new Set(ALL_CHECKS) : checkedIds;
+  const privacyChecked = PRIVACY_CHECKS.filter(id => effectiveCheckedIds.has(id)).length;
+  const slaChecked = SLA_CHECKS.filter(id => effectiveCheckedIds.has(id)).length;
   const allChecked = privacyChecked === PRIVACY_CHECKS.length && slaChecked === SLA_CHECKS.length;
   const remaining = ALL_CHECKS.length - privacyChecked - slaChecked;
 
@@ -165,11 +180,6 @@ export default function TermsDocument({ accepted, onAccepted, onClose }: TermsDo
       shadow.innerHTML = '';
     };
   }, []);
-
-  useEffect(() => {
-    if (!accepted) return;
-    setCheckedIds(new Set(ALL_CHECKS));
-  }, [accepted]);
 
   useEffect(() => () => {
     if (toastTimer.current !== undefined) window.clearTimeout(toastTimer.current);
@@ -199,16 +209,6 @@ export default function TermsDocument({ accepted, onAccepted, onClose }: TermsDo
     toastTimer.current = window.setTimeout(() => setToast(null), 3000);
   };
 
-  const toggleItem = (id: string) => {
-    if (accepted) return;
-    setCheckedIds(current => {
-      const next = new Set(current);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  };
-
   const scrollToSection = (id: string) => {
     const target = rootRef.current?.querySelector<HTMLElement>(`#${id}`);
     target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -228,7 +228,7 @@ export default function TermsDocument({ accepted, onAccepted, onClose }: TermsDo
   };
 
   const renderInfoItem = (item: InfoItem) => {
-    const isChecked = checkedIds.has(item.id);
+    const isChecked = effectiveCheckedIds.has(item.id);
     return (
       <div
         key={item.id}
@@ -236,11 +236,11 @@ export default function TermsDocument({ accepted, onAccepted, onClose }: TermsDo
         role="checkbox"
         aria-checked={isChecked}
         tabIndex={0}
-        onClick={() => toggleItem(item.id)}
+        onClick={() => onToggleCheck(item.id)}
         onKeyDown={event => {
           if (event.key !== 'Enter' && event.key !== ' ') return;
           event.preventDefault();
-          toggleItem(item.id);
+          onToggleCheck(item.id);
         }}
       >
         <div className="custom-checkbox">

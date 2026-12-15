@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { EMAIL_NOT_VERIFIED_MESSAGE, IsDobleOptIn } from '../../../app/parameters';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { EMAIL_NOT_VERIFIED_MESSAGE } from '../../../app/parameters';
 import { isProfileSelectionChallenge, type ProfileSelectionChallenge } from '../../../services/auth';
 import NextMindLogo from '../../../shared/brand/NextMindLogo';
 import EmailNotVerifiedModal from '../components/EmailNotVerifiedModal';
@@ -22,6 +22,7 @@ type ToastState = {
 
 export default function LoginPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -49,6 +50,13 @@ export default function LoginPage() {
     setToast({ message, type });
     toastTimer.current = window.setTimeout(() => setToast(null), 3000);
   };
+
+  useEffect(() => {
+    const state = location.state as { notice?: string } | null;
+    if (!state?.notice) return;
+    showToast(state.notice, 'error');
+    navigate(`${location.pathname}${location.search}`, { replace: true, state: null });
+  }, [location, navigate]);
 
   useEffect(() => {
     const confirmation = searchParams.get('confirmacion');
@@ -99,7 +107,7 @@ export default function LoginPage() {
       navigate(landingPath(result.user), { replace: true });
     } catch (cause) {
       const message = cause instanceof Error ? cause.message : 'No fue posible iniciar sesión';
-      if (IsDobleOptIn && message.trim() === EMAIL_NOT_VERIFIED_MESSAGE) {
+      if (message.trim() === EMAIL_NOT_VERIFIED_MESSAGE) {
         setNotVerifiedOpen(true);
       } else {
         showToast(message, 'error');
@@ -253,7 +261,7 @@ export default function LoginPage() {
             } catch (cause) {
               setChallenge(null);
               const message = cause instanceof Error ? cause.message : 'No fue posible seleccionar el perfil';
-              if (IsDobleOptIn && message.trim() === EMAIL_NOT_VERIFIED_MESSAGE) {
+              if (message.trim() === EMAIL_NOT_VERIFIED_MESSAGE) {
                 setNotVerifiedOpen(true);
               } else {
                 showToast(message, 'error');

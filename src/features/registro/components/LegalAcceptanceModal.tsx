@@ -5,6 +5,7 @@ import './legal-acceptance-modal.css';
 type LegalAcceptanceModalProps = {
   open: boolean;
   message: string;
+  items?: string[];
   onClose: () => void;
 };
 
@@ -12,6 +13,7 @@ type LegalAcceptanceModalProps = {
 export default function LegalAcceptanceModal({
   open,
   message,
+  items = [],
   onClose,
 }: LegalAcceptanceModalProps) {
   const titleId = useId();
@@ -69,6 +71,16 @@ export default function LegalAcceptanceModal({
         </span>
         <h2 className="legal-acceptance-title" id={titleId}>Acepta los términos legales</h2>
         <p className="legal-acceptance-message" id={messageId}>{message}</p>
+        {items.length > 0 && (
+          <div className="legal-acceptance-checklist">
+            <p className="legal-acceptance-checklist-title">Puntos pendientes por seleccionar:</p>
+            <ul className="legal-acceptance-checklist-items">
+              {items.map(item => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+          </div>
+        )}
         <button
           ref={okRef}
           type="button"

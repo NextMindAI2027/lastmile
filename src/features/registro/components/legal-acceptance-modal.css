@@ -50,10 +50,37 @@
 }
 
 .legal-acceptance-message {
-  margin: 0 0 20px;
+  margin: 0 0 16px;
   color: var(--text-muted);
   font-size: 0.88rem;
   line-height: 1.55;
+}
+
+.legal-acceptance-checklist {
+  margin: 0 0 20px;
+  padding: 12px 14px;
+  border: 1px solid rgba(245, 158, 11, 0.28);
+  border-radius: 12px;
+  background: rgba(245, 158, 11, 0.08);
+  text-align: left;
+}
+
+.legal-acceptance-checklist-title {
+  margin: 0 0 8px;
+  color: #fde68a;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.legal-acceptance-checklist-items {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  color: var(--text);
+  font-size: 0.8rem;
+  line-height: 1.45;
 }
 
 .legal-acceptance-ok {
@@ -89,4 +116,17 @@ html[data-theme="light"] body.registro-page .legal-acceptance-modal {
 
 html[data-theme="light"] body.registro-page .legal-acceptance-message {
   color: #475569;
+}
+
+html[data-theme="light"] body.registro-page .legal-acceptance-checklist {
+  background: rgba(245, 158, 11, 0.09);
+  border-color: rgba(180, 83, 9, 0.28);
+}
+
+html[data-theme="light"] body.registro-page .legal-acceptance-checklist-title {
+  color: #92400e;
+}
+
+html[data-theme="light"] body.registro-page .legal-acceptance-checklist-items {
+  color: #1e293b;
 }

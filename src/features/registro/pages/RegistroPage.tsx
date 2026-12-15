@@ -337,8 +337,9 @@ export default function RegistroPage() {
 
     setSubmitting(true);
     try {
-      await registroService.register(payload);
-      navigate(IsDobleOptIn ? '/login' : '/app/home', { replace: true });
+      const session = await registroService.register(payload);
+      const requiresValidation = session.user.requires_email_validation ?? IsDobleOptIn;
+      navigate(requiresValidation ? '/login' : '/app/home', { replace: true });
     } catch (cause) {
       const message = cause instanceof Error ? cause.message : 'No fue posible crear la cuenta.';
       showToast(message, 'error');
@@ -784,6 +785,7 @@ export default function RegistroPage() {
           accepted={acceptedLegalDocuments.terms}
           onAccepted={() => acceptLegalDocument('terms')}
           onClose={() => setOpenLegalDocument(null)}
+          onCancelRegistration={message => navigate('/login', { replace: true, state: { notice: message } })}
         />
       )}
       {openLegalDocument === 'privacy' && (
