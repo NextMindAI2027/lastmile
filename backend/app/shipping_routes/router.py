@@ -2001,7 +2001,6 @@ def apply_shipping_route_package_action(
                 operation="route_pickup",
             )
             shipment.hora_recogida_real = now
-            transitioned.append((shipment, previous_status, "EN_TRANSITO"))
         elif command.action == "ENTREGAR":
             _record_status_transition(
                 db,

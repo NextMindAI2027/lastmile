@@ -8,6 +8,7 @@ import {
   issuePickupQr,
   savePickupEvidence,
   savePickupObservation,
+  validatePickup,
 } from '../../../services/auth';
 import { stopMediaStream } from '../../../shared/qr/client';
 import { buildPickupPayload, formatPickupLocation, locationFromShipment } from '../../../shared/qr/payload';
@@ -533,12 +534,18 @@ export default function QRGeneradoPage({
         setPickupErrorOpen(true);
         return;
       }
+      const session = getSession();
+      if (!session) {
+        showToast('Sesión vencida: inicia sesión nuevamente', 'error');
+        return;
+      }
+      await validatePickup(session, shipmentId);
       pickupValidatedRef.current = true;
       noteShipmentIdRef.current = shipmentId;
       setNoteText('');
       setPickupDoneOpen(true);
     } catch (error) {
-      showToast(errorMessage(error, 'No se pudo confirmar la recogida'), 'error');
+      showToast(errorMessage(error, 'No se pudo validar la recogida'), 'error');
     } finally {
       setCheckingPickup(false);
     }

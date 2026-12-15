@@ -1108,6 +1108,18 @@ export async function discardPickupEvidence(
   if (!response.ok) throw new Error(await getErrorMessage(response));
 }
 
+/** El remitente valida la recogida realizada por el transportador. */
+export async function validatePickup(session: AuthSession, shipmentId: string): Promise<VisibleShipment> {
+  const response = await apiFetch(`${API_BASE_URL}/shipments/${encodeURIComponent(shipmentId)}/validar-recogida`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${session.access_token}`,
+    },
+  });
+  if (!response.ok) throw new Error(await getErrorMessage(response));
+  return (await response.json()) as VisibleShipment;
+}
+
 /** Observación del remitente sobre la recogida (popup tras "Terminar recogida"). */
 export async function savePickupObservation(session: AuthSession, shipmentId: string, observacion: string): Promise<VisibleShipment> {
   const response = await apiFetch(`${API_BASE_URL}/shipments/${shipmentId}/observacion-recogida`, {

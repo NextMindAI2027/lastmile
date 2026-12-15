@@ -62,6 +62,7 @@ class ShipmentRecord(Base):
     pickup_qr_token_hash: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
     pickup_qr_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     pickup_qr_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    pickup_validated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     observacion_recogida: Mapped[str] = mapped_column(Text(), default="")
     hora_entrega_real: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     pickup_delivery_seconds: Mapped[int | None] = mapped_column(Integer, nullable=True)

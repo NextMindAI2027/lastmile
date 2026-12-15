@@ -274,6 +274,32 @@ class ShipmentEmailNotificationTests(unittest.TestCase):
         with self.Session() as db:
             yield db
 
+    def test_sender_pickup_validation_sends_in_transit_email_once(self) -> None:
+        with self.Session() as db:
+            shipment = db.get(ShipmentRecord, self.shipment_id)
+            shipment.estado = "EN_TRANSITO"
+            db.commit()
+
+        client = TestClient(app)
+        self.addCleanup(client.close)
+        self.addCleanup(app.dependency_overrides.clear)
+        app.dependency_overrides[get_db] = self._override_db
+        app.dependency_overrides[get_current_user] = lambda: AuthenticatedUser(
+            id=str(SENDER_ID),
+            email="sender@example.com",
+            name="Remitente",
+            role="remitente",
+            is_admin=False,
+        )
+        with patch("app.shipments.router.notify_shipment_transition") as notify:
+            first = client.post(f"/api/v1/shipments/{self.shipment_id}/validar-recogida")
+            self.assertEqual(200, first.status_code, first.text)
+            notify.assert_called_once()
+
+            second = client.post(f"/api/v1/shipments/{self.shipment_id}/validar-recogida")
+            self.assertEqual(200, second.status_code, second.text)
+            notify.assert_called_once()
+
     def test_is_transition_emails_false_disables_notifications(self) -> None:
         with self.Session() as db:
             shipment = db.get(ShipmentRecord, self.shipment_id)

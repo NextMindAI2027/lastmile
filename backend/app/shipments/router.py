@@ -341,7 +341,6 @@ def complete_pickup(
     shipment.updated_at = now
     db.commit()
     db.refresh(shipment)
-    notify_shipment_transition(db, shipment, "PENDIENTE_RECOGIDA", "EN_TRANSITO")
     return _shipment_response(db, shipment)
 
 
@@ -425,7 +424,6 @@ def complete_group_pickup(
 
     now = datetime.now(timezone.utc)
     recipient.pickup_qr_used_at = now
-    transitioned: list[ShipmentRecord] = []
     for shipment in shipments:
         if shipment.estado != "PENDIENTE_RECOGIDA":
             continue
@@ -443,13 +441,10 @@ def complete_group_pickup(
         )
         shipment.hora_recogida_real = now
         shipment.updated_at = now
-        transitioned.append(shipment)
 
     db.commit()
     for shipment in shipments:
         db.refresh(shipment)
-    for shipment in transitioned:
-        notify_shipment_transition(db, shipment, "PENDIENTE_RECOGIDA", "EN_TRANSITO")
     return [_shipment_response(db, shipment) for shipment in shipments]
 
 
@@ -490,6 +485,41 @@ def save_pickup_evidence(
     shipment.updated_at = now
     db.commit()
     db.refresh(shipment)
+    return _shipment_response(db, shipment)
+
+
+@router.post("/{shipment_id}/validar-recogida", response_model=ShipmentListItem)
+def validate_pickup(
+    shipment_id: UUID,
+    db: Session = Depends(get_db),
+    user: AuthenticatedUser = Depends(get_current_user),
+):
+    """El remitente valida la recogida realizada por el transportador."""
+    try:
+        user_id = UUID(user.id)
+    except ValueError as exc:
+        raise HTTPException(status_code=401, detail="Sesión inválida") from exc
+
+    shipment = _locked_shipment(db, shipment_id)
+    if shipment is None:
+        raise HTTPException(status_code=404, detail="La solicitud de entrega no existe")
+    if not user.is_admin and shipment.remitente_id != user_id:
+        raise HTTPException(
+            status_code=403,
+            detail="Solo el remitente puede validar la recogida del envío",
+        )
+    if (shipment.estado or "").strip().upper() != "EN_TRANSITO":
+        raise HTTPException(
+            status_code=409,
+            detail=f"Solo se valida la recogida de envíos en tránsito (estado: {shipment.estado})",
+        )
+    if shipment.pickup_validated_at is None:
+        now = datetime.now(timezone.utc)
+        shipment.pickup_validated_at = now
+        shipment.updated_at = now
+        db.commit()
+        db.refresh(shipment)
+        notify_shipment_transition(db, shipment, "PENDIENTE_RECOGIDA", "EN_TRANSITO")
     return _shipment_response(db, shipment)
 
 
