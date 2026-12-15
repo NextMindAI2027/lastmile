@@ -15,6 +15,7 @@ const PujarFleteView = lazy(() => import('../features/mainnavigation/views/Pujar
 const SearchView = lazy(() => import('../features/mainnavigation/views/SearchView'));
 const AdjuntosPage = lazy(() => import('../features/adjuntos/pages/AdjuntosPage'));
 const CambioClavePage = lazy(() => import('../features/cambioclave/pages/CambioClavePage'));
+const RecuperarPasswordPage = lazy(() => import('../features/recuperarpassword/pages/RecuperarPasswordPage'));
 const CargoSingleTripPage = lazy(() => import('../features/cargosingletrip/pages/CargoSingleTripPage'));
 const MultipleCargoPage = lazy(() => import('../features/multiplecargo/pages/MultipleCargoPage'));
 import CierreSesionPage from '../features/cierresesion/pages/CierreSesionPage';
@@ -70,6 +71,7 @@ export const router = createBrowserRouter([
   { path: '/', element: <StartRedirect /> },
   { path: '/adjuntos', element: privateRoute(<AdjuntosPage />, PARTICIPANT_ROLES) },
   { path: '/cambioclave', element: privateRoute(<CambioClavePage />, PARTICIPANT_ROLES) },
+  { path: '/recuperar-password', element: <RecuperarPasswordPage /> },
   { path: '/confirmacionexitosa', element: <LegacyReceiptRedirect /> },
   { path: '/confirmacionexitosa-acciones', element: privateRoute(<ConfirmacionExitosaAccionesPage />, PARTICIPANT_ROLES) },
   { path: '/confirmacionexitosa-original', element: <LegacyReceiptRedirect /> },

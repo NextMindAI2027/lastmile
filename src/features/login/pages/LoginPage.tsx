@@ -52,9 +52,9 @@ export default function LoginPage() {
   };
 
   useEffect(() => {
-    const state = location.state as { notice?: string } | null;
+    const state = location.state as { notice?: string; noticeType?: ToastType } | null;
     if (!state?.notice) return;
-    showToast(state.notice, 'error');
+    showToast(state.notice, state.noticeType ?? 'error');
     navigate(`${location.pathname}${location.search}`, { replace: true, state: null });
   }, [location, navigate]);
 
@@ -229,7 +229,7 @@ export default function LoginPage() {
               </span>
               <span>Recordarme</span>
             </label>
-            <Link to="/cambioclave" className="forgot-link" id="forgotPasswordLink">¿Olvidaste tu contraseña?</Link>
+            <Link to="/recuperar-password" className="forgot-link" id="forgotPasswordLink">¿Olvidaste tu contraseña?</Link>
           </div>
 
           <button type="submit" className={`btn btn-primary${loading ? ' loading' : ''}`} id="submitBtn" disabled={loading}>

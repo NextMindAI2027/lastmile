@@ -12,16 +12,21 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.auth.email_verification import send_registration_confirmation_email
+from app.auth.email_verification import (
+    send_password_reset_email,
+    send_registration_confirmation_email,
+)
 from app.auth.models import AppUser, UserRegistrationLocation
 from app.auth.photos import remove_user_photo, store_user_photo, user_photo_file
 from app.auth.schemas import (
     AuthenticatedUser,
     ChangePasswordCommand,
+    ForgotPasswordCommand,
     LoginCommand,
     LoginResult,
     ProfileOption,
     RegisterCommand,
+    ResetPasswordCommand,
     SelectProfileCommand,
     UserProfileOut,
     UserProfileUpdateCommand,
@@ -32,13 +37,16 @@ from app.auth.security import (
     PROFILE_SELECTION_TTL_SECONDS,
     TOKEN_TTL_SECONDS,
     create_access_token,
+    create_password_reset_token,
     create_profile_selection_token,
     decode_email_verification_token,
+    decode_password_reset_token,
     decode_profile_selection_token,
     decode_registration_cancellation_token,
     get_current_user,
     hash_password,
     normalize_role,
+    password_reset_fingerprint,
     revoke_user_sessions,
     verify_password,
 )
@@ -362,6 +370,89 @@ def register(command: RegisterCommand, db: Session = Depends(get_db)):
         logger.exception("No fue posible enviar el correo de confirmación a %s", user.email)
 
     return _session_result(user)
+
+
+@router.post("/forgot-password")
+def forgot_password(command: ForgotPasswordCommand, db: Session = Depends(get_db)):
+    email = command.email.strip().lower()
+    if not EMAIL_PATTERN.fullmatch(email):
+        raise HTTPException(status_code=422, detail="Ingresa un correo electrónico válido")
+    users = db.scalars(
+        select(AppUser)
+        .where(func.lower(AppUser.email) == email, AppUser.is_active.is_(True))
+        .order_by(AppUser.created_at)
+    ).all()
+    if users:
+        fingerprint = password_reset_fingerprint(user.password_hash for user in users)
+        token = create_password_reset_token(email, fingerprint)
+        try:
+            send_password_reset_email(users[0], token)
+        except Exception:
+            logger.exception("No fue posible enviar el correo de recuperación a %s", email)
+    return {
+        "message": (
+            "Si el correo está registrado, recibirás un enlace para restablecer tu contraseña."
+        )
+    }
+
+
+@router.get("/reset-password/validate")
+def validate_reset_password_token(
+    token: str = Query(default=""),
+    db: Session = Depends(get_db),
+):
+    if not token:
+        return {"valid": False}
+    try:
+        email, fingerprint = decode_password_reset_token(token)
+    except HTTPException:
+        return {"valid": False}
+    users = db.scalars(
+        select(AppUser).where(
+            func.lower(AppUser.email) == email,
+            AppUser.is_active.is_(True),
+        )
+    ).all()
+    if not users:
+        return {"valid": False}
+    current_fingerprint = password_reset_fingerprint(user.password_hash for user in users)
+    return {"valid": current_fingerprint == fingerprint}
+
+
+@router.post("/reset-password", status_code=204)
+def reset_password(command: ResetPasswordCommand, db: Session = Depends(get_db)):
+    try:
+        email, fingerprint = decode_password_reset_token(command.token)
+    except HTTPException as exc:
+        raise HTTPException(
+            status_code=400,
+            detail="El enlace de restablecimiento no es válido o venció",
+        ) from exc
+    users = db.scalars(
+        select(AppUser).where(
+            func.lower(AppUser.email) == email,
+            AppUser.is_active.is_(True),
+        )
+    ).all()
+    if not users:
+        raise HTTPException(
+            status_code=400,
+            detail="El enlace de restablecimiento no es válido o venció",
+        )
+    current_fingerprint = password_reset_fingerprint(user.password_hash for user in users)
+    if current_fingerprint != fingerprint:
+        raise HTTPException(
+            status_code=400,
+            detail="El enlace de restablecimiento no es válido o ya fue utilizado",
+        )
+    new_hash = hash_password(command.new_password)
+    now = datetime.now(timezone.utc)
+    for user in users:
+        user.password_hash = new_hash
+        revoke_user_sessions(user)
+        user.updated_at = now
+    db.commit()
+    return Response(status_code=204)
 
 
 @router.get("/me", response_model=AuthenticatedUser)

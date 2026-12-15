@@ -318,6 +318,35 @@ export async function changePassword(
   if (!response.ok) throw new Error(await getErrorMessage(response));
 }
 
+export async function requestPasswordReset(email: string): Promise<{ message: string }> {
+  const response = await apiFetch(`${API_BASE_URL}/auth/forgot-password`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email }),
+  });
+  if (!response.ok) throw new Error(await getErrorMessage(response));
+  return (await response.json()) as { message: string };
+}
+
+export async function validatePasswordResetToken(token: string): Promise<boolean> {
+  const params = new URLSearchParams({ token });
+  const response = await apiFetch(
+    `${API_BASE_URL}/auth/reset-password/validate?${params.toString()}`,
+  );
+  if (!response.ok) return false;
+  const body = (await response.json()) as { valid?: boolean };
+  return body.valid === true;
+}
+
+export async function resetPassword(token: string, newPassword: string): Promise<void> {
+  const response = await apiFetch(`${API_BASE_URL}/auth/reset-password`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ token, new_password: newPassword }),
+  });
+  if (!response.ok) throw new Error(await getErrorMessage(response));
+}
+
 export async function logout(session: AuthSession): Promise<void> {
   try {
     await apiFetch(`${API_BASE_URL}/auth/logout`, {

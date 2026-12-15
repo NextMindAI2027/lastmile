@@ -1,6 +1,12 @@
 import { SESSION_KEY } from './session';
 
-const PUBLIC_AUTH_PATHS = ['/auth/login', '/auth/register', '/auth/select-profile'];
+const PUBLIC_AUTH_PATHS = [
+  '/auth/login',
+  '/auth/register',
+  '/auth/select-profile',
+  '/auth/forgot-password',
+  '/auth/reset-password',
+];
 let handlingUnauthorized = false;
 
 function requestUrl(input: RequestInfo | URL): string {

@@ -21,6 +21,18 @@ class LoginCommand(BaseModel):
     password: str = Field(min_length=1, max_length=1024)
 
 
+def _validate_strong_password(value: str) -> str:
+    has_upper = any(character.isupper() for character in value)
+    has_lower = any(character.islower() for character in value)
+    has_digit = any(character.isdigit() for character in value)
+    has_special = any(not character.isalnum() for character in value)
+    if not (has_upper and has_lower and has_digit and has_special):
+        raise ValueError(
+            "La nueva contraseña debe incluir mayúscula, minúscula, número y carácter especial"
+        )
+    return value
+
+
 class ChangePasswordCommand(BaseModel):
     current_password: str = Field(min_length=1, max_length=1024)
     new_password: str = Field(min_length=8, max_length=1024)
@@ -28,15 +40,21 @@ class ChangePasswordCommand(BaseModel):
     @field_validator("new_password")
     @classmethod
     def validate_new_password(cls, value: str) -> str:
-        has_upper = any(character.isupper() for character in value)
-        has_lower = any(character.islower() for character in value)
-        has_digit = any(character.isdigit() for character in value)
-        has_special = any(not character.isalnum() for character in value)
-        if not (has_upper and has_lower and has_digit and has_special):
-            raise ValueError(
-                "La nueva contraseña debe incluir mayúscula, minúscula, número y carácter especial"
-            )
-        return value
+        return _validate_strong_password(value)
+
+
+class ForgotPasswordCommand(BaseModel):
+    email: str = Field(min_length=3, max_length=254)
+
+
+class ResetPasswordCommand(BaseModel):
+    token: str = Field(min_length=10, max_length=4096)
+    new_password: str = Field(min_length=8, max_length=1024)
+
+    @field_validator("new_password")
+    @classmethod
+    def validate_new_password(cls, value: str) -> str:
+        return _validate_strong_password(value)
 
 
 class SelectProfileCommand(BaseModel):

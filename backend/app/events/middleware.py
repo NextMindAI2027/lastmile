@@ -164,6 +164,8 @@ _AUTH_RATE_LIMITED_ENDPOINTS = {
     "register": "register",
     "select-profile": "select-profile",
     "change-password": "change-password",
+    "forgot-password": "forgot-password",
+    "reset-password": "reset-password",
 }
 
 

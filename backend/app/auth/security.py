@@ -4,6 +4,7 @@ import hmac
 import json
 import secrets
 import time
+from collections.abc import Iterable
 from datetime import datetime, timedelta, timezone
 from uuid import UUID
 
@@ -20,6 +21,7 @@ from app.db.session import get_db
 TOKEN_TTL_SECONDS = int(timedelta(hours=8).total_seconds())
 PROFILE_SELECTION_TTL_SECONDS = int(timedelta(minutes=5).total_seconds())
 EMAIL_VERIFICATION_TTL_SECONDS = int(timedelta(hours=24).total_seconds())
+PASSWORD_RESET_TTL_SECONDS = int(timedelta(hours=1).total_seconds())
 EMAIL_NOT_VERIFIED_MESSAGE = (
     "El corre electrónico registrado, no esta validado, "
     "verifique su correo electrónico para confirmar"
@@ -116,6 +118,34 @@ def _create_email_action_token(user: AppUser, purpose: str) -> str:
             "exp": now + EMAIL_VERIFICATION_TTL_SECONDS,
         }
     )
+
+
+def password_reset_fingerprint(password_hashes: Iterable[str]) -> str:
+    joined = "|".join(sorted(value for value in password_hashes if value))
+    return hashlib.sha256(joined.encode("utf-8")).hexdigest()[:32]
+
+
+def create_password_reset_token(email: str, fingerprint: str) -> str:
+    now = int(time.time())
+    return _encode_token(
+        {
+            "sub": "password-reset",
+            "purpose": "password_reset",
+            "email": email.strip().lower(),
+            "fp": fingerprint,
+            "iat": now,
+            "exp": now + PASSWORD_RESET_TTL_SECONDS,
+        }
+    )
+
+
+def decode_password_reset_token(token: str) -> tuple[str, str]:
+    claims = _decode_token(token, "password_reset")
+    email = str(claims.get("email") or "").strip().lower()
+    fingerprint = str(claims.get("fp") or "").strip()
+    if not email or not fingerprint:
+        raise HTTPException(status_code=400, detail="El enlace de restablecimiento no es válido")
+    return email, fingerprint
 
 
 def create_email_verification_token(user: AppUser) -> str:

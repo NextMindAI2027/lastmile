@@ -11,6 +11,7 @@ from app.core.timezone import to_local
 from app.auth.models import AppUser
 from app.auth.security import (
     EMAIL_VERIFICATION_TTL_SECONDS,
+    PASSWORD_RESET_TTL_SECONDS,
     create_email_verification_token,
     create_registration_cancellation_token,
     normalize_role,
@@ -21,6 +22,9 @@ from app.email.service import send_email
 logger = logging.getLogger(__name__)
 
 TEMPLATE_PATH = Path(__file__).resolve().parents[1] / "email" / "templates" / "doble_optin.html"
+PASSWORD_RESET_TEMPLATE_PATH = (
+    Path(__file__).resolve().parents[1] / "email" / "templates" / "reset_password.html"
+)
 
 
 def _format_datetime(value: datetime) -> str:
@@ -64,6 +68,30 @@ def send_registration_confirmation_email(user: AppUser) -> None:
     send_email(
         to=user.email,
         subject="Confirma tu registro en Envío Fácil",
+        template=template,
+        context=context,
+    )
+
+
+def send_password_reset_email(user: AppUser, token: str) -> None:
+    now = datetime.now(UTC)
+    expires_at = now + timedelta(seconds=PASSWORD_RESET_TTL_SECONDS)
+    base_url = settings.frontend_base_url
+    reset_url = (
+        f"{base_url}/recuperar-password?token={quote(token, safe='')}"
+    )
+    template = PASSWORD_RESET_TEMPLATE_PATH.read_text(encoding="utf-8")
+    context = {
+        "URL_LOGO": f"{base_url}/logo-envio-facil-email.png",
+        "NOMBRE_USUARIO": user.name,
+        "EMAIL_USUARIO": user.email,
+        "URL_RESTABLECER": reset_url,
+        "FECHA_EXPIRACION": _format_datetime(expires_at),
+        "TRACKING_ID": str(uuid4()),
+    }
+    send_email(
+        to=user.email,
+        subject="Restablece tu contraseña - Envío Fácil",
         template=template,
         context=context,
     )
