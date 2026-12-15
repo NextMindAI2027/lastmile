@@ -1,26 +1,21 @@
 -- Eliminar por completo un usuario y todos los registros relacionados.
 --
--- Uso con psql:
---   psql "$DATABASE_URL" -v email='correo@ejemplo.com' -f backend/sql/eliminarUsuario.sql
+-- Consulta compatible con pgAdmin Query Tool (y con psql):
+--   1. Cambia el correo en la línea SET app.target_email.
+--   2. Ejecuta todo el script en una sola consulta.
 --
--- Si no se pasa email, se usa rojasleonardo2015@gmail.com por defecto.
 -- La operación es transaccional: si alguna eliminación falla, no se borra nada.
 -- Nota: los archivos físicos de fotos/adjuntos deben eliminarse del almacenamiento
 -- después de ejecutar este script.
 
-\set ON_ERROR_STOP on
-
-\if :{?email}
-\else
-    \set email 'rojasleonardo2015@gmail.com'
-\endif
+SET app.target_email = 'correo@ejemplo.com';
 
 BEGIN;
 
 CREATE TEMP TABLE _target_users ON COMMIT DROP AS
 SELECT id
 FROM users
-WHERE lower(email) = lower(:'email');
+WHERE lower(email) = lower(current_setting('app.target_email'));
 
 CREATE TEMP TABLE _target_shipments ON COMMIT DROP AS
 SELECT id
@@ -263,3 +258,7 @@ BEGIN
 END $$;
 
 COMMIT;
+
+SELECT count(*) AS usuarios_restantes
+FROM users
+WHERE lower(email) = lower(current_setting('app.target_email'));
