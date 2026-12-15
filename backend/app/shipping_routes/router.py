@@ -10,7 +10,7 @@ from pathlib import Path
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Response, status
-from sqlalchemy import func, select
+from sqlalchemy import false, func, select
 from sqlalchemy.orm import Session
 
 from app.auth.models import AppUser
@@ -33,6 +33,7 @@ from app.shipments.models import (
     ShipmentReturn,
     ShipmentStatusHistory,
 )
+from app.shipments.queries import shares_email_with_user
 from app.shipments.router import _record_status_transition
 from app.shipments.schemas import PickupQrTokenOut, ShipmentAttachmentOut
 from app.shipping_routes.models import (
@@ -81,6 +82,25 @@ ROUTE_EDITABLE_STATUSES = {"BORRADOR", "EN_PUJA"}
 
 def _route_code(route_id: UUID) -> str:
     return str(route_id).split("-", 1)[0].upper()
+
+
+def _route_sender_matches_email(email: str | None):
+    normalized = (email or "").strip().lower()
+    if not normalized:
+        return false()
+    return (
+        select(AppUser.id)
+        .where(
+            AppUser.id == ShippingRoute.sender_id,
+            func.lower(AppUser.email) == normalized,
+        )
+        .correlate(ShippingRoute)
+        .exists()
+    )
+
+
+def _route_sender_shares_email(db: Session, route: ShippingRoute, email: str | None) -> bool:
+    return shares_email_with_user(db, route.sender_id, email)
 
 
 def _package_status(statuses: list[str]) -> str:
@@ -1576,6 +1596,7 @@ def list_available_shipping_routes(
             .where(
                 ShippingRoute.status == "EN_PUJA",
                 ShippingRoute.sender_id != user_id,
+                ~_route_sender_matches_email(user.email),
             )
             .order_by(ShippingRoute.created_at.desc())
         )
@@ -1626,7 +1647,7 @@ def place_shipping_route_bid(
     if route is None:
         raise HTTPException(status_code=404, detail="La ruta no existe")
     carrier_id = UUID(user.id)
-    if route.sender_id == carrier_id:
+    if route.sender_id == carrier_id or _route_sender_shares_email(db, route, user.email):
         raise HTTPException(status_code=409, detail="No puedes pujar por tu propia ruta")
     if (route.status or "").upper() != "EN_PUJA":
         raise HTTPException(status_code=409, detail="La ruta ya no está disponible para pujar")
@@ -1735,7 +1756,10 @@ def list_assigned_shipping_routes(
     routes = list(
         db.scalars(
             select(ShippingRoute)
-            .where(ShippingRoute.carrier_id == user_id)
+            .where(
+                ShippingRoute.carrier_id == user_id,
+                ~_route_sender_matches_email(user.email),
+            )
             .order_by(ShippingRoute.created_at.desc())
         )
     )
@@ -1793,6 +1817,9 @@ def accept_shipping_route_bid(
         raise HTTPException(status_code=404, detail="La puja no existe para esta ruta")
     if bid.status != "OFRECIDA":
         raise HTTPException(status_code=409, detail="La puja ya no está vigente")
+    carrier = db.get(AppUser, bid.carrier_id)
+    if carrier is not None and _route_sender_shares_email(db, route, carrier.email):
+        raise HTTPException(status_code=409, detail="No puedes transportar tu propia ruta")
 
     now = datetime.now(timezone.utc)
     for other in db.scalars(

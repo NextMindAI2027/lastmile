@@ -65,7 +65,9 @@ from app.shipments.queries import (
     list_shipment_bids,
     list_visible_shipments,
     shipment_bid_summary,
+    shares_email_with_user,
     to_list_item,
+    user_ids_share_email,
 )
 from app.shipments.receipt import build_receipt_pdf, build_shipment_receipt
 from app.shipments.schemas import BidCreateCommand, BidListItem, BidOut, CarrierOptionOut, DeliveryValidationCommand, DeliveryValidationOut, GroupPickupCommand, GroupReceptionCommand, GroupShipmentReturnCommand, PickupEvidenceCommand, PickupObservationCommand, PickupQrScanCommand, PickupQrTokenOut, ReceptionObservationCommand, RecipientLookupOut, ReturnQrCommand, ReturnQrOut, ReturnQrTokenCommand, ShipmentAttachmentOut, ShipmentBidOut, ShipmentBidSummary, ShipmentCreateCommand, ShipmentListItem, ShipmentReceiptOut, ShipmentReturnCommand, ShipmentStatusHistoryItem, ThirdPartyDeliveryCommand
@@ -171,7 +173,8 @@ def list_carrier_options(
             ShipmentRecord.transportador_id.is_not(None),
         )
         statement = statement.where(
-            or_(AppUser.id.in_(referred_ids), AppUser.id.in_(previous_carrier_ids))
+            or_(AppUser.id.in_(referred_ids), AppUser.id.in_(previous_carrier_ids)),
+            func.lower(AppUser.email) != user.email.strip().lower(),
         )
     if query and query.strip():
         pattern = f"%{query.strip()}%"
@@ -1507,14 +1510,21 @@ def _can_access_shipment(
     db: Session | None = None,
     allow_carrier_discovery: bool = False,
 ) -> bool:
+    if user.is_admin:
+        return True
     if (
-        user.is_admin
-        or shipment.remitente_id == user_id
+        user.role == "transportista"
+        and db is not None
+        and shares_email_with_user(db, shipment.remitente_id, user.email)
+    ):
+        return False
+    if (
+        shipment.remitente_id == user_id
         or shipment.destinatario_id == user_id
         or shipment.transportador_id == user_id
     ):
         return True
-    if not allow_carrier_discovery or (user.role != "transportista" and not user.is_admin):
+    if not allow_carrier_discovery or user.role != "transportista":
         return False
     if shipment.estado == "EN_PUJA" and shipment.transportador_id is None:
         return True
@@ -1708,7 +1718,7 @@ def download_shipment_attachment(
     shipment = db.get(ShipmentRecord, shipment_id)
     if shipment is None:
         raise HTTPException(status_code=404, detail="La solicitud de entrega no existe")
-    if not _can_access_shipment(shipment, user, user_id):
+    if not _can_access_shipment(shipment, user, user_id, db=db):
         raise HTTPException(status_code=403, detail="No tienes acceso a los adjuntos de esta solicitud")
 
     record = db.get(ShipmentAttachment, attachment_id)
@@ -1850,7 +1860,7 @@ def get_shipment_attachments(
     shipment = db.get(ShipmentRecord, shipment_id)
     if shipment is None:
         raise HTTPException(status_code=404, detail="La solicitud de entrega no existe")
-    if not _can_access_shipment(shipment, user, user_id):
+    if not _can_access_shipment(shipment, user, user_id, db=db):
         raise HTTPException(status_code=403, detail="No tienes acceso a los adjuntos de esta solicitud")
     records = db.scalars(
         select(ShipmentAttachment)
@@ -1996,6 +2006,14 @@ def create_shipment(
             raise HTTPException(
                 status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
                 detail="El transportador preferente no existe o no está activo",
+            )
+        if (
+            (preferred_carrier.email or "").strip().lower()
+            == user.email.strip().lower()
+        ):
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="No puedes seleccionar tu propio perfil como transportador preferente",
             )
 
     fingerprint = _shipment_creation_fingerprint(command)
@@ -2164,7 +2182,9 @@ def create_bid(
             status_code=409,
             detail=f"La solicitud ya no está disponible para pujar (estado: {shipment.estado})",
         )
-    if shipment.remitente_id == transportista_id:
+    if shipment.remitente_id == transportista_id or shares_email_with_user(
+        db, shipment.remitente_id, user.email
+    ):
         raise HTTPException(status_code=400, detail="No puedes pujar por tu propia solicitud de entrega")
 
     existing = db.scalar(
@@ -2250,6 +2270,8 @@ def accept_bid(
         raise HTTPException(status_code=404, detail="La solicitud de entrega no existe")
     if not user.is_admin and shipment.remitente_id != user_id:
         raise HTTPException(status_code=403, detail="Solo el remitente puede aceptar pujas de su solicitud")
+    if user_ids_share_email(db, bid.transportista_id, shipment.remitente_id):
+        raise HTTPException(status_code=409, detail="No puedes transportar tu propia solicitud de entrega")
     replayed = _find_transition_replay(
         db,
         shipment.id,

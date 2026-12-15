@@ -1,7 +1,7 @@
 from datetime import date, datetime, timedelta, timezone
 from uuid import UUID
 
-from sqlalchemy import String, cast, exists, func, or_, select
+from sqlalchemy import String, cast, exists, false, func, inspect, or_, select
 from sqlalchemy.orm import Session
 
 from app.auth.models import AppUser
@@ -105,6 +105,56 @@ def to_list_item(
     )
 
 
+def _has_users_table(db: Session) -> bool:
+    try:
+        bind = db.get_bind()
+        return bind is not None and inspect(bind).has_table("users")
+    except Exception:
+        return False
+
+
+def sender_email_matches(email: str | None):
+    """Condición SQL: el remitente del envío tiene el correo indicado."""
+    normalized = (email or "").strip().lower()
+    if not normalized:
+        return false()
+    return (
+        select(AppUser.id)
+        .where(
+            AppUser.id == ShipmentRecord.remitente_id,
+            func.lower(AppUser.email) == normalized,
+        )
+        .correlate(ShipmentRecord)
+        .exists()
+    )
+
+
+def shares_email_with_user(db: Session, user_id: UUID, email: str | None) -> bool:
+    normalized = (email or "").strip().lower()
+    if not normalized or not _has_users_table(db):
+        return False
+    other_email = db.scalar(select(AppUser.email).where(AppUser.id == user_id))
+    return (other_email or "").strip().lower() == normalized
+
+
+def user_ids_share_email(
+    db: Session,
+    first_user_id: UUID | None,
+    second_user_id: UUID | None,
+) -> bool:
+    if first_user_id is None or second_user_id is None or not _has_users_table(db):
+        return False
+    rows = db.execute(
+        select(AppUser.id, AppUser.email).where(
+            AppUser.id.in_([first_user_id, second_user_id])
+        )
+    ).all()
+    if len(rows) < 2:
+        return False
+    emails = {(email or "").strip().lower() for _, email in rows}
+    return len(emails) == 1 and "" not in emails
+
+
 def _sender_emails(db: Session, sender_ids: set[UUID]) -> dict[UUID, str]:
     if not sender_ids:
         return {}
@@ -149,6 +199,8 @@ def list_available_shipments(db: Session, user: AuthenticatedUser) -> list[Shipm
             ),
             ~already_bid,
         )
+        if _has_users_table(db):
+            statement = statement.where(~sender_email_matches(user.email))
     else:
         return []
 
@@ -185,6 +237,8 @@ def list_my_bids(db: Session, user: AuthenticatedUser) -> list[BidListItem]:
             ShipmentRecord.deleted_at.is_(None),
             ShipmentRecord.estado != "VENCIDO",
         )
+        if _has_users_table(db):
+            statement = statement.where(~sender_email_matches(user.email))
     statement = exclude_route_packages(statement)
     rows = db.execute(statement.order_by(BidRecord.created_at.desc())).all()
     sender_emails = _sender_emails(db, {record.remitente_id for _bid, record in rows})
@@ -352,8 +406,10 @@ def list_visible_shipments(
         statement = statement.where(ShipmentRecord.destinatario_id == UUID(user.id))
     elif user.role == "transportista":
         statement = statement.where(
-            ShipmentRecord.transportador_id == UUID(user.id)
+            ShipmentRecord.transportador_id == UUID(user.id),
         )
+        if _has_users_table(db):
+            statement = statement.where(~sender_email_matches(user.email))
     elif not user.is_admin:
         return []
 
