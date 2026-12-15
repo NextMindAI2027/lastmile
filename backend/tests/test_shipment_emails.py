@@ -7,14 +7,25 @@ from decimal import Decimal
 from unittest.mock import patch
 from uuid import UUID, uuid4
 
+from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from app.auth.models import AppUser
+from app.auth.schemas import AuthenticatedUser
+from app.auth.security import get_current_user
 from app.core.config import settings
+from app.db.session import get_db
+from app.main import app
 from app.shipments.email_notifications import notify_shipment_transition
-from app.shipments.models import ShipmentContact, ShipmentRecord, ShipmentStatusHistory
+from app.shipments.models import (
+    BidRecord,
+    DeliveryValidation,
+    ShipmentContact,
+    ShipmentRecord,
+    ShipmentStatusHistory,
+)
 
 SENDER_ID = UUID("11111111-1111-4111-8111-111111111111")
 RECIPIENT_ID = UUID("22222222-2222-4222-8222-222222222222")
@@ -59,6 +70,8 @@ class ShipmentEmailNotificationTests(unittest.TestCase):
             ShipmentRecord.__table__,
             ShipmentContact.__table__,
             ShipmentStatusHistory.__table__,
+            BidRecord.__table__,
+            DeliveryValidation.__table__,
         ):
             table.create(self.engine)
         self.Session = sessionmaker(bind=self.engine, expire_on_commit=False)
@@ -209,6 +222,57 @@ class ShipmentEmailNotificationTests(unittest.TestCase):
                 notify_shipment_transition(db, shipment, "EN_PUJA", "PENDIENTE_RECOGIDA")
 
         fake_send.assert_not_called()
+
+    def test_delivered_sender_email_waits_for_carrier_validation(self) -> None:
+        now = datetime.now(timezone.utc)
+        with self.Session() as db:
+            shipment = db.get(ShipmentRecord, self.shipment_id)
+            shipment.estado = "ENTREGADO"
+            shipment.hora_recogida_real = now
+            shipment.hora_entrega_real = now
+            db.add(
+                ShipmentStatusHistory(
+                    id=uuid4(),
+                    shipment_id=self.shipment_id,
+                    from_status="EN_TRANSITO",
+                    to_status="ENTREGADO",
+                    actor_id=RECIPIENT_ID,
+                    observation="",
+                    occurred_at=now,
+                    operation="reception",
+                )
+            )
+            db.commit()
+
+        client = TestClient(app)
+        self.addCleanup(client.close)
+        self.addCleanup(app.dependency_overrides.clear)
+        app.dependency_overrides[get_db] = self._override_db
+        app.dependency_overrides[get_current_user] = lambda: AuthenticatedUser(
+            id=str(CARRIER_ID),
+            email="carrier@example.com",
+            name="Transportador",
+            role="transportista",
+            is_admin=False,
+        )
+        with patch("app.shipments.router.notify_shipment_transition") as notify:
+            first = client.post(
+                f"/api/v1/shipments/{self.shipment_id}/validacion-entrega",
+                json={"comment": "Entrega verificada"},
+            )
+            self.assertEqual(200, first.status_code, first.text)
+            notify.assert_called_once()
+
+            second = client.post(
+                f"/api/v1/shipments/{self.shipment_id}/validacion-entrega",
+                json={"comment": "Comentario actualizado"},
+            )
+            self.assertEqual(200, second.status_code, second.text)
+            notify.assert_called_once()
+
+    def _override_db(self):
+        with self.Session() as db:
+            yield db
 
     def test_is_transition_emails_false_disables_notifications(self) -> None:
         with self.Session() as db:

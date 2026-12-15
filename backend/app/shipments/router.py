@@ -645,7 +645,6 @@ def confirm_reception(
     add_delivery_chat_message(db, shipment, user_id, now)
     db.commit()
     db.refresh(shipment)
-    notify_shipment_transition(db, shipment, "EN_TRANSITO", "ENTREGADO")
     return _shipment_response(db, shipment)
 
 
@@ -719,7 +718,6 @@ def confirm_group_reception(
 
     now = datetime.now(timezone.utc)
     observacion = (command.observacion or "").strip()
-    transitioned: list[ShipmentRecord] = []
     for shipment in shipments:
         if shipment.estado == "ENTREGADO":
             continue
@@ -743,13 +741,10 @@ def confirm_group_reception(
         record_carrier_delivery_delay(db, shipment, now)
         shipment.updated_at = now
         add_delivery_chat_message(db, shipment, user_id, now)
-        transitioned.append(shipment)
 
     db.commit()
     for shipment in shipments:
         db.refresh(shipment)
-    for shipment in transitioned:
-        notify_shipment_transition(db, shipment, "EN_TRANSITO", "ENTREGADO")
     return [_shipment_response(db, shipment) for shipment in shipments]
 
 
@@ -1638,6 +1633,7 @@ def save_delivery_validation(
     record = db.scalar(
         select(DeliveryValidation).where(DeliveryValidation.shipment_id == shipment.id)
     )
+    is_new_validation = record is None
     if record is None:
         record = DeliveryValidation(
             id=uuid4(),
@@ -1656,6 +1652,22 @@ def save_delivery_validation(
     record.updated_at = now
     db.commit()
     db.refresh(record)
+
+    if is_new_validation:
+        delivery_operation = db.scalar(
+            select(ShipmentStatusHistory.operation)
+            .where(
+                ShipmentStatusHistory.shipment_id == shipment.id,
+                ShipmentStatusHistory.to_status == "ENTREGADO",
+            )
+            .order_by(
+                ShipmentStatusHistory.occurred_at.desc(),
+                ShipmentStatusHistory.id.desc(),
+            )
+            .limit(1)
+        )
+        if delivery_operation in (None, "reception", "group_reception"):
+            notify_shipment_transition(db, shipment, "EN_TRANSITO", "ENTREGADO")
 
     return DeliveryValidationOut(
         shipment_id=str(record.shipment_id),
