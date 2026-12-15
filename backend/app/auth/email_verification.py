@@ -7,6 +7,7 @@ from pathlib import Path
 from urllib.parse import quote
 from uuid import uuid4
 
+from app.core.timezone import to_local
 from app.auth.models import AppUser
 from app.auth.security import (
     EMAIL_VERIFICATION_TTL_SECONDS,
@@ -23,9 +24,7 @@ TEMPLATE_PATH = Path(__file__).resolve().parents[1] / "email" / "templates" / "d
 
 
 def _format_datetime(value: datetime) -> str:
-    if value.tzinfo is None:
-        value = value.replace(tzinfo=UTC)
-    return value.astimezone(UTC).strftime("%d/%m/%Y %H:%M UTC")
+    return to_local(value).strftime("%d/%m/%Y %H:%M")
 
 
 def _build_action_url(base_url: str, path: str, token: str) -> str:
@@ -43,6 +42,7 @@ def send_registration_confirmation_email(user: AppUser) -> None:
     template = TEMPLATE_PATH.read_text(encoding="utf-8")
 
     context = {
+        "URL_LOGO": f"{base_url}/logo-envio-facil-email.png",
         "NOMBRE_USUARIO": user.name,
         "EMAIL_USUARIO": user.email,
         "ROL_USUARIO": normalize_role(user.role),

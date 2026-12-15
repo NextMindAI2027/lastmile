@@ -41,6 +41,7 @@ export interface AuthenticatedUser {
   account_type_id?: number;
   account_type?: 'Freemium' | 'Premium';
   is_verified?: boolean;
+  requires_email_validation?: boolean;
 }
 
 export interface AuthSession {
@@ -336,7 +337,8 @@ export async function registerAccount(data: RegisterRequest): Promise<AuthSessio
   });
   if (!response.ok) throw new Error(await getErrorMessage(response));
   const session = (await response.json()) as AuthSession;
-  if (IsDobleOptIn) clearStoredSession();
+  const requiresValidation = session.user.requires_email_validation ?? IsDobleOptIn;
+  if (requiresValidation) clearStoredSession();
   else storeSession(session);
   return session;
 }
@@ -435,4 +437,5 @@ export async function updateMyProfile(
 
 export * from './shipments';
 export * from './admin';
+export * from './adminSettings';
 export * from './shippingRoutes';

@@ -2,14 +2,13 @@
 
 from datetime import UTC, datetime
 from uuid import UUID, uuid4
-from zoneinfo import ZoneInfo
 
 from sqlalchemy.orm import Session
 
 from app.chat.models import ChatMessageRecord
+from app.core.timezone import get_timezone, to_local
 from app.shipments.models import ShipmentRecord
 
-DELIVERY_CHAT_TIMEZONE = ZoneInfo("America/Bogota")
 DELIVERY_RECEIPT_PATH = "/app/confirmacionexitosa?shipmentId={shipment_id}"
 
 
@@ -23,11 +22,12 @@ def delivery_chat_body(shipment: ShipmentRecord, delivered_at: datetime) -> str:
         if delivered_at.tzinfo is not None
         else delivered_at.replace(tzinfo=UTC)
     )
-    local = moment.astimezone(DELIVERY_CHAT_TIMEZONE)
+    local = to_local(moment)
     stamp = local.strftime("%d/%m/%Y a las %H:%M")
+    zone_label = "hora Colombia" if str(get_timezone()) == "America/Bogota" else "hora local"
     receipt = DELIVERY_RECEIPT_PATH.format(shipment_id=shipment.id)
     return (
-        f"El envío {shipment_code(shipment)} fue entregado el {stamp} (hora Colombia). "
+        f"El envío {shipment_code(shipment)} fue entregado el {stamp} ({zone_label}). "
         f"Consulta el recibo: {receipt}"
     )
 

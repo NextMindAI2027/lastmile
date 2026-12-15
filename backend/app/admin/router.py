@@ -1,5 +1,5 @@
 from collections import Counter
-from datetime import date, datetime, time, timedelta
+from datetime import date, datetime, timedelta
 from typing import Literal
 from uuid import UUID
 
@@ -32,6 +32,7 @@ from app.auth.guards import require_permission
 from app.auth.models import AppUser
 from app.auth.schemas import AuthenticatedUser
 from app.auth.security import normalize_role
+from app.core.timezone import local_day_start, local_today, to_local
 from app.db.session import get_db
 from app.events.models import StoredEvent
 from app.incidents.models import ShipmentIncidentRecord
@@ -42,7 +43,7 @@ router = APIRouter(prefix="/admin", tags=["administración"])
 
 
 def _start_of_day(day: date) -> datetime:
-    return datetime.combine(day, time.min).astimezone()
+    return local_day_start(day)
 
 
 def _actor_users(db: Session, events: list[StoredEvent]) -> dict[str, AppUser]:
@@ -80,7 +81,7 @@ def get_summary(
     db: Session = Depends(get_db),
     _admin: AuthenticatedUser = Depends(require_permission("dashboard:read_all", admin_only=True)),
 ) -> AdminSummaryRead:
-    today = date.today()
+    today = local_today()
     start_day = today - timedelta(days=days - 1)
     start_at = _start_of_day(start_day)
     today_at = _start_of_day(today)
@@ -146,9 +147,9 @@ def get_summary(
         )
     ).all()
 
-    packages_by_day = Counter(value.date().isoformat() for value in package_dates if value)
-    deliveries_by_day = Counter(value.date().isoformat() for value in delivery_dates if value)
-    events_by_day = Counter(event.occurred_at.date().isoformat() for event in period_events)
+    packages_by_day = Counter(to_local(value).date().isoformat() for value in package_dates if value)
+    deliveries_by_day = Counter(to_local(value).date().isoformat() for value in delivery_dates if value)
+    events_by_day = Counter(to_local(event.occurred_at).date().isoformat() for event in period_events)
 
     series = [
         AdminSeriesPoint(

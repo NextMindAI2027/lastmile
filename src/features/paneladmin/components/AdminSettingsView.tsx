@@ -1,0 +1,644 @@
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import type {
+  AdminDatabaseSettings,
+  AdminDatabaseSslMode,
+  AdminDatabaseTestResult,
+  AdminEmailSettings,
+  AdminEmailSettingsUpdate,
+  AdminGlobalSettings,
+  AdminSystemSettings,
+  AuthSession,
+} from '../../../services/auth';
+import {
+  getAdminSettings,
+  testAdminDatabaseConnection,
+  updateAdminDatabaseSettings,
+  updateAdminEmailSettings,
+  updateAdminGlobalSettings,
+} from '../../../services/auth';
+import type { PanelAdminToastType } from '../models/paneladmin.model';
+import { errorMessage } from '../utils/paneladmin.helpers';
+import './admin-settings.css';
+
+type Props = {
+  session: AuthSession;
+  onNotify: (message: string, type?: PanelAdminToastType) => void;
+};
+
+interface EmailFormState {
+  enabled: boolean;
+  smtp_host: string;
+  smtp_port: string;
+  smtp_username: string;
+  smtp_password: string;
+  clear_password: boolean;
+  smtp_use_starttls: boolean;
+  smtp_use_ssl: boolean;
+  smtp_timeout_seconds: string;
+  from_address: string;
+  from_name: string;
+}
+
+interface GlobalFormState {
+  is_doble_opt_in: boolean;
+  blockchain_on: boolean;
+  frontend_url: string;
+  timezone: string;
+}
+
+const LATAM_TIMEZONES = [
+  'America/Bogota',
+  'America/Mexico_City',
+  'America/Guatemala',
+  'America/Costa_Rica',
+  'America/Panama',
+  'America/Lima',
+  'America/Guayaquil',
+  'America/Caracas',
+  'America/La_Paz',
+  'America/Santiago',
+  'America/Argentina/Buenos_Aires',
+  'America/Montevideo',
+  'America/Asuncion',
+  'America/Sao_Paulo',
+  'America/Santo_Domingo',
+  'America/Puerto_Rico',
+  'America/Havana',
+  'America/Jamaica',
+  'America/Port-au-Prince',
+];
+
+interface DatabaseFormState {
+  host: string;
+  port: string;
+  database: string;
+  username: string;
+  password: string;
+  clear_password: boolean;
+  ssl_mode: AdminDatabaseSslMode;
+}
+
+const SSL_MODES: AdminDatabaseSslMode[] = ['disable', 'prefer', 'require', 'verify-ca', 'verify-full'];
+
+function emailFormFrom(settings: AdminEmailSettings): EmailFormState {
+  return {
+    enabled: settings.enabled,
+    smtp_host: settings.smtp_host,
+    smtp_port: String(settings.smtp_port),
+    smtp_username: settings.smtp_username,
+    smtp_password: '',
+    clear_password: false,
+    smtp_use_starttls: settings.smtp_use_starttls,
+    smtp_use_ssl: settings.smtp_use_ssl,
+    smtp_timeout_seconds: String(settings.smtp_timeout_seconds),
+    from_address: settings.from_address,
+    from_name: settings.from_name,
+  };
+}
+
+function globalFormFrom(settings: AdminGlobalSettings): GlobalFormState {
+  return {
+    is_doble_opt_in: settings.is_doble_opt_in,
+    blockchain_on: settings.blockchain_on,
+    frontend_url: settings.frontend_url,
+    timezone: settings.timezone || 'America/Bogota',
+  };
+}
+
+function databaseFormFrom(settings: AdminDatabaseSettings): DatabaseFormState {
+  return {
+    host: settings.host,
+    port: String(settings.port),
+    database: settings.database,
+    username: settings.username,
+    password: '',
+    clear_password: false,
+    ssl_mode: settings.ssl_mode,
+  };
+}
+
+export default function AdminSettingsView({ session, onNotify }: Props) {
+  const [settings, setSettings] = useState<AdminSystemSettings | null>(null);
+  const [emailForm, setEmailForm] = useState<EmailFormState | null>(null);
+  const [globalForm, setGlobalForm] = useState<GlobalFormState | null>(null);
+  const [databaseForm, setDatabaseForm] = useState<DatabaseFormState | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [savingSection, setSavingSection] = useState<'email' | 'global' | 'database' | null>(null);
+  const [testingDatabase, setTestingDatabase] = useState(false);
+  const [databaseTest, setDatabaseTest] = useState<AdminDatabaseTestResult | null>(null);
+
+  const applyLoadedSettings = useCallback((data: AdminSystemSettings) => {
+    setSettings(data);
+    setEmailForm(emailFormFrom(data.email));
+    setGlobalForm(globalFormFrom(data.global_variables));
+    setDatabaseForm(databaseFormFrom(data.database));
+  }, []);
+
+  const loadSettings = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const data = await getAdminSettings(session);
+      applyLoadedSettings(data);
+    } catch (cause) {
+      const message = errorMessage(cause, 'No fue posible cargar la configuración del sistema');
+      setError(message);
+    } finally {
+      setLoading(false);
+    }
+  }, [applyLoadedSettings, session]);
+
+  useEffect(() => {
+    void loadSettings();
+  }, [loadSettings]);
+
+  const saveEmail = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!emailForm) return;
+    setSavingSection('email');
+    try {
+      const payload: AdminEmailSettingsUpdate = {
+        enabled: emailForm.enabled,
+        smtp_host: emailForm.smtp_host.trim(),
+        smtp_port: Number(emailForm.smtp_port),
+        smtp_username: emailForm.smtp_username.trim(),
+        clear_password: emailForm.clear_password,
+        smtp_use_starttls: emailForm.smtp_use_starttls,
+        smtp_use_ssl: emailForm.smtp_use_ssl,
+        smtp_timeout_seconds: Number(emailForm.smtp_timeout_seconds),
+        from_address: emailForm.from_address.trim(),
+        from_name: emailForm.from_name.trim(),
+      };
+      if (emailForm.smtp_password) payload.smtp_password = emailForm.smtp_password;
+      const updated = await updateAdminEmailSettings(session, payload);
+      setSettings(current => (current ? { ...current, email: updated } : current));
+      setEmailForm(emailFormFrom(updated));
+      onNotify('Configuración de correo guardada correctamente', 'success');
+    } catch (cause) {
+      onNotify(errorMessage(cause, 'No fue posible guardar la configuración de correo'), 'error');
+    } finally {
+      setSavingSection(null);
+    }
+  };
+
+  const saveGlobal = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!globalForm) return;
+    setSavingSection('global');
+    try {
+      const updated = await updateAdminGlobalSettings(session, {
+        is_doble_opt_in: globalForm.is_doble_opt_in,
+        blockchain_on: globalForm.blockchain_on,
+        frontend_url: globalForm.frontend_url.trim(),
+        timezone: globalForm.timezone.trim(),
+      });
+      setSettings(current => (current ? { ...current, global_variables: updated } : current));
+      setGlobalForm(globalFormFrom(updated));
+      onNotify('Variables globales actualizadas correctamente', 'success');
+    } catch (cause) {
+      onNotify(errorMessage(cause, 'No fue posible guardar las variables globales'), 'error');
+    } finally {
+      setSavingSection(null);
+    }
+  };
+
+  const databasePayload = () => {
+    if (!databaseForm) return null;
+    const payload = {
+      host: databaseForm.host.trim(),
+      port: Number(databaseForm.port),
+      database: databaseForm.database.trim(),
+      username: databaseForm.username.trim(),
+      clear_password: databaseForm.clear_password,
+      ssl_mode: databaseForm.ssl_mode,
+      ...(databaseForm.password ? { password: databaseForm.password } : {}),
+    };
+    return payload;
+  };
+
+  const saveDatabase = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const payload = databasePayload();
+    if (!payload) return;
+    setSavingSection('database');
+    try {
+      const updated = await updateAdminDatabaseSettings(session, payload);
+      setSettings(current => (current ? { ...current, database: updated } : current));
+      setDatabaseForm(databaseFormFrom(updated));
+      onNotify('Configuración de base de datos guardada correctamente', 'success');
+    } catch (cause) {
+      onNotify(errorMessage(cause, 'No fue posible guardar la configuración de base de datos'), 'error');
+    } finally {
+      setSavingSection(null);
+    }
+  };
+
+  const testDatabase = async () => {
+    const payload = databasePayload();
+    if (!payload) return;
+    setTestingDatabase(true);
+    setDatabaseTest(null);
+    try {
+      const result = await testAdminDatabaseConnection(session, payload);
+      setDatabaseTest(result);
+    } catch (cause) {
+      setDatabaseTest({
+        ok: false,
+        message: errorMessage(cause, 'No fue posible probar la conexión'),
+      });
+    } finally {
+      setTestingDatabase(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="glass-card admin-settings-state">
+        <span className="admin-settings-spinner" aria-hidden="true" />
+        <span>Cargando configuración del sistema...</span>
+      </div>
+    );
+  }
+
+  if (error || !settings || !emailForm || !globalForm || !databaseForm) {
+    return (
+      <div className="glass-card admin-settings-state">
+        <div className="admin-settings-error" role="alert">{error || 'No hay configuración disponible'}</div>
+        <button className="btn btn-primary" type="button" onClick={() => void loadSettings()}>
+          Reintentar
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="admin-settings-grid">
+      <form className="glass-card admin-settings-card" id="adminEmailSettingsForm" onSubmit={event => void saveEmail(event)}>
+        <div className="card-header">
+          <div>
+            <div className="card-title">
+              <span className="icon">✉️</span>
+              <span>Configuración de emailing</span>
+            </div>
+            <div className="card-subtitle">Servidor SMTP y remitente de los correos del sistema</div>
+          </div>
+        </div>
+
+        <div className="admin-settings-fields">
+          <label className="admin-settings-switch admin-settings-span-2">
+            <input
+              id="emailEnabled"
+              type="checkbox"
+              checked={emailForm.enabled}
+              onChange={event => setEmailForm({ ...emailForm, enabled: event.target.checked })}
+            />
+            <span>
+              <strong>Servicio de correo habilitado</strong>
+              <small>Activa el envío de correos (doble opt-in, incidentes y notificaciones).</small>
+            </span>
+          </label>
+
+          <label className="admin-settings-field admin-settings-span-2">
+            <span>Servidor SMTP</span>
+            <input
+              id="emailSmtpHost"
+              type="text"
+              value={emailForm.smtp_host}
+              placeholder="smtp.gmail.com"
+              onChange={event => setEmailForm({ ...emailForm, smtp_host: event.target.value })}
+            />
+          </label>
+
+          <label className="admin-settings-field">
+            <span>Puerto SMTP</span>
+            <input
+              id="emailSmtpPort"
+              type="number"
+              min={1}
+              max={65535}
+              value={emailForm.smtp_port}
+              onChange={event => setEmailForm({ ...emailForm, smtp_port: event.target.value })}
+            />
+          </label>
+
+          <label className="admin-settings-field">
+            <span>Tiempo de espera (segundos)</span>
+            <input
+              id="emailTimeout"
+              type="number"
+              min={1}
+              max={120}
+              step={0.5}
+              value={emailForm.smtp_timeout_seconds}
+              onChange={event => setEmailForm({ ...emailForm, smtp_timeout_seconds: event.target.value })}
+            />
+          </label>
+
+          <label className="admin-settings-field">
+            <span>Usuario SMTP</span>
+            <input
+              id="emailSmtpUsername"
+              type="text"
+              autoComplete="off"
+              value={emailForm.smtp_username}
+              placeholder="correo@dominio.com"
+              onChange={event => setEmailForm({ ...emailForm, smtp_username: event.target.value })}
+            />
+          </label>
+
+          <label className="admin-settings-field">
+            <span>Contraseña SMTP</span>
+            <input
+              id="emailSmtpPassword"
+              type="password"
+              autoComplete="new-password"
+              value={emailForm.smtp_password}
+              placeholder={settings.email.smtp_password_configured ? '•••••••• (dejar vacío para mantener)' : 'Sin configurar'}
+              onChange={event => setEmailForm({ ...emailForm, smtp_password: event.target.value })}
+            />
+          </label>
+
+          <label className="admin-settings-switch">
+            <input
+              id="emailStarttls"
+              type="checkbox"
+              checked={emailForm.smtp_use_starttls}
+              onChange={event => setEmailForm({
+                ...emailForm,
+                smtp_use_starttls: event.target.checked,
+                ...(event.target.checked ? { smtp_use_ssl: false } : {}),
+              })}
+            />
+            <span>
+              <strong>Usar STARTTLS</strong>
+              <small>Recomendado para el puerto 587.</small>
+            </span>
+          </label>
+
+          <label className="admin-settings-switch">
+            <input
+              id="emailSsl"
+              type="checkbox"
+              checked={emailForm.smtp_use_ssl}
+              onChange={event => setEmailForm({
+                ...emailForm,
+                smtp_use_ssl: event.target.checked,
+                ...(event.target.checked ? { smtp_use_starttls: false } : {}),
+              })}
+            />
+            <span>
+              <strong>Usar SSL</strong>
+              <small>Habitual para el puerto 465.</small>
+            </span>
+          </label>
+
+          <label className="admin-settings-switch">
+            <input
+              id="emailClearPassword"
+              type="checkbox"
+              checked={emailForm.clear_password}
+              onChange={event => setEmailForm({ ...emailForm, clear_password: event.target.checked })}
+            />
+            <span>
+              <strong>Limpiar contraseña</strong>
+              <small>Elimina la contraseña SMTP guardada.</small>
+            </span>
+          </label>
+
+          <label className="admin-settings-field">
+            <span>Correo remitente</span>
+            <input
+              id="emailFromAddress"
+              type="email"
+              value={emailForm.from_address}
+              placeholder="no-reply@dominio.com"
+              onChange={event => setEmailForm({ ...emailForm, from_address: event.target.value })}
+            />
+          </label>
+
+          <label className="admin-settings-field">
+            <span>Nombre del remitente</span>
+            <input
+              id="emailFromName"
+              type="text"
+              value={emailForm.from_name}
+              onChange={event => setEmailForm({ ...emailForm, from_name: event.target.value })}
+            />
+          </label>
+        </div>
+
+        <div className="admin-settings-actions">
+          <button className="btn btn-primary" id="saveEmailSettings" type="submit" disabled={savingSection !== null}>
+            {savingSection === 'email' ? 'Guardando...' : 'Guardar emailing'}
+          </button>
+        </div>
+      </form>
+
+      <form className="glass-card admin-settings-card" id="adminGlobalSettingsForm" onSubmit={event => void saveGlobal(event)}>
+        <div className="card-header">
+          <div>
+            <div className="card-title">
+              <span className="icon">🌐</span>
+              <span>Variables globales</span>
+            </div>
+            <div className="card-subtitle">Parámetros generales de operación del sistema</div>
+          </div>
+        </div>
+
+        <div className="admin-settings-fields">
+          <label className="admin-settings-switch admin-settings-span-2">
+            <input
+              id="globalIsDobleOptIn"
+              type="checkbox"
+              checked={globalForm.is_doble_opt_in}
+              onChange={event => setGlobalForm({ ...globalForm, is_doble_opt_in: event.target.checked })}
+            />
+            <span>
+              <strong>IsDobleOptIn</strong>
+              <small>Exige que los usuarios registrados validen su correo electrónico antes de acceder.</small>
+            </span>
+          </label>
+
+          <label className="admin-settings-switch admin-settings-span-2">
+            <input
+              id="globalBlockchainOn"
+              type="checkbox"
+              checked={globalForm.blockchain_on}
+              onChange={event => setGlobalForm({ ...globalForm, blockchain_on: event.target.checked })}
+            />
+            <span>
+              <strong>Blockchain activo</strong>
+              <small>Incluye el anclaje blockchain en los recibos generados.</small>
+            </span>
+          </label>
+
+          <label className="admin-settings-field">
+            <span>Zona horaria del sistema</span>
+            <input
+              id="globalTimezone"
+              type="text"
+              list="latamTimezones"
+              value={globalForm.timezone}
+              placeholder="America/Bogota"
+              onChange={event => setGlobalForm({ ...globalForm, timezone: event.target.value })}
+            />
+            <datalist id="latamTimezones">
+              {LATAM_TIMEZONES.map(zone => (
+                <option key={zone} value={zone} />
+              ))}
+            </datalist>
+            <small>Latinoamérica y el Caribe (formato IANA, ej. America/Bogota).</small>
+          </label>
+
+          <label className="admin-settings-field">
+            <span>URL pública del frontend</span>
+            <input
+              id="globalFrontendUrl"
+              type="url"
+              value={globalForm.frontend_url}
+              placeholder="https://tudominio.com"
+              onChange={event => setGlobalForm({ ...globalForm, frontend_url: event.target.value })}
+            />
+            <small>Se usa para construir los enlaces de confirmación enviados por correo.</small>
+          </label>
+        </div>
+
+        <div className="admin-settings-actions">
+          <button className="btn btn-primary" id="saveGlobalSettings" type="submit" disabled={savingSection !== null}>
+            {savingSection === 'global' ? 'Guardando...' : 'Guardar variables globales'}
+          </button>
+        </div>
+      </form>
+
+      <form className="glass-card admin-settings-card admin-settings-span-2" id="adminDatabaseSettingsForm" onSubmit={event => void saveDatabase(event)}>
+        <div className="card-header">
+          <div>
+            <div className="card-title">
+              <span className="icon">🗄️</span>
+              <span>Configuración de base de datos</span>
+            </div>
+            <div className="card-subtitle">Conexión PostgreSQL utilizada por el sistema</div>
+          </div>
+          <span className={`admin-settings-db-status ${databaseTest ? (databaseTest.ok ? 'ok' : 'fail') : ''}`}>
+            {databaseTest ? (databaseTest.ok ? 'Conexión verificada' : 'Conexión fallida') : 'Sin probar'}
+          </span>
+        </div>
+
+        <div className="admin-settings-fields admin-settings-fields-3">
+          <label className="admin-settings-field">
+            <span>Host</span>
+            <input
+              id="dbHost"
+              type="text"
+              value={databaseForm.host}
+              placeholder="localhost"
+              onChange={event => setDatabaseForm({ ...databaseForm, host: event.target.value })}
+            />
+          </label>
+
+          <label className="admin-settings-field">
+            <span>Puerto</span>
+            <input
+              id="dbPort"
+              type="number"
+              min={1}
+              max={65535}
+              value={databaseForm.port}
+              onChange={event => setDatabaseForm({ ...databaseForm, port: event.target.value })}
+            />
+          </label>
+
+          <label className="admin-settings-field">
+            <span>SSL Mode</span>
+            <select
+              id="dbSslMode"
+              value={databaseForm.ssl_mode}
+              onChange={event => setDatabaseForm({
+                ...databaseForm,
+                ssl_mode: event.target.value as AdminDatabaseSslMode,
+              })}
+            >
+              {SSL_MODES.map(mode => (
+                <option key={mode} value={mode}>{mode}</option>
+              ))}
+            </select>
+          </label>
+
+          <label className="admin-settings-field">
+            <span>Base de datos</span>
+            <input
+              id="dbName"
+              type="text"
+              value={databaseForm.database}
+              placeholder="lastmiledata"
+              onChange={event => setDatabaseForm({ ...databaseForm, database: event.target.value })}
+            />
+          </label>
+
+          <label className="admin-settings-field">
+            <span>Usuario</span>
+            <input
+              id="dbUsername"
+              type="text"
+              autoComplete="off"
+              value={databaseForm.username}
+              onChange={event => setDatabaseForm({ ...databaseForm, username: event.target.value })}
+            />
+          </label>
+
+          <label className="admin-settings-field">
+            <span>Contraseña</span>
+            <input
+              id="dbPassword"
+              type="password"
+              autoComplete="new-password"
+              value={databaseForm.password}
+              placeholder={settings.database.password_configured ? '•••••••• (dejar vacío para mantener)' : 'Sin configurar'}
+              onChange={event => setDatabaseForm({ ...databaseForm, password: event.target.value })}
+            />
+          </label>
+
+          <label className="admin-settings-switch admin-settings-span-2">
+            <input
+              id="dbClearPassword"
+              type="checkbox"
+              checked={databaseForm.clear_password}
+              onChange={event => setDatabaseForm({ ...databaseForm, clear_password: event.target.checked })}
+            />
+            <span>
+              <strong>Limpiar contraseña</strong>
+              <small>Elimina la contraseña de la base de datos guardada.</small>
+            </span>
+          </label>
+
+          <div className="admin-settings-url admin-settings-span-2">
+            <span>URL de conexión actual</span>
+            <code>{settings.database.database_url}</code>
+          </div>
+        </div>
+
+        {databaseTest && (
+          <div className={`admin-settings-test-result ${databaseTest.ok ? 'ok' : 'fail'}`} role="status">
+            {databaseTest.message}
+          </div>
+        )}
+
+        <div className="admin-settings-actions">
+          <button
+            className="btn btn-ghost"
+            id="testDatabaseConnection"
+            type="button"
+            onClick={() => void testDatabase()}
+            disabled={testingDatabase || savingSection !== null}
+          >
+            {testingDatabase ? 'Probando...' : 'Probar conexión'}
+          </button>
+          <button className="btn btn-primary" id="saveDatabaseSettings" type="submit" disabled={savingSection !== null}>
+            {savingSection === 'database' ? 'Guardando...' : 'Guardar base de datos'}
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}

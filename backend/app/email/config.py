@@ -1,4 +1,6 @@
+from collections.abc import Mapping
 from pathlib import Path
+from typing import Any
 
 from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -46,3 +48,11 @@ class EmailSettings(BaseSettings):
 
 
 email_settings = EmailSettings()
+
+
+def apply_email_settings(values: Mapping[str, Any]) -> EmailSettings:
+    """Valida y aplica en caliente una configuración de correo."""
+    validated = EmailSettings(**dict(values))
+    for field_name in EmailSettings.model_fields:
+        setattr(email_settings, field_name, getattr(validated, field_name))
+    return email_settings

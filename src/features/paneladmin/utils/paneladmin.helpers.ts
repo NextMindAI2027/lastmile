@@ -38,6 +38,10 @@ export const VIEW_META: Record<PanelAdminView, PanelAdminViewMeta> = {
     title: '⛓️ Nodos',
     subtitle: 'Nodos de la red (usuarios con bc_node_id)',
   },
+  settings: {
+    title: '⚙️ Configuración',
+    subtitle: 'Emailing, variables globales y base de datos del sistema',
+  },
 };
 
 const ROLE_LABELS: Record<string, string> = {

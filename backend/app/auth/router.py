@@ -70,14 +70,16 @@ def _account_type_fields(user: AppUser) -> dict:
 
 
 def _authenticated_user(user: AppUser, active_role: str | None = None) -> AuthenticatedUser:
+    is_admin = normalize_role(user.role) == "administrador"
     return AuthenticatedUser(
         id=str(user.id),
         email=user.email,
         name=user.name,
         role=normalize_role(active_role or user.role),
-        is_admin=normalize_role(user.role) == "administrador",
+        is_admin=is_admin,
         usage_type=user.usage_type,
         is_verified=bool(getattr(user, "is_verified", True)),
+        requires_email_validation=settings.is_doble_opt_in and not is_admin,
         **_account_type_fields(user),
     )
 
@@ -125,7 +127,11 @@ def login(command: LoginCommand, db: Session = Depends(get_db)):
     if not matching:
         raise HTTPException(status_code=401, detail="Correo o contraseña incorrectos")
     if settings.is_doble_opt_in:
-        matching = [user for user in matching if user.is_verified]
+        matching = [
+            user
+            for user in matching
+            if normalize_role(user.role) == "administrador" or user.is_verified
+        ]
         if not matching:
             raise HTTPException(status_code=403, detail=EMAIL_NOT_VERIFIED_MESSAGE)
     if len(matching) == 1 and normalize_role(matching[0].role) != "administrador":
@@ -176,7 +182,11 @@ def select_profile(command: SelectProfileCommand, db: Session = Depends(get_db))
     )
     if user is None:
         raise HTTPException(status_code=401, detail="El perfil ya no está disponible")
-    if settings.is_doble_opt_in and not user.is_verified:
+    if (
+        settings.is_doble_opt_in
+        and not user.is_verified
+        and normalize_role(user.role) != "administrador"
+    ):
         raise HTTPException(status_code=403, detail=EMAIL_NOT_VERIFIED_MESSAGE)
     if active_role is not None and normalize_role(user.role) != "administrador":
         raise HTTPException(status_code=401, detail="El perfil administrador ya no está disponible")

@@ -214,7 +214,11 @@ def get_current_user(
     if user is None:
         raise HTTPException(status_code=401, detail="Usuario inactivo o inexistente",
                             headers={"WWW-Authenticate": "Bearer"})
-    if settings.is_doble_opt_in and not bool(getattr(user, "is_verified", True)):
+    if (
+        settings.is_doble_opt_in
+        and not bool(getattr(user, "is_verified", True))
+        and normalize_role(user.role) != "administrador"
+    ):
         raise HTTPException(status_code=403, detail=EMAIL_NOT_VERIFIED_MESSAGE)
     if token_version != int(getattr(user, "token_version", 0) or 0):
         raise HTTPException(status_code=401, detail="Sesión revocada. Inicia sesión de nuevo.",
@@ -238,14 +242,16 @@ def get_current_user(
 
     account_type_id = user.account_type_id or 1
     account_type = user.account_type_record.name if user.account_type_record else "Freemium"
+    is_admin = database_role == "administrador"
     return AuthenticatedUser(
         id=str(user.id),
         email=user.email,
         name=user.name,
         role=active_role,
-        is_admin=database_role == "administrador",
+        is_admin=is_admin,
         usage_type=user.usage_type,
         account_type_id=account_type_id,
         account_type=account_type,
         is_verified=bool(getattr(user, "is_verified", True)),
+        requires_email_validation=settings.is_doble_opt_in and not is_admin,
     )

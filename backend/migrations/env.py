@@ -19,6 +19,7 @@ from app.ratings import models as rating_models  # noqa: F401 - registra metadat
 from app.referrals import models as referral_models  # noqa: F401 - registra metadata de referidos
 from app.shipments import models as shipment_models  # noqa: F401 - registra metadata de envíos
 from app.shipping_routes import models as shipping_route_models  # noqa: F401 - registra metadata de rutas
+from app.system_settings import models as system_settings_models  # noqa: F401 - registra configuración global
 from app.vehicles import models as vehicle_models  # noqa: F401 - registra metadata de vehículos
 
 config = context.config

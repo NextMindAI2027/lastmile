@@ -28,6 +28,7 @@ from sqlalchemy.orm import Session
 
 from app.auth.models import AppUser
 from app.core.config import settings
+from app.core.timezone import to_local
 from app.ratings.models import ShipmentRatingRecord
 from app.ratings.schemas import RatingRead
 from app.shipments.attachments import ATTACHMENT_KIND_LABELS, ATTACHMENT_KINDS
@@ -40,7 +41,6 @@ ORANGE = colors.HexColor("#f97316")
 LIGHT = colors.HexColor("#f3f6fb")
 MUTED = colors.HexColor("#5f6b7a")
 BORDER = colors.HexColor("#d9e1ec")
-BOGOTA = timezone(timedelta(hours=-5))
 
 STATUS_LABELS = {
     "EN_PUJA": "En puja",
@@ -83,17 +83,13 @@ def _number(value: Decimal | None, suffix: str) -> str:
 def _date(value: datetime | None) -> str:
     if value is None:
         return "No registrada"
-    if value.tzinfo is None:
-        value = value.replace(tzinfo=timezone.utc)
-    return value.astimezone(BOGOTA).strftime("%d/%m/%Y %H:%M")
+    return to_local(value).strftime("%d/%m/%Y %H:%M")
 
 
 def _short_date(value: datetime | None) -> str:
     if value is None:
         return "No registrada"
-    if value.tzinfo is None:
-        value = value.replace(tzinfo=timezone.utc)
-    return value.astimezone(BOGOTA).strftime("%d/%m/%Y")
+    return to_local(value).strftime("%d/%m/%Y")
 
 
 def _text(value: str | None, fallback: str = "No registrado") -> str:

@@ -1,10 +1,11 @@
 from collections import defaultdict
-from datetime import date, datetime, time, timedelta
+from datetime import timedelta
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.auth.models import AppUser
+from app.core.timezone import local_day_start, local_today
 from app.incidents.models import ShipmentIncidentRecord
 from app.shipments.models import ShipmentRecord, ShipmentStatusHistory
 from app.shipments.visibility import exclude_route_packages
@@ -21,10 +22,10 @@ def _metric(key: str, label: str, value: float | None, unit: str, formula: str, 
 
 
 def build_standard_metrics(db: Session) -> dict:
-    end_day = date.today()
+    end_day = local_today()
     start_day = end_day - timedelta(days=29)
-    start_at = datetime.combine(start_day, time.min).astimezone()
-    end_at = datetime.combine(end_day + timedelta(days=1), time.min).astimezone()
+    start_at = local_day_start(start_day)
+    end_at = local_day_start(end_day + timedelta(days=1))
 
     shipments = db.scalars(
         exclude_route_packages(

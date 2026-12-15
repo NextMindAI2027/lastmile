@@ -150,7 +150,7 @@ export default function PanelAdminSidebar({
         <div className="sidebar-section">
           <div className="sidebar-section-title">Sistema</div>
           <div
-            className="nav-item"
+            className={`nav-item${activeView === 'settings' ? ' active' : ''}`}
             data-nav="config"
             role="button"
             tabIndex={0}

@@ -120,6 +120,7 @@ class AuthenticatedUser(BaseModel):
     account_type_id: int = 1
     account_type: str = "Freemium"
     is_verified: bool = True
+    requires_email_validation: bool = False
 
 
 class ProfileOption(BaseModel):

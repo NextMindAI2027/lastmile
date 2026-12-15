@@ -12,6 +12,7 @@ from app.auth.models import AppUser
 from app.auth.schemas import AuthenticatedUser
 from app.auth.security import get_current_user
 from app.chat.models import ChatMessageRecord
+from app.core.timezone import local_now, to_local
 from app.db.session import get_db
 from app.email.config import email_settings
 from app.email.service import EmailAttachment, EmailError, send_email
@@ -152,7 +153,7 @@ def _email_recipients(contact: dict) -> list[str]:
 
 
 def _next_incident_code(db: Session) -> str:
-    year = datetime.now(timezone.utc).year
+    year = local_now().year
     prefix = f"INC-{year}-"
     count = int(
         db.scalar(
@@ -230,7 +231,7 @@ def _email_html(record: ShipmentIncidentRecord, context: IncidentContextOut, res
           <p style="margin:0 0 18px;color:#cbd5e1">Se registró el incidente <strong style="color:#fff">{escape(record.code)}</strong> para el envío <strong style="color:#fff">{escape(context.code)}</strong>.</p>
           <table style="width:100%;border-collapse:collapse;font-size:14px">
             <tr><td style="padding:8px 0;color:#94a3b8;width:170px">ID incidente</td><td style="padding:8px 0;color:#fff">{escape(record.code)}</td></tr>
-            <tr><td style="padding:8px 0;color:#94a3b8">Fecha y hora</td><td style="padding:8px 0;color:#fff">{record.occurred_at.strftime('%d/%m/%Y %H:%M:%S')}</td></tr>
+            <tr><td style="padding:8px 0;color:#94a3b8">Fecha y hora</td><td style="padding:8px 0;color:#fff">{to_local(record.occurred_at).strftime('%d/%m/%Y %H:%M:%S')}</td></tr>
             <tr><td style="padding:8px 0;color:#94a3b8">Tipo</td><td style="padding:8px 0;color:#fff">{escape(', '.join(str(value) for value in (record.types or [])))}</td></tr>
             <tr><td style="padding:8px 0;color:#94a3b8">Categoría</td><td style="padding:8px 0;color:#fff">{escape(', '.join(str(value) for value in (record.categories or [])) or 'N/A')}</td></tr>
             <tr><td style="padding:8px 0;color:#94a3b8">Severidad</td><td style="padding:8px 0;color:#fff">{escape(record.severity_label)}</td></tr>

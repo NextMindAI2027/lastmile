@@ -24,6 +24,7 @@ import AdminUserInfoModal from '../components/AdminUserInfoModal';
 import PanelAdminIcon from '../components/PanelAdminIcon';
 import PanelAdminSidebar from '../components/PanelAdminSidebar';
 import PanelAdminTopbar from '../components/PanelAdminTopbar';
+import AdminSettingsView from '../components/AdminSettingsView';
 import AdminTransactionsView from '../components/AdminTransactionsView';
 import AdminUsersView from '../components/AdminUsersView';
 import NextMindLogo from '../../../shared/brand/NextMindLogo';
@@ -242,7 +243,8 @@ function PanelAdminContent({ session, embedded }: { session: AuthSession; embedd
       return;
     }
     if (target === 'config') {
-      showToast('La configuración del sistema estará disponible próximamente', 'info');
+      setView('settings');
+      if (window.innerWidth < 1024) setSidebarOpen(false);
       return;
     }
 
@@ -254,7 +256,7 @@ function PanelAdminContent({ session, embedded }: { session: AuthSession; embedd
     else if (target === 'packages') void loadPackages();
     else if (target === 'transactions') void loadEvents();
     else if (target === 'nodes') void loadNodes(false);
-  }, [loadEvents, loadNodes, loadPackages, loadSummary, loadUsers, navigate, showToast, usersQuery]);
+  }, [loadEvents, loadNodes, loadPackages, loadSummary, loadUsers, navigate, usersQuery]);
 
   const changeDays = (nextDays: number) => {
     setDays(nextDays);
@@ -532,6 +534,12 @@ function PanelAdminContent({ session, embedded }: { session: AuthSession; embedd
 
           <section className="admin-view" data-admin-view="routes" hidden={view !== 'routes'}>
             <div id="adminRoutesMount"><ShippingRouteListPage /></div>
+          </section>
+
+          <section className="admin-view" data-admin-view="settings" hidden={view !== 'settings'}>
+            {view === 'settings' && (
+              <AdminSettingsView session={session} onNotify={showToast} />
+            )}
           </section>
         </main>
       </div>

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import base64
+import logging
 import re
 import secrets
 from datetime import datetime, timezone
@@ -12,6 +13,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.admin.schemas import AdminUserCreateCommand, AdminUserRead, AdminUserUpdateCommand
+from app.auth.email_verification import send_registration_confirmation_email
 from app.auth.models import AccountType, AppUser
 from app.auth.schemas import AuthenticatedUser
 from app.auth.security import hash_password, normalize_role, revoke_user_sessions, verify_password
@@ -19,6 +21,8 @@ from app.core.audit import audit_event, get_client_ip
 from app.events.models import StoredEvent
 from app.locations.models import City
 from app.profiles.models import Profile
+
+logger = logging.getLogger(__name__)
 
 
 def to_admin_user_read(user: AppUser) -> AdminUserRead:
@@ -265,6 +269,14 @@ def create_admin_user(
     except IntegrityError as exc:
         db.rollback()
         raise HTTPException(status_code=409, detail="No se pudo crear el usuario con esos datos") from exc
+
+    try:
+        send_registration_confirmation_email(user)
+    except Exception:
+        logger.exception(
+            "No fue posible enviar el correo de confirmación a %s",
+            user.email,
+        )
 
     audit_event(
         "admin_user_create",

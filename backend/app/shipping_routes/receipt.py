@@ -1,3 +1,4 @@
+from datetime import datetime
 from io import BytesIO
 from pathlib import Path
 
@@ -7,6 +8,7 @@ from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import mm
 from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
+from app.core.timezone import to_local
 from app.shipments.receipt import _image_flowable, _image_grid
 from app.shipping_routes.schemas import RouteReceiptOut
 
@@ -16,6 +18,8 @@ PROJECT_ROOT = Path(__file__).resolve().parents[3]
 def _format_date(value) -> str:
     if value is None:
         return "---"
+    if isinstance(value, datetime):
+        return to_local(value).strftime("%d/%m/%Y %H:%M")
     return value.strftime("%d/%m/%Y %H:%M")
 
 

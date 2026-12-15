@@ -7,8 +7,10 @@
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="x-apple-disable-message-reformatting">
     <meta name="format-detection" content="telephone=no,address=no,email=no,date=no,url=no">
+    <meta name="color-scheme" content="dark">
+    <meta name="supported-color-schemes" content="dark">
     <title>Confirmación de Registro - Envío Fácil</title>
-    
+
     <!--[if mso]>
     <noscript>
         <xml>
@@ -21,29 +23,35 @@
     <![endif]-->
 
     <style type="text/css">
-        /* Reset */
+        /* Reset MIME/email */
         body, table, td, a { -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; }
         table, td { mso-table-lspace: 0pt; mso-table-rspace: 0pt; }
         img { -ms-interpolation-mode: bicubic; border: 0; height: auto; line-height: 100%; outline: none; text-decoration: none; }
-        body { margin: 0 !important; padding: 0 !important; width: 100% !important; height: 100% !important; background-color: #f4f4f4; }
+        body { margin: 0 !important; padding: 0 !important; width: 100% !important; height: 100% !important; background-color: #0a0e27; }
         a[x-apple-data-detectors] { color: inherit !important; text-decoration: none !important; font-size: inherit !important; font-family: inherit !important; font-weight: inherit !important; line-height: inherit !important; }
-        
+        .ExternalClass { width: 100%; }
+        .ExternalClass, .ExternalClass p, .ExternalClass span, .ExternalClass font, .ExternalClass td, .ExternalClass div { line-height: 100%; }
+
         /* Responsive */
         @media only screen and (max-width: 600px) {
-            .email-container { width: 100% !important; max-width: 100% !important; }
+            .email-container { width: 100% !important; max-width: 100% !important; border-radius: 16px !important; }
             .fluid { max-width: 100% !important; height: auto !important; }
             .stack-column { display: block !important; width: 100% !important; max-width: 100% !important; }
-            .stack-column-center { text-align: center !important; }
             .center-on-narrow { text-align: center !important; display: block !important; margin-left: auto !important; margin-right: auto !important; float: none !important; }
-            table.center-on-narrow { display: inline-block !important; }
-            .padding-mobile { padding: 20px !important; }
+            .padding-mobile { padding: 22px !important; }
+            .padding-header-mobile { padding: 28px 22px 18px 22px !important; }
             .button-mobile { width: 100% !important; }
+            .button-link { display: block !important; width: auto !important; }
+            .details-label, .details-value { display: block !important; width: 100% !important; }
+            .details-value { padding-top: 2px !important; }
+            .mobile-center { text-align: center !important; }
+            .mobile-hide { display: none !important; }
         }
     </style>
 </head>
-<body style="margin: 0; padding: 0; background-color: #f4f4f4; font-family: Arial, Helvetica, sans-serif;">
-    
-    <!-- Preheader text (oculto en el email pero visible en la bandeja de entrada) -->
+<body bgcolor="#0a0e27" style="margin: 0; padding: 0; background-color: #0a0e27; font-family: Arial, Helvetica, sans-serif; color: #f1f5f9;">
+
+    <!-- Preheader -->
     <div style="display: none; max-height: 0px; overflow: hidden; mso-hide: all;">
         Confirma tu registro en Envío Fácil haciendo clic en el enlace de verificación. Este enlace expira en 24 horas.
     </div>
@@ -52,28 +60,41 @@
     </div>
 
     <!-- Email wrapper -->
-    <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="background-color: #f4f4f4;">
+    <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" bgcolor="#0a0e27" style="background-color: #0a0e27;">
         <tr>
-            <td align="center" style="padding: 20px 10px;">
-                
+            <td align="center" style="padding: 28px 12px;">
+
                 <!-- Email container -->
-                <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="600" class="email-container" style="max-width: 600px; background-color: #ffffff; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
-                    
+                <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="600" class="email-container" style="width: 600px; max-width: 600px; background-color: #111735; border: 1px solid #25305a; border-radius: 24px; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);">
+
+                    <!-- Barra superior con gradiente de marca -->
+                    <tr>
+                        <td bgcolor="#6366f1" height="5" style="height: 5px; line-height: 5px; font-size: 1px; background-color: #6366f1; background-image: linear-gradient(90deg, #6366f1 0%, #06b6d4 100%); border-radius: 24px 24px 0 0;">
+                            &nbsp;
+                        </td>
+                    </tr>
+
                     <!-- Header con logo -->
                     <tr>
-                        <td style="padding: 30px 30px 20px 30px; text-align: center; background: linear-gradient(135deg, #6366f1 0%, #06b6d4 100%); border-radius: 8px 8px 0 0;">
+                        <td align="center" class="padding-header-mobile" style="padding: 34px 30px 22px 30px; text-align: center; background-color: #141c44; border-bottom: 1px solid #25305a;">
                             <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
                                 <tr>
+                                    <td align="center" style="padding-bottom: 18px;">
+                                        <img src="{{URL_LOGO}}"
+                                             alt="Envío Fácil"
+                                             width="220"
+                                             height="54"
+                                             style="display: block; margin: 0 auto; width: 220px; max-width: 220px; height: auto; border: 0;">
+                                    </td>
+                                </tr>
+                                <tr>
                                     <td align="center">
-                                        <!-- Logo (reemplazar con URL absoluta de la imagen) -->
-                                        <img src="https://via.placeholder.com/180x60/6366f1/ffffff?text=Env%C3%ADo%20F%C3%A1cil" 
-                                             alt="Envío Fácil" 
-                                             width="180" 
-                                             height="60" 
-                                             style="display: block; margin: 0 auto 15px auto; max-width: 180px; height: auto;">
-                                        <h1 style="margin: 0; color: #ffffff; font-size: 24px; font-weight: bold; font-family: Arial, Helvetica, sans-serif;">
-                                            Confirma tu Registro
+                                        <h1 style="margin: 0 0 8px 0; color: #ffffff; font-size: 26px; line-height: 1.25; font-weight: 700; letter-spacing: -0.4px; font-family: Arial, Helvetica, sans-serif;">
+                                            Confirma tu registro
                                         </h1>
+                                        <p style="margin: 0; color: #94a3b8; font-size: 14px; line-height: 1.5; font-family: Arial, Helvetica, sans-serif;">
+                                            Activa tu cuenta de <span style="color: #60a5fa; font-weight: 700;">Envío</span> <span style="color: #f87171; font-weight: 700;">Fácil</span>
+                                        </p>
                                     </td>
                                 </tr>
                             </table>
@@ -82,67 +103,60 @@
 
                     <!-- Contenido principal -->
                     <tr>
-                        <td style="padding: 30px;" class="padding-mobile">
-                            
-                            <!-- Mensaje de bienvenida -->
+                        <td class="padding-mobile" style="padding: 30px 32px 8px 32px;">
+
                             <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
                                 <tr>
                                     <td style="padding-bottom: 20px;">
-                                        <p style="margin: 0 0 15px 0; color: #333333; font-size: 16px; line-height: 1.5; font-family: Arial, Helvetica, sans-serif;">
-                                            Hola <strong>{{NOMBRE_USUARIO}}</strong>,
+                                        <p style="margin: 0 0 14px 0; color: #f1f5f9; font-size: 16px; line-height: 1.6; font-family: Arial, Helvetica, sans-serif;">
+                                            Hola <strong style="color: #ffffff;">{{NOMBRE_USUARIO}}</strong>,
                                         </p>
-                                        <p style="margin: 0 0 15px 0; color: #333333; font-size: 16px; line-height: 1.5; font-family: Arial, Helvetica, sans-serif;">
-                                            Gracias por registrarte en <strong>Envío Fácil</strong>. Para completar tu registro y activar tu cuenta, necesitamos verificar tu dirección de correo electrónico.
+                                        <p style="margin: 0 0 14px 0; color: #cbd5e1; font-size: 15px; line-height: 1.65; font-family: Arial, Helvetica, sans-serif;">
+                                            Gracias por registrarte en <strong style="color: #ffffff;">Envío Fácil</strong>. Para completar tu registro y activar tu cuenta, necesitamos verificar tu dirección de correo electrónico.
                                         </p>
-                                        <p style="margin: 0; color: #333333; font-size: 16px; line-height: 1.5; font-family: Arial, Helvetica, sans-serif;">
-                                            <strong>¿Por qué necesitamos confirmar tu email?</strong>
+                                        <p style="margin: 0; color: #e2e8f0; font-size: 14px; line-height: 1.5; font-weight: 700; font-family: Arial, Helvetica, sans-serif;">
+                                            ¿Por qué necesitamos confirmar tu email?
                                         </p>
                                     </td>
                                 </tr>
                             </table>
 
                             <!-- Razones del doble opt-in -->
-                            <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="margin-bottom: 25px; background-color: #f8f9fa; border-radius: 8px;">
+                            <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" bgcolor="#0f1638" style="margin-bottom: 22px; background-color: #0f1638; border: 1px solid #26325c; border-radius: 16px;">
                                 <tr>
-                                    <td style="padding: 20px;">
+                                    <td style="padding: 18px 20px;">
                                         <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
                                             <tr>
-                                                <td style="padding: 8px 0;">
+                                                <td style="padding: 7px 0;">
                                                     <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
                                                         <tr>
-                                                            <td width="30" style="vertical-align: top; padding-right: 10px;">
-                                                                <span style="color: #6366f1; font-size: 18px;">✓</span>
-                                                            </td>
-                                                            <td style="color: #333333; font-size: 14px; line-height: 1.5; font-family: Arial, Helvetica, sans-serif;">
-                                                                <strong>Seguridad:</strong> Protegemos tu cuenta de accesos no autorizados
+                                                            <td width="30" valign="top" style="width: 30px; padding-right: 10px; color: #818cf8; font-size: 17px; line-height: 1.3; font-weight: 700;">✓</td>
+                                                            <td valign="top" style="color: #cbd5e1; font-size: 13px; line-height: 1.55; font-family: Arial, Helvetica, sans-serif;">
+                                                                <strong style="color: #f1f5f9;">Seguridad:</strong> Protegemos tu cuenta de accesos no autorizados
                                                             </td>
                                                         </tr>
                                                     </table>
                                                 </td>
                                             </tr>
                                             <tr>
-                                                <td style="padding: 8px 0;">
+                                                <td style="padding: 7px 0;">
                                                     <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
                                                         <tr>
-                                                            <td width="30" style="vertical-align: top; padding-right: 10px;">
-                                                                <span style="color: #6366f1; font-size: 18px;">✓</span>
-                                                            </td>
-                                                            <td style="color: #333333; font-size: 14px; line-height: 1.5; font-family: Arial, Helvetica, sans-serif;">
-                                                                <strong>Validación:</strong> Confirmamos que este es tu correo electrónico real
+                                                            <td width="30" valign="top" style="width: 30px; padding-right: 10px; color: #818cf8; font-size: 17px; line-height: 1.3; font-weight: 700;">✓</td>
+                                                            <td valign="top" style="color: #cbd5e1; font-size: 13px; line-height: 1.55; font-family: Arial, Helvetica, sans-serif;">
+                                                                <strong style="color: #f1f5f9;">Validación:</strong> Confirmamos que este es tu correo electrónico real
                                                             </td>
                                                         </tr>
                                                     </table>
                                                 </td>
                                             </tr>
                                             <tr>
-                                                <td style="padding: 8px 0;">
+                                                <td style="padding: 7px 0;">
                                                     <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
                                                         <tr>
-                                                            <td width="30" style="vertical-align: top; padding-right: 10px;">
-                                                                <span style="color: #6366f1; font-size: 18px;">✓</span>
-                                                            </td>
-                                                            <td style="color: #333333; font-size: 14px; line-height: 1.5; font-family: Arial, Helvetica, sans-serif;">
-                                                                <strong>Cumplimiento:</strong> Cumplimos con las normativas GDPR y CAN-SPAM
+                                                            <td width="30" valign="top" style="width: 30px; padding-right: 10px; color: #818cf8; font-size: 17px; line-height: 1.3; font-weight: 700;">✓</td>
+                                                            <td valign="top" style="color: #cbd5e1; font-size: 13px; line-height: 1.55; font-family: Arial, Helvetica, sans-serif;">
+                                                                <strong style="color: #f1f5f9;">Cumplimiento:</strong> Cumplimos con las normativas GDPR y CAN-SPAM
                                                             </td>
                                                         </tr>
                                                     </table>
@@ -154,16 +168,14 @@
                             </table>
 
                             <!-- Alerta de expiración -->
-                            <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="margin-bottom: 25px;">
+                            <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="margin-bottom: 22px;">
                                 <tr>
-                                    <td style="padding: 15px; background-color: #fff3cd; border-left: 4px solid #ffc107; border-radius: 4px;">
+                                    <td bgcolor="#2b220f" style="padding: 14px 16px; background-color: #2b220f; border-left: 4px solid #f59e0b; border-radius: 10px;">
                                         <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
                                             <tr>
-                                                <td width="30" style="vertical-align: top; padding-right: 10px;">
-                                                    <span style="color: #856404; font-size: 20px;">⚠️</span>
-                                                </td>
-                                                <td style="color: #856404; font-size: 14px; line-height: 1.5; font-family: Arial, Helvetica, sans-serif;">
-                                                    <strong>Importante:</strong> Este enlace de confirmación expirará en <strong>24 horas</strong> ({{FECHA_EXPIRACION}}). Después de ese tiempo, deberás solicitar un nuevo enlace de verificación.
+                                                <td width="28" valign="top" style="width: 28px; padding-right: 10px; color: #fbbf24; font-size: 18px; line-height: 1.3;">⚠</td>
+                                                <td valign="top" style="color: #fde68a; font-size: 13px; line-height: 1.55; font-family: Arial, Helvetica, sans-serif;">
+                                                    <strong style="color: #fef3c7;">Importante:</strong> Este enlace de confirmación expirará en <strong>24 horas</strong> ({{FECHA_EXPIRACION}}). Después de ese tiempo, deberás solicitar un nuevo enlace de verificación.
                                                 </td>
                                             </tr>
                                         </table>
@@ -172,21 +184,21 @@
                             </table>
 
                             <!-- Botón de confirmación principal -->
-                            <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="margin-bottom: 25px;">
+                            <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="margin-bottom: 20px;">
                                 <tr>
-                                    <td align="center" style="padding: 20px 0;">
+                                    <td align="center" style="padding: 6px 0 14px 0;">
                                         <table role="presentation" cellspacing="0" cellpadding="0" border="0">
                                             <tr>
-                                                <td style="border-radius: 8px; background: linear-gradient(135deg, #6366f1 0%, #06b6d4 100%);" class="button-mobile">
+                                                <td align="center" bgcolor="#6366f1" class="button-mobile" style="border-radius: 12px; background-color: #6366f1; background-image: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%); box-shadow: 0 10px 24px rgba(99, 102, 241, 0.35);">
                                                     <!--[if mso]>
-                                                    <v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="{{URL_CONFIRMACION}}" style="height:55px;v-text-anchor:middle;width:320px;" arcsize="15%" strokecolor="#6366f1" fillcolor="#6366f1">
+                                                    <v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="{{URL_CONFIRMACION}}" style="height:54px;v-text-anchor:middle;width:310px;" arcsize="22%" strokecolor="#6366f1" fillcolor="#6366f1">
                                                     <w:anchorlock/>
-                                                    <center style="color:#ffffff;font-family:Arial,Helvetica,sans-serif;font-size:18px;font-weight:bold;">CONFIRMAR MI CORREO ELECTRÓNICO</center>
+                                                    <center style="color:#ffffff;font-family:Arial,Helvetica,sans-serif;font-size:15px;font-weight:bold;">CONFIRMAR MI CORREO ELECTRÓNICO</center>
                                                     </v:roundrect>
                                                     <![endif]-->
                                                     <!--[if !mso]><!-->
-                                                    <a href="{{URL_CONFIRMACION}}" 
-                                                       style="display: inline-block; padding: 18px 50px; background: linear-gradient(135deg, #6366f1 0%, #06b6d4 100%); color: #ffffff; text-decoration: none; border-radius: 8px; font-size: 18px; font-weight: bold; font-family: Arial, Helvetica, sans-serif; mso-padding-alt: 0; text-align: center; min-width: 280px;">
+                                                    <a href="{{URL_CONFIRMACION}}" class="button-link"
+                                                       style="display: inline-block; padding: 16px 34px; background-color: #6366f1; background-image: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%); color: #ffffff; text-decoration: none; border-radius: 12px; font-size: 15px; font-weight: 700; letter-spacing: 0.3px; font-family: Arial, Helvetica, sans-serif; text-align: center; min-width: 240px; mso-padding-alt: 0;">
                                                         CONFIRMAR MI CORREO ELECTRÓNICO
                                                     </a>
                                                     <!--<![endif]-->
@@ -197,15 +209,15 @@
                                 </tr>
                             </table>
 
-                            <!-- Enlace alternativo (por si el botón no funciona) -->
-                            <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="margin-bottom: 25px;">
+                            <!-- Enlace alternativo -->
+                            <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" bgcolor="#0f1638" style="margin-bottom: 22px; background-color: #0f1638; border: 1px solid #26325c; border-radius: 14px;">
                                 <tr>
-                                    <td style="padding: 15px; background-color: #f8f9fa; border-radius: 8px; text-align: center;">
-                                        <p style="margin: 0 0 10px 0; color: #6c757d; font-size: 13px; line-height: 1.5; font-family: Arial, Helvetica, sans-serif;">
+                                    <td align="center" style="padding: 15px 18px;">
+                                        <p style="margin: 0 0 8px 0; color: #94a3b8; font-size: 12px; line-height: 1.5; font-family: Arial, Helvetica, sans-serif;">
                                             ¿El botón no funciona? Copia y pega este enlace en tu navegador:
                                         </p>
                                         <p style="margin: 0; word-break: break-all;">
-                                            <a href="{{URL_CONFIRMACION}}" style="color: #6366f1; text-decoration: none; font-size: 12px; font-family: 'Courier New', monospace; font-weight: bold;">
+                                            <a href="{{URL_CONFIRMACION}}" style="color: #818cf8; text-decoration: underline; font-size: 12px; line-height: 1.5; font-family: 'Courier New', Courier, monospace; font-weight: 700;">
                                                 {{URL_CONFIRMACION}}
                                             </a>
                                         </p>
@@ -214,22 +226,22 @@
                             </table>
 
                             <!-- Información de la cuenta -->
-                            <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="margin-bottom: 25px;">
+                            <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" bgcolor="#0f1638" style="margin-bottom: 22px; background-color: #0f1638; border: 1px solid #26325c; border-radius: 16px;">
                                 <tr>
-                                    <td style="padding: 20px; background-color: #ffffff; border: 2px solid #e9ecef; border-radius: 8px;">
-                                        <h3 style="margin: 0 0 15px 0; color: #333333; font-size: 16px; font-weight: bold; font-family: Arial, Helvetica, sans-serif;">
-                                            📋 Detalles de tu Registro
-                                        </h3>
-                                        
+                                    <td style="padding: 20px 22px;">
+                                        <h2 style="margin: 0 0 14px 0; color: #ffffff; font-size: 15px; line-height: 1.4; font-weight: 700; font-family: Arial, Helvetica, sans-serif;">
+                                            Detalles de tu registro
+                                        </h2>
+
                                         <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
                                             <tr>
-                                                <td style="padding: 8px 0; border-bottom: 1px solid #e9ecef;">
+                                                <td style="padding: 9px 0; border-bottom: 1px solid #1e2a55;">
                                                     <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
                                                         <tr>
-                                                            <td width="40%" style="color: #6c757d; font-size: 14px; font-family: Arial, Helvetica, sans-serif;">
-                                                                <strong>Nombre:</strong>
+                                                            <td class="details-label" width="40%" valign="top" style="width: 40%; padding-right: 12px; color: #94a3b8; font-size: 13px; line-height: 1.5; font-family: Arial, Helvetica, sans-serif;">
+                                                                Nombre:
                                                             </td>
-                                                            <td width="60%" style="color: #333333; font-size: 14px; font-family: Arial, Helvetica, sans-serif;">
+                                                            <td class="details-value" width="60%" valign="top" style="width: 60%; color: #f1f5f9; font-size: 13px; line-height: 1.5; font-weight: 600; font-family: Arial, Helvetica, sans-serif;">
                                                                 {{NOMBRE_USUARIO}}
                                                             </td>
                                                         </tr>
@@ -237,13 +249,13 @@
                                                 </td>
                                             </tr>
                                             <tr>
-                                                <td style="padding: 8px 0; border-bottom: 1px solid #e9ecef;">
+                                                <td style="padding: 9px 0; border-bottom: 1px solid #1e2a55;">
                                                     <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
                                                         <tr>
-                                                            <td width="40%" style="color: #6c757d; font-size: 14px; font-family: Arial, Helvetica, sans-serif;">
-                                                                <strong>Email:</strong>
+                                                            <td class="details-label" width="40%" valign="top" style="width: 40%; padding-right: 12px; color: #94a3b8; font-size: 13px; line-height: 1.5; font-family: Arial, Helvetica, sans-serif;">
+                                                                Email:
                                                             </td>
-                                                            <td width="60%" style="color: #333333; font-size: 14px; font-family: Arial, Helvetica, sans-serif;">
+                                                            <td class="details-value" width="60%" valign="top" style="width: 60%; color: #f1f5f9; font-size: 13px; line-height: 1.5; font-weight: 600; font-family: Arial, Helvetica, sans-serif; word-break: break-all;">
                                                                 {{EMAIL_USUARIO}}
                                                             </td>
                                                         </tr>
@@ -251,13 +263,13 @@
                                                 </td>
                                             </tr>
                                             <tr>
-                                                <td style="padding: 8px 0; border-bottom: 1px solid #e9ecef;">
+                                                <td style="padding: 9px 0; border-bottom: 1px solid #1e2a55;">
                                                     <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
                                                         <tr>
-                                                            <td width="40%" style="color: #6c757d; font-size: 14px; font-family: Arial, Helvetica, sans-serif;">
-                                                                <strong>Rol:</strong>
+                                                            <td class="details-label" width="40%" valign="top" style="width: 40%; padding-right: 12px; color: #94a3b8; font-size: 13px; line-height: 1.5; font-family: Arial, Helvetica, sans-serif;">
+                                                                Rol:
                                                             </td>
-                                                            <td width="60%" style="color: #333333; font-size: 14px; font-family: Arial, Helvetica, sans-serif;">
+                                                            <td class="details-value" width="60%" valign="top" style="width: 60%; color: #f1f5f9; font-size: 13px; line-height: 1.5; font-weight: 600; font-family: Arial, Helvetica, sans-serif;">
                                                                 {{ROL_USUARIO}}
                                                             </td>
                                                         </tr>
@@ -265,13 +277,13 @@
                                                 </td>
                                             </tr>
                                             <tr>
-                                                <td style="padding: 8px 0; border-bottom: 1px solid #e9ecef;">
+                                                <td style="padding: 9px 0; border-bottom: 1px solid #1e2a55;">
                                                     <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
                                                         <tr>
-                                                            <td width="40%" style="color: #6c757d; font-size: 14px; font-family: Arial, Helvetica, sans-serif;">
-                                                                <strong>Fecha de Registro:</strong>
+                                                            <td class="details-label" width="40%" valign="top" style="width: 40%; padding-right: 12px; color: #94a3b8; font-size: 13px; line-height: 1.5; font-family: Arial, Helvetica, sans-serif;">
+                                                                Fecha de registro:
                                                             </td>
-                                                            <td width="60%" style="color: #333333; font-size: 14px; font-family: Arial, Helvetica, sans-serif;">
+                                                            <td class="details-value" width="60%" valign="top" style="width: 60%; color: #f1f5f9; font-size: 13px; line-height: 1.5; font-family: Arial, Helvetica, sans-serif;">
                                                                 {{FECHA_REGISTRO}}
                                                             </td>
                                                         </tr>
@@ -279,13 +291,13 @@
                                                 </td>
                                             </tr>
                                             <tr>
-                                                <td style="padding: 8px 0;">
+                                                <td style="padding: 9px 0 0 0;">
                                                     <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
                                                         <tr>
-                                                            <td width="40%" style="color: #6c757d; font-size: 14px; font-family: Arial, Helvetica, sans-serif;">
-                                                                <strong>Expira el:</strong>
+                                                            <td class="details-label" width="40%" valign="top" style="width: 40%; padding-right: 12px; color: #94a3b8; font-size: 13px; line-height: 1.5; font-family: Arial, Helvetica, sans-serif;">
+                                                                Expira el:
                                                             </td>
-                                                            <td width="60%" style="color: #ef4444; font-size: 14px; font-weight: bold; font-family: Arial, Helvetica, sans-serif;">
+                                                            <td class="details-value" width="60%" valign="top" style="width: 60%; color: #f87171; font-size: 13px; line-height: 1.5; font-weight: 700; font-family: Arial, Helvetica, sans-serif;">
                                                                 {{FECHA_EXPIRACION}}
                                                             </td>
                                                         </tr>
@@ -298,15 +310,15 @@
                             </table>
 
                             <!-- ¿No solicitaste este registro? -->
-                            <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="margin-bottom: 25px;">
+                            <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="margin-bottom: 22px;">
                                 <tr>
-                                    <td style="padding: 15px; background-color: #fee; border-left: 4px solid #ef4444; border-radius: 4px;">
-                                        <p style="margin: 0 0 10px 0; color: #991b1b; font-size: 14px; line-height: 1.5; font-family: Arial, Helvetica, sans-serif;">
-                                            <strong>¿No solicitaste este registro?</strong>
+                                    <td bgcolor="#26101a" style="padding: 14px 16px; background-color: #26101a; border-left: 4px solid #ef4444; border-radius: 10px;">
+                                        <p style="margin: 0 0 8px 0; color: #fecaca; font-size: 13px; line-height: 1.5; font-weight: 700; font-family: Arial, Helvetica, sans-serif;">
+                                            ¿No solicitaste este registro?
                                         </p>
-                                        <p style="margin: 0; color: #991b1b; font-size: 13px; line-height: 1.5; font-family: Arial, Helvetica, sans-serif;">
-                                            Si no creaste una cuenta en Envío Fácil, por favor ignora este correo o 
-                                            <a href="{{URL_CANCELAR_REGISTRO}}" style="color: #ef4444; text-decoration: underline; font-weight: bold;">
+                                        <p style="margin: 0; color: #fca5a5; font-size: 12px; line-height: 1.55; font-family: Arial, Helvetica, sans-serif;">
+                                            Si no creaste una cuenta en Envío Fácil, ignora este correo o
+                                            <a href="{{URL_CANCELAR_REGISTRO}}" style="color: #f87171; text-decoration: underline; font-weight: 700;">
                                                 haz clic aquí para cancelar el registro
                                             </a>.
                                         </p>
@@ -315,13 +327,13 @@
                             </table>
 
                             <!-- Información de seguridad -->
-                            <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="margin-bottom: 25px;">
+                            <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" bgcolor="#0f1638" style="margin-bottom: 20px; background-color: #0f1638; border: 1px solid #26325c; border-radius: 14px;">
                                 <tr>
-                                    <td style="padding: 15px; background-color: #f8f9fa; border-radius: 8px; text-align: center;">
-                                        <p style="margin: 0 0 10px 0; color: #6c757d; font-size: 12px; line-height: 1.5; font-family: Arial, Helvetica, sans-serif;">
-                                            🔒 <strong>Información de Seguridad</strong>
+                                    <td align="center" style="padding: 14px 18px;">
+                                        <p style="margin: 0 0 8px 0; color: #cbd5e1; font-size: 12px; line-height: 1.5; font-weight: 700; font-family: Arial, Helvetica, sans-serif;">
+                                            Información de seguridad
                                         </p>
-                                        <p style="margin: 0; color: #6c757d; font-size: 11px; line-height: 1.5; font-family: Arial, Helvetica, sans-serif;">
+                                        <p style="margin: 0; color: #94a3b8; font-size: 11px; line-height: 1.55; font-family: Arial, Helvetica, sans-serif;">
                                             Este enlace es único y seguro. No lo compartas con nadie.<br>
                                             Si tienes dudas sobre la legitimidad de este correo, contacta a soporte.
                                         </p>
@@ -330,14 +342,14 @@
                             </table>
 
                             <!-- Soporte -->
-                            <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
+                            <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" bgcolor="#0f1638" style="background-color: #0f1638; border: 1px solid #26325c; border-radius: 14px;">
                                 <tr>
-                                    <td style="padding: 15px; background-color: #f8f9fa; border-radius: 8px; text-align: center;">
-                                        <p style="margin: 0 0 10px 0; color: #6c757d; font-size: 13px; line-height: 1.5; font-family: Arial, Helvetica, sans-serif;">
+                                    <td align="center" style="padding: 14px 18px;">
+                                        <p style="margin: 0 0 6px 0; color: #94a3b8; font-size: 12px; line-height: 1.5; font-family: Arial, Helvetica, sans-serif;">
                                             ¿Necesitas ayuda? Contáctanos en
                                         </p>
                                         <p style="margin: 0;">
-                                            <a href="mailto:soporte@enviofacil.com" style="color: #6366f1; text-decoration: none; font-weight: bold; font-size: 14px; font-family: Arial, Helvetica, sans-serif;">
+                                            <a href="mailto:soporte@enviofacil.com" style="color: #818cf8; text-decoration: underline; font-weight: 700; font-size: 13px; font-family: Arial, Helvetica, sans-serif;">
                                                 soporte@enviofacil.com
                                             </a>
                                         </p>
@@ -350,52 +362,41 @@
 
                     <!-- Footer -->
                     <tr>
-                        <td style="padding: 20px 30px; background-color: #f8f9fa; border-top: 1px solid #e9ecef; border-radius: 0 0 8px 8px;">
+                        <td bgcolor="#0b1029" style="padding: 22px 30px 20px 30px; background-color: #0b1029; border-top: 1px solid #1e2a55; border-radius: 0 0 24px 24px;">
                             <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
                                 <tr>
-                                    <td align="center" style="padding-bottom: 15px;">
-                                        <!-- Redes sociales -->
-                                        <table role="presentation" cellspacing="0" cellpadding="0" border="0">
-                                            <tr>
-                                                <td style="padding: 0 10px;">
-                                                    <a href="{{URL_FACEBOOK}}" style="text-decoration: none;">
-                                                        <img src="https://via.placeholder.com/32x32/6366f1/ffffff?text=f" alt="Facebook" width="32" height="32" style="display: block; border-radius: 4px;">
-                                                    </a>
-                                                </td>
-                                                <td style="padding: 0 10px;">
-                                                    <a href="{{URL_TWITTER}}" style="text-decoration: none;">
-                                                        <img src="https://via.placeholder.com/32x32/06b6d4/ffffff?text=t" alt="Twitter" width="32" height="32" style="display: block; border-radius: 4px;">
-                                                    </a>
-                                                </td>
-                                                <td style="padding: 0 10px;">
-                                                    <a href="{{URL_INSTAGRAM}}" style="text-decoration: none;">
-                                                        <img src="https://via.placeholder.com/32x32/a855f7/ffffff?text=ig" alt="Instagram" width="32" height="32" style="display: block; border-radius: 4px;">
-                                                    </a>
-                                                </td>
-                                            </tr>
-                                        </table>
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td align="center" style="padding-bottom: 10px;">
-                                        <p style="margin: 0; color: #6c757d; font-size: 12px; line-height: 1.5; font-family: Arial, Helvetica, sans-serif;">
-                                            <strong>Envío Fácil</strong> - Sistema de Entrega Blockchain
+                                    <td align="center" style="padding-bottom: 12px;">
+                                        <p style="margin: 0; color: #94a3b8; font-size: 11px; line-height: 1.5; font-family: Arial, Helvetica, sans-serif;">
+                                            <a href="{{URL_FACEBOOK}}" style="color: #818cf8; text-decoration: none; font-weight: 700;">Facebook</a>
+                                            &nbsp;·&nbsp;
+                                            <a href="{{URL_TWITTER}}" style="color: #818cf8; text-decoration: none; font-weight: 700;">Twitter</a>
+                                            &nbsp;·&nbsp;
+                                            <a href="{{URL_INSTAGRAM}}" style="color: #818cf8; text-decoration: none; font-weight: 700;">Instagram</a>
                                         </p>
                                     </td>
                                 </tr>
                                 <tr>
-                                    <td align="center">
-                                        <p style="margin: 0 0 10px 0; color: #6c757d; font-size: 11px; line-height: 1.5; font-family: Arial, Helvetica, sans-serif;">
+                                    <td align="center" style="padding-bottom: 8px;">
+                                        <p style="margin: 0; color: #cbd5e1; font-size: 12px; line-height: 1.5; font-family: Arial, Helvetica, sans-serif;">
+                                            <strong style="color: #f1f5f9;">Envío Fácil</strong> - Sistema de Entrega Blockchain
+                                        </p>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td align="center" style="padding-bottom: 10px;">
+                                        <p style="margin: 0; color: #64748b; font-size: 11px; line-height: 1.5; font-family: Arial, Helvetica, sans-serif;">
                                             {{DIRECCION_EMPRESA}}
                                         </p>
                                     </td>
                                 </tr>
                                 <tr>
                                     <td align="center">
-                                        <p style="margin: 0; color: #6c757d; font-size: 11px; line-height: 1.5; font-family: Arial, Helvetica, sans-serif;">
-                                            <a href="{{URL_BAJA}}" style="color: #6c757d; text-decoration: underline;">Cancelar suscripción</a> | 
-                                            <a href="{{URL_PRIVACIDAD}}" style="color: #6c757d; text-decoration: underline;">Política de Privacidad</a> | 
-                                            <a href="{{URL_TERMINOS}}" style="color: #6c757d; text-decoration: underline;">Términos de Servicio</a>
+                                        <p style="margin: 0; color: #94a3b8; font-size: 11px; line-height: 1.5; font-family: Arial, Helvetica, sans-serif;">
+                                            <a href="{{URL_BAJA}}" style="color: #94a3b8; text-decoration: underline;">Cancelar suscripción</a>
+                                            &nbsp;|&nbsp;
+                                            <a href="{{URL_PRIVACIDAD}}" style="color: #94a3b8; text-decoration: underline;">Política de Privacidad</a>
+                                            &nbsp;|&nbsp;
+                                            <a href="{{URL_TERMINOS}}" style="color: #94a3b8; text-decoration: underline;">Términos de Servicio</a>
                                         </p>
                                     </td>
                                 </tr>
@@ -407,15 +408,15 @@
                 <!-- Fin email container -->
 
                 <!-- Texto legal -->
-                <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="600" class="email-container" style="max-width: 600px; margin-top: 20px;">
+                <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="600" class="email-container" style="width: 600px; max-width: 600px; margin-top: 16px;">
                     <tr>
-                        <td align="center" style="padding: 10px;">
-                            <p style="margin: 0 0 10px 0; color: #999999; font-size: 10px; line-height: 1.5; font-family: Arial, Helvetica, sans-serif;">
+                        <td align="center" style="padding: 8px 12px;">
+                            <p style="margin: 0 0 8px 0; color: #64748b; font-size: 10px; line-height: 1.5; font-family: Arial, Helvetica, sans-serif;">
                                 Este es un correo automático de verificación, por favor no responda a este mensaje.<br>
                                 Recibiste este correo porque se solicitó un registro con esta dirección de email.
                             </p>
-                            <p style="margin: 0; color: #999999; font-size: 10px; line-height: 1.5; font-family: Arial, Helvetica, sans-serif;">
-                                <strong>ID de Tracking:</strong> {{TRACKING_ID}} | <strong>Token:</strong> {{TOKEN_HASH}}
+                            <p style="margin: 0; color: #64748b; font-size: 10px; line-height: 1.5; font-family: Arial, Helvetica, sans-serif;">
+                                <strong style="color: #94a3b8;">ID de Tracking:</strong> {{TRACKING_ID}} | <strong style="color: #94a3b8;">Token:</strong> {{TOKEN_HASH}}
                             </p>
                         </td>
                     </tr>

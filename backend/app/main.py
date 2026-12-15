@@ -25,6 +25,8 @@ from app.ratings.router import router as ratings_router
 from app.shipments.expiry import expire_overdue_shipments
 from app.shipments.router import bids_router, router as shipments_router
 from app.shipping_routes.router import router as shipping_routes_router
+from app.system_settings.router import router as system_settings_router
+from app.system_settings.service import load_stored_runtime_settings
 
 logger = logging.getLogger(__name__)
 
@@ -48,6 +50,12 @@ async def lifespan(_: FastAPI):
             ensure_admin_user(db)
     except Exception:
         logger.exception("No fue posible crear o verificar el administrador inicial")
+
+    try:
+        with SessionLocal() as db:
+            load_stored_runtime_settings(db)
+    except Exception:
+        logger.exception("No fue posible cargar la configuración del sistema")
 
     try:
         with SessionLocal() as db:
@@ -101,6 +109,7 @@ def create_app() -> FastAPI:
     application.include_router(incidents_router, prefix=settings.api_v1_prefix)
     application.include_router(incident_support_router, prefix=settings.api_v1_prefix)
     application.include_router(admin_router, prefix=settings.api_v1_prefix)
+    application.include_router(system_settings_router, prefix=settings.api_v1_prefix)
     application.include_router(shipping_routes_router, prefix=settings.api_v1_prefix)
 
     @application.get("/health", tags=["salud"])

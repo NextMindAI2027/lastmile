@@ -14,7 +14,8 @@ export type PanelAdminView =
   | 'standard-metrics'
   | 'incident-support'
   | 'transactions'
-  | 'nodes';
+  | 'nodes'
+  | 'settings';
 
 /** Destinos del menú lateral; algunos redirigen fuera del panel. */
 export type PanelAdminNavTarget = PanelAdminView | 'config' | 'rate-management';

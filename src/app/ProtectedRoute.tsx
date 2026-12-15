@@ -24,7 +24,9 @@ export default function ProtectedRoute({ allowedRoles, children }: ProtectedRout
     );
   }
 
-  if (IsDobleOptIn && session.user.is_verified !== true) {
+  const isAdminRole = Boolean(session.user.is_admin) || session.user.role === 'administrador';
+  const requiresValidation = !isAdminRole && (session.user.requires_email_validation ?? IsDobleOptIn);
+  if (requiresValidation && session.user.is_verified !== true) {
     return (
       <EmailNotVerifiedModal
         onClose={() => {

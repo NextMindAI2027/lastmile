@@ -157,7 +157,10 @@ class AdminUserManagementTests(unittest.TestCase):
             role="administrador",
             is_admin=True,
         )
-        for target in ("app.admin.users.audit_event",):
+        for target in (
+            "app.admin.users.audit_event",
+            "app.admin.users.send_registration_confirmation_email",
+        ):
             patcher = patch(target)
             patcher.start()
             self.addCleanup(patcher.stop)

@@ -1,7 +1,8 @@
 from pathlib import Path
 from typing import Literal
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from pydantic import Field, model_validator
+from pydantic import AliasChoices, Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BACKEND_DIR = Path(__file__).resolve().parents[2]
@@ -32,6 +33,20 @@ class Settings(BaseSettings):
     user_photos_dir: str = "assets/usersPictures"
     blockchain_on: int = Field(default=1, ge=0, le=1)
     is_doble_opt_in: bool = True
+    timezone: str = Field(
+        default="America/Bogota",
+        validation_alias=AliasChoices("TIMEZONE", "TZ"),
+    )
+
+    @field_validator("timezone")
+    @classmethod
+    def validate_timezone(cls, value: str) -> str:
+        cleaned = value.strip() or "America/Bogota"
+        try:
+            ZoneInfo(cleaned)
+        except (ZoneInfoNotFoundError, ValueError) as exc:
+            raise ValueError(f"Zona horaria inválida: {cleaned}") from exc
+        return cleaned
 
     model_config = SettingsConfigDict(
         env_file=BACKEND_DIR / ".env",

@@ -4,6 +4,8 @@ import re
 from datetime import datetime
 from uuid import UUID
 
+from app.core.timezone import to_local
+
 
 ATTACHMENT_KINDS = {
     "remision": "REM",
@@ -38,7 +40,7 @@ def assigned_document_name(
     safe_number = re.sub(r"[^\w-]+", "_", normalize_document_number(document_number)).strip("_")[:80]
     if not safe_number:
         safe_number = "SIN_NUMERO"
-    local_uploaded_at = uploaded_at.astimezone() if uploaded_at.tzinfo else uploaded_at
+    local_uploaded_at = to_local(uploaded_at)
     return f"{shipment_code}_{type_code}_{safe_number}_{local_uploaded_at.strftime('%d-%m-%Y')}{suffix.lower()}"
 
 

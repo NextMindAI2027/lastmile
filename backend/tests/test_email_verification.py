@@ -2,9 +2,10 @@ from __future__ import annotations
 
 import re
 import unittest
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 from unittest.mock import patch
 from urllib.parse import parse_qs, urlparse
+from uuid import uuid4
 
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, select
@@ -13,7 +14,8 @@ from sqlalchemy.pool import StaticPool
 
 from app.auth.email_verification import TEMPLATE_PATH
 from app.auth.models import AccountType, AppUser, UserRegistrationLocation
-from app.auth.security import EMAIL_NOT_VERIFIED_MESSAGE
+from app.auth.security import EMAIL_NOT_VERIFIED_MESSAGE, hash_password
+from app.core.config import settings
 from app.db.session import get_db
 from app.events.models import StoredEvent
 from app.locations.models import City, Country
@@ -62,7 +64,7 @@ class RegistrationEmailConfirmationTests(unittest.TestCase):
         ):
             table.create(self.engine)
         self.Session = sessionmaker(bind=self.engine, expire_on_commit=False)
-        now = datetime.now(UTC)
+        now = datetime.now(timezone.utc)
         with self.Session() as db:
             db.add_all(
                 [
@@ -160,6 +162,16 @@ class RegistrationEmailConfirmationTests(unittest.TestCase):
         self.assertEqual(303, repeated.status_code)
         self.assertTrue(repeated.headers["location"].endswith("/login?confirmacion=ok"))
 
+    def test_register_sends_confirmation_email_when_doble_opt_in_is_disabled(self) -> None:
+        with patch.object(settings, "is_doble_opt_in", False):
+            response, fake_send = self._register("doble-off@example.com")
+
+        self.assertEqual(201, response.status_code, response.text)
+        self.assertFalse(response.json()["user"]["requires_email_validation"])
+        fake_send.assert_called_once()
+        context = fake_send.call_args.kwargs["context"]
+        self.assertIn("/api/v1/auth/confirm-email?token=", context["URL_CONFIRMACION"])
+
     def test_unverified_user_cannot_login_when_doble_opt_in_is_enabled(self) -> None:
         response, _ = self._register("sinvalidar@example.com")
         self.assertEqual(201, response.status_code, response.text)
@@ -171,6 +183,70 @@ class RegistrationEmailConfirmationTests(unittest.TestCase):
 
         self.assertEqual(403, login.status_code)
         self.assertEqual(EMAIL_NOT_VERIFIED_MESSAGE, login.json()["detail"])
+
+    def test_unverified_admin_is_not_blocked_by_doble_opt_in(self) -> None:
+        now = datetime.now(timezone.utc)
+        admin_id = uuid4()
+        with self.Session() as db:
+            db.add(
+                AppUser(
+                    id=admin_id,
+                    email="admin-sin-validar@example.com",
+                    name="Administrador",
+                    password_hash=hash_password("Clave123!"),
+                    role="admin",
+                    company="Envío Fácil",
+                    phone="",
+                    photo_path="",
+                    address="Calle 1 # 2-3",
+                    city="Bogotá",
+                    country="Colombia",
+                    city_id="BOG",
+                    usage_type="personal",
+                    account_type_id=1,
+                    bc_node_id=str(uuid4()),
+                    public_key_b64="test",
+                    rating_avg=0,
+                    rating_count=0,
+                    is_active=True,
+                    is_staff=True,
+                    is_superuser=True,
+                    is_verified=False,
+                    token_version=0,
+                    created_at=now,
+                    updated_at=now,
+                )
+            )
+            db.commit()
+
+        login = self.client.post(
+            "/api/v1/auth/login",
+            json={"email": "admin-sin-validar@example.com", "password": "Clave123!"},
+        )
+        self.assertEqual(200, login.status_code, login.text)
+        challenge = login.json()
+        self.assertTrue(challenge["requires_profile_selection"])
+        self.assertTrue(challenge["profiles"])
+
+        selected = self.client.post(
+            "/api/v1/auth/select-profile",
+            json={
+                "selection_token": challenge["selection_token"],
+                "profile_id": challenge["profiles"][0]["id"],
+            },
+        )
+        self.assertEqual(200, selected.status_code, selected.text)
+        user = selected.json()["user"]
+        self.assertTrue(user["is_admin"])
+        self.assertFalse(user["is_verified"])
+        self.assertFalse(user["requires_email_validation"])
+
+        me = self.client.get(
+            "/api/v1/auth/me",
+            headers={"Authorization": f"Bearer {selected.json()['access_token']}"},
+        )
+        self.assertEqual(200, me.status_code, me.text)
+        self.assertFalse(me.json()["requires_email_validation"])
 
     def test_invalid_confirmation_token_redirects_with_error(self) -> None:
         response = self.client.get(

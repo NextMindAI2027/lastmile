@@ -19,6 +19,7 @@ from app.admin.schemas import (
     TransitionMetric,
 )
 from app.auth.models import AppUser
+from app.core.timezone import local_day_start, local_today, to_local
 from app.events.models import StoredEvent
 from app.incidents.models import ShipmentIncidentRecord
 from app.ratings.models import ShipmentRatingRecord
@@ -30,7 +31,7 @@ Granularity = Literal["day", "month", "year"]
 
 
 def _utc_start(value: date) -> datetime:
-    return datetime(value.year, value.month, value.day, tzinfo=timezone.utc)
+    return local_day_start(value)
 
 
 def _default_range(granularity: Granularity, today: date) -> tuple[date, date]:
@@ -63,11 +64,12 @@ def _buckets(start: date, end: date, granularity: Granularity) -> list[date]:
 
 
 def _bucket(value: datetime, granularity: Granularity) -> str:
+    local = to_local(value)
     if granularity == "year":
-        return value.strftime("%Y")
+        return local.strftime("%Y")
     if granularity == "month":
-        return value.strftime("%Y-%m")
-    return value.date().isoformat()
+        return local.strftime("%Y-%m")
+    return local.date().isoformat()
 
 
 def _bucket_label(value: date, granularity: Granularity) -> str:
@@ -100,7 +102,7 @@ def build_metrics(
     start: date | None = None,
     end: date | None = None,
 ) -> AdminMetricsRead:
-    today = datetime.now(timezone.utc).date()
+    today = local_today()
     default_start, default_end = _default_range(granularity, today)
     start = start or default_start
     end = end or default_end
