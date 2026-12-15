@@ -1,7 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { EMAIL_NOT_VERIFIED_MESSAGE, IsDobleOptIn } from '../../../app/parameters';
 import { isProfileSelectionChallenge, type ProfileSelectionChallenge } from '../../../services/auth';
 import NextMindLogo from '../../../shared/brand/NextMindLogo';
+import EmailNotVerifiedModal from '../components/EmailNotVerifiedModal';
 import ProfileSelectionModal from '../components/ProfileSelectionModal';
 import { loginService } from '../services/login.service';
 
@@ -20,6 +22,7 @@ type ToastState = {
 
 export default function LoginPage() {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [remember, setRemember] = useState(false);
@@ -29,6 +32,7 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [toast, setToast] = useState<ToastState>(null);
   const [challenge, setChallenge] = useState<ProfileSelectionChallenge | null>(null);
+  const [notVerifiedOpen, setNotVerifiedOpen] = useState(false);
   const toastTimer = useRef<number | undefined>(undefined);
 
   useLayoutEffect(() => {
@@ -45,6 +49,24 @@ export default function LoginPage() {
     setToast({ message, type });
     toastTimer.current = window.setTimeout(() => setToast(null), 3000);
   };
+
+  useEffect(() => {
+    const confirmation = searchParams.get('confirmacion');
+    const registration = searchParams.get('registro');
+    if (!confirmation && !registration) return;
+    if (confirmation === 'ok') {
+      showToast('Correo electrónico confirmado correctamente', 'success');
+    } else if (confirmation === 'invalido') {
+      showToast('El enlace de confirmación no es válido o venció', 'error');
+    } else if (registration === 'cancelado') {
+      showToast('El registro fue cancelado', 'info');
+    } else if (registration === 'ya_confirmado') {
+      showToast('Tu correo ya estaba confirmado', 'info');
+    } else if (registration === 'invalido') {
+      showToast('El enlace de cancelación no es válido o venció', 'error');
+    }
+    setSearchParams({}, { replace: true });
+  }, [searchParams, setSearchParams]);
 
   const updateEmail = (value: string) => {
     setEmail(value);
@@ -76,7 +98,12 @@ export default function LoginPage() {
       }
       navigate(landingPath(result.user), { replace: true });
     } catch (cause) {
-      showToast(cause instanceof Error ? cause.message : 'No fue posible iniciar sesión', 'error');
+      const message = cause instanceof Error ? cause.message : 'No fue posible iniciar sesión';
+      if (IsDobleOptIn && message.trim() === EMAIL_NOT_VERIFIED_MESSAGE) {
+        setNotVerifiedOpen(true);
+      } else {
+        showToast(message, 'error');
+      }
     } finally {
       setLoading(false);
     }
@@ -225,10 +252,19 @@ export default function LoginPage() {
               navigate(landingPath(session.user), { replace: true });
             } catch (cause) {
               setChallenge(null);
-              showToast(cause instanceof Error ? cause.message : 'No fue posible seleccionar el perfil', 'error');
+              const message = cause instanceof Error ? cause.message : 'No fue posible seleccionar el perfil';
+              if (IsDobleOptIn && message.trim() === EMAIL_NOT_VERIFIED_MESSAGE) {
+                setNotVerifiedOpen(true);
+              } else {
+                showToast(message, 'error');
+              }
             }
           }}
         />
+      )}
+
+      {notVerifiedOpen && (
+        <EmailNotVerifiedModal onClose={() => setNotVerifiedOpen(false)} />
       )}
     </>
   );

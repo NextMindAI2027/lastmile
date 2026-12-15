@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { IsDobleOptIn } from '../../../app/parameters';
 import type { CarrierVehicleInput, RegisterRequest, RegistrationLocationInput } from '../../../services/auth';
 import { PHONE_VALIDATION_MESSAGE, isValidPhone, sanitizePhoneInput } from '../../../utils/phone';
 import AddressModal from '../../address/components/AddressModal';
@@ -337,7 +338,7 @@ export default function RegistroPage() {
     setSubmitting(true);
     try {
       await registroService.register(payload);
-      navigate('/app/home', { replace: true });
+      navigate(IsDobleOptIn ? '/login' : '/app/home', { replace: true });
     } catch (cause) {
       const message = cause instanceof Error ? cause.message : 'No fue posible crear la cuenta.';
       showToast(message, 'error');

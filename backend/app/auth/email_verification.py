@@ -1,0 +1,69 @@
+from __future__ import annotations
+
+import hashlib
+import logging
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from urllib.parse import quote
+from uuid import uuid4
+
+from app.auth.models import AppUser
+from app.auth.security import (
+    EMAIL_VERIFICATION_TTL_SECONDS,
+    create_email_verification_token,
+    create_registration_cancellation_token,
+    normalize_role,
+)
+from app.core.config import settings
+from app.email.service import send_email
+
+logger = logging.getLogger(__name__)
+
+TEMPLATE_PATH = Path(__file__).resolve().parents[1] / "email" / "templates" / "doble_optin.html"
+
+
+def _format_datetime(value: datetime) -> str:
+    if value.tzinfo is None:
+        value = value.replace(tzinfo=UTC)
+    return value.astimezone(UTC).strftime("%d/%m/%Y %H:%M UTC")
+
+
+def _build_action_url(base_url: str, path: str, token: str) -> str:
+    return f"{base_url}{settings.api_v1_prefix}/auth/{path}?token={quote(token, safe='')}"
+
+
+def send_registration_confirmation_email(user: AppUser) -> None:
+    now = datetime.now(UTC)
+    expires_at = now + timedelta(seconds=EMAIL_VERIFICATION_TTL_SECONDS)
+    verification_token = create_email_verification_token(user)
+    cancellation_token = create_registration_cancellation_token(user)
+    base_url = settings.frontend_base_url
+    confirmation_url = _build_action_url(base_url, "confirm-email", verification_token)
+    cancellation_url = _build_action_url(base_url, "cancel-registration", cancellation_token)
+    template = TEMPLATE_PATH.read_text(encoding="utf-8")
+
+    context = {
+        "NOMBRE_USUARIO": user.name,
+        "EMAIL_USUARIO": user.email,
+        "ROL_USUARIO": normalize_role(user.role),
+        "FECHA_REGISTRO": _format_datetime(user.created_at or now),
+        "FECHA_EXPIRACION": _format_datetime(expires_at),
+        "URL_CONFIRMACION": confirmation_url,
+        "URL_CANCELAR_REGISTRO": cancellation_url,
+        "URL_FACEBOOK": "https://www.facebook.com",
+        "URL_TWITTER": "https://twitter.com",
+        "URL_INSTAGRAM": "https://www.instagram.com",
+        "DIRECCION_EMPRESA": "",
+        "URL_BAJA": cancellation_url,
+        "URL_PRIVACIDAD": f"{base_url}/registro",
+        "URL_TERMINOS": f"{base_url}/registro",
+        "TRACKING_ID": str(uuid4()),
+        "TOKEN_HASH": hashlib.sha256(verification_token.encode("utf-8")).hexdigest()[:16],
+    }
+
+    send_email(
+        to=user.email,
+        subject="Confirma tu registro en Envío Fácil",
+        template=template,
+        context=context,
+    )

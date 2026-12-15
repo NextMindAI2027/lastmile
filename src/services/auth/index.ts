@@ -1,3 +1,4 @@
+import { IsDobleOptIn } from '../../app/parameters';
 import { apiFetch } from '../http';
 import { SESSION_KEY, clearStoredSession } from '../session';
 import { API_BASE_URL, getErrorMessage } from './shared';
@@ -39,6 +40,7 @@ export interface AuthenticatedUser {
   usage_type: UsageType;
   account_type_id?: number;
   account_type?: 'Freemium' | 'Premium';
+  is_verified?: boolean;
 }
 
 export interface AuthSession {
@@ -334,7 +336,8 @@ export async function registerAccount(data: RegisterRequest): Promise<AuthSessio
   });
   if (!response.ok) throw new Error(await getErrorMessage(response));
   const session = (await response.json()) as AuthSession;
-  storeSession(session);
+  if (IsDobleOptIn) clearStoredSession();
+  else storeSession(session);
   return session;
 }
 

@@ -19,6 +19,11 @@ from app.db.session import get_db
 
 TOKEN_TTL_SECONDS = int(timedelta(hours=8).total_seconds())
 PROFILE_SELECTION_TTL_SECONDS = int(timedelta(minutes=5).total_seconds())
+EMAIL_VERIFICATION_TTL_SECONDS = int(timedelta(hours=24).total_seconds())
+EMAIL_NOT_VERIFIED_MESSAGE = (
+    "El corre electrónico registrado, no esta validado, "
+    "verifique su correo electrónico para confirmar"
+)
 bearer_scheme = HTTPBearer(auto_error=False)
 DB_ROLE_TO_PROFILE = {"admin": "administrador", "destinatario": "receptor"}
 PROFILE_ROLES = ("remitente", "transportista", "receptor", "administrador")
@@ -100,6 +105,44 @@ def create_profile_selection_token(email: str, profile_ids: list[str]) -> str:
     )
 
 
+def _create_email_action_token(user: AppUser, purpose: str) -> str:
+    now = int(time.time())
+    return _encode_token(
+        {
+            "sub": str(user.id),
+            "email": user.email.strip().lower(),
+            "purpose": purpose,
+            "iat": now,
+            "exp": now + EMAIL_VERIFICATION_TTL_SECONDS,
+        }
+    )
+
+
+def create_email_verification_token(user: AppUser) -> str:
+    return _create_email_action_token(user, "email_verification")
+
+
+def create_registration_cancellation_token(user: AppUser) -> str:
+    return _create_email_action_token(user, "registration_cancellation")
+
+
+def _decode_email_action_token(token: str, purpose: str) -> tuple[str, str]:
+    claims = _decode_token(token, purpose)
+    user_id = str(claims.get("sub") or "").strip()
+    email = str(claims.get("email") or "").strip().lower()
+    if not user_id or not email:
+        raise HTTPException(status_code=401, detail="Enlace inválido")
+    return user_id, email
+
+
+def decode_email_verification_token(token: str) -> tuple[str, str]:
+    return _decode_email_action_token(token, "email_verification")
+
+
+def decode_registration_cancellation_token(token: str) -> tuple[str, str]:
+    return _decode_email_action_token(token, "registration_cancellation")
+
+
 def _decode_token(token: str, expected_purpose: str) -> dict:
     try:
         header_part, payload_part, signature_part = token.split(".")
@@ -171,6 +214,8 @@ def get_current_user(
     if user is None:
         raise HTTPException(status_code=401, detail="Usuario inactivo o inexistente",
                             headers={"WWW-Authenticate": "Bearer"})
+    if settings.is_doble_opt_in and not bool(getattr(user, "is_verified", True)):
+        raise HTTPException(status_code=403, detail=EMAIL_NOT_VERIFIED_MESSAGE)
     if token_version != int(getattr(user, "token_version", 0) or 0):
         raise HTTPException(status_code=401, detail="Sesión revocada. Inicia sesión de nuevo.",
                             headers={"WWW-Authenticate": "Bearer"})
@@ -202,4 +247,5 @@ def get_current_user(
         usage_type=user.usage_type,
         account_type_id=account_type_id,
         account_type=account_type,
+        is_verified=bool(getattr(user, "is_verified", True)),
     )

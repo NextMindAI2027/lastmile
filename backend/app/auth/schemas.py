@@ -119,6 +119,7 @@ class AuthenticatedUser(BaseModel):
     usage_type: str = "personal"
     account_type_id: int = 1
     account_type: str = "Freemium"
+    is_verified: bool = True
 
 
 class ProfileOption(BaseModel):

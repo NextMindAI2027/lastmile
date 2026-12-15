@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
-import { Navigate, Outlet, useLocation } from 'react-router-dom';
-import { getSession } from '../services/auth';
+import { Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { IsDobleOptIn } from './parameters';
+import EmailNotVerifiedModal from '../features/login/components/EmailNotVerifiedModal';
+import { clearSession, getSession } from '../services/auth';
 
 type ProtectedRouteProps = {
   allowedRoles?: string[];
@@ -9,6 +11,7 @@ type ProtectedRouteProps = {
 
 export default function ProtectedRoute({ allowedRoles, children }: ProtectedRouteProps) {
   const location = useLocation();
+  const navigate = useNavigate();
   const session = getSession();
 
   if (!session) {
@@ -17,6 +20,17 @@ export default function ProtectedRoute({ allowedRoles, children }: ProtectedRout
         to="/login"
         replace
         state={{ from: `${location.pathname}${location.search}` }}
+      />
+    );
+  }
+
+  if (IsDobleOptIn && session.user.is_verified !== true) {
+    return (
+      <EmailNotVerifiedModal
+        onClose={() => {
+          clearSession();
+          navigate('/login', { replace: true });
+        }}
       />
     );
   }

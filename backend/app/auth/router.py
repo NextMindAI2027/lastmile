@@ -1,15 +1,18 @@
 import base64
+import logging
 import re
 import secrets
 from datetime import datetime, timezone
+from urllib.parse import urlencode
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Depends, HTTPException, Response
-from fastapi.responses import FileResponse
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from fastapi.responses import FileResponse, RedirectResponse
 from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.auth.email_verification import send_registration_confirmation_email
 from app.auth.models import AppUser, UserRegistrationLocation
 from app.auth.photos import remove_user_photo, store_user_photo, user_photo_file
 from app.auth.schemas import (
@@ -24,12 +27,15 @@ from app.auth.schemas import (
     UserProfileUpdateCommand,
 )
 from app.auth.security import (
+    EMAIL_NOT_VERIFIED_MESSAGE,
     PROFILE_ROLES as ADMIN_PROFILE_ROLES,
     PROFILE_SELECTION_TTL_SECONDS,
     TOKEN_TTL_SECONDS,
     create_access_token,
     create_profile_selection_token,
+    decode_email_verification_token,
     decode_profile_selection_token,
+    decode_registration_cancellation_token,
     get_current_user,
     hash_password,
     normalize_role,
@@ -48,6 +54,7 @@ from app.vehicles.models import CarrierVehicle
 from app.vehicles.schemas import CarrierVehicleCommand, CarrierVehicleOut
 
 router = APIRouter(prefix="/auth", tags=["autenticación"])
+logger = logging.getLogger(__name__)
 EMAIL_PATTERN = re.compile(r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
 PHONE_ALREADY_EXISTS = "Este número de teléfono ya existe, para otro usuario, utiliza un número distinto."
 
@@ -70,6 +77,7 @@ def _authenticated_user(user: AppUser, active_role: str | None = None) -> Authen
         role=normalize_role(active_role or user.role),
         is_admin=normalize_role(user.role) == "administrador",
         usage_type=user.usage_type,
+        is_verified=bool(getattr(user, "is_verified", True)),
         **_account_type_fields(user),
     )
 
@@ -116,6 +124,10 @@ def login(command: LoginCommand, db: Session = Depends(get_db)):
     matching = [user for user in users if verify_password(command.password, user.password_hash)]
     if not matching:
         raise HTTPException(status_code=401, detail="Correo o contraseña incorrectos")
+    if settings.is_doble_opt_in:
+        matching = [user for user in matching if user.is_verified]
+        if not matching:
+            raise HTTPException(status_code=403, detail=EMAIL_NOT_VERIFIED_MESSAGE)
     if len(matching) == 1 and normalize_role(matching[0].role) != "administrador":
         return _session_result(matching[0])
     admin_profiles = [
@@ -164,6 +176,8 @@ def select_profile(command: SelectProfileCommand, db: Session = Depends(get_db))
     )
     if user is None:
         raise HTTPException(status_code=401, detail="El perfil ya no está disponible")
+    if settings.is_doble_opt_in and not user.is_verified:
+        raise HTTPException(status_code=403, detail=EMAIL_NOT_VERIFIED_MESSAGE)
     if active_role is not None and normalize_role(user.role) != "administrador":
         raise HTTPException(status_code=401, detail="El perfil administrador ya no está disponible")
     return _session_result(user, active_role=active_role)
@@ -332,6 +346,11 @@ def register(command: RegisterCommand, db: Session = Depends(get_db)):
         remove_user_photo(photo_path)
         raise
 
+    try:
+        send_registration_confirmation_email(user)
+    except Exception:
+        logger.exception("No fue posible enviar el correo de confirmación a %s", user.email)
+
     return _session_result(user)
 
 
@@ -377,6 +396,58 @@ def logout(
     record.updated_at = datetime.now(timezone.utc)
     db.commit()
     return Response(status_code=204)
+
+
+def _login_redirect(**params: str) -> RedirectResponse:
+    query = urlencode(params)
+    url = f"{settings.frontend_base_url}/login"
+    if query:
+        url = f"{url}?{query}"
+    return RedirectResponse(url=url, status_code=303)
+
+
+@router.get("/confirm-email", include_in_schema=False)
+def confirm_email(token: str = Query(default=""), db: Session = Depends(get_db)):
+    if not token:
+        return _login_redirect(confirmacion="invalido")
+    try:
+        user_id, email = decode_email_verification_token(token)
+    except HTTPException:
+        return _login_redirect(confirmacion="invalido")
+    try:
+        user = db.get(AppUser, UUID(user_id))
+    except ValueError:
+        return _login_redirect(confirmacion="invalido")
+    if user is None or not user.is_active or user.email.strip().lower() != email:
+        return _login_redirect(confirmacion="invalido")
+    if not user.is_verified:
+        user.is_verified = True
+        user.updated_at = datetime.now(timezone.utc)
+        db.commit()
+    return _login_redirect(confirmacion="ok")
+
+
+@router.get("/cancel-registration", include_in_schema=False)
+def cancel_registration(token: str = Query(default=""), db: Session = Depends(get_db)):
+    if not token:
+        return _login_redirect(registro="invalido")
+    try:
+        user_id, email = decode_registration_cancellation_token(token)
+    except HTTPException:
+        return _login_redirect(registro="invalido")
+    try:
+        user = db.get(AppUser, UUID(user_id))
+    except ValueError:
+        return _login_redirect(registro="invalido")
+    if user is None or not user.is_active or user.email.strip().lower() != email:
+        return _login_redirect(registro="invalido")
+    if user.is_verified:
+        return _login_redirect(registro="ya_confirmado")
+    user.is_active = False
+    revoke_user_sessions(user)
+    user.updated_at = datetime.now(timezone.utc)
+    db.commit()
+    return _login_redirect(registro="cancelado")
 
 
 def _profile_response(db: Session, record: AppUser, active_role: str | None = None) -> UserProfileOut:

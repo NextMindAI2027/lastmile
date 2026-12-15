@@ -14,6 +14,7 @@ class Settings(BaseSettings):
     api_v1_prefix: str = "/api/v1"
     database_url: str = "sqlite:///./entrega_chain.db"
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
+    frontend_url: str = ""
     auth_secret: str = Field(default=DEFAULT_AUTH_SECRET, min_length=32)
     admin_email: str = ""
     admin_password: str = ""
@@ -30,6 +31,7 @@ class Settings(BaseSettings):
     documents_dir: str = "assets/documents"
     user_photos_dir: str = "assets/usersPictures"
     blockchain_on: int = Field(default=1, ge=0, le=1)
+    is_doble_opt_in: bool = True
 
     model_config = SettingsConfigDict(
         env_file=BACKEND_DIR / ".env",
@@ -48,6 +50,13 @@ class Settings(BaseSettings):
     @property
     def allowed_origins(self) -> list[str]:
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
+
+    @property
+    def frontend_base_url(self) -> str:
+        if self.frontend_url.strip():
+            return self.frontend_url.strip().rstrip("/")
+        origins = self.allowed_origins
+        return origins[0].rstrip("/") if origins else "http://localhost:5173"
 
     @property
     def is_production(self) -> bool:
