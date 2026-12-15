@@ -39,6 +39,7 @@ from app.shipments.attachments import (
     valid_attachment_kind,
 )
 from app.shipments.delivery_chat import add_delivery_chat_message
+from app.shipments.email_notifications import notify_shipment_transition
 from app.shipments.durations import (
     elapsed_since_previous_transition,
     parse_estimated_duration_seconds,
@@ -340,6 +341,7 @@ def complete_pickup(
     shipment.updated_at = now
     db.commit()
     db.refresh(shipment)
+    notify_shipment_transition(db, shipment, "PENDIENTE_RECOGIDA", "EN_TRANSITO")
     return _shipment_response(db, shipment)
 
 
@@ -423,6 +425,7 @@ def complete_group_pickup(
 
     now = datetime.now(timezone.utc)
     recipient.pickup_qr_used_at = now
+    transitioned: list[ShipmentRecord] = []
     for shipment in shipments:
         if shipment.estado != "PENDIENTE_RECOGIDA":
             continue
@@ -440,10 +443,13 @@ def complete_group_pickup(
         )
         shipment.hora_recogida_real = now
         shipment.updated_at = now
+        transitioned.append(shipment)
 
     db.commit()
     for shipment in shipments:
         db.refresh(shipment)
+    for shipment in transitioned:
+        notify_shipment_transition(db, shipment, "PENDIENTE_RECOGIDA", "EN_TRANSITO")
     return [_shipment_response(db, shipment) for shipment in shipments]
 
 
@@ -639,6 +645,7 @@ def confirm_reception(
     add_delivery_chat_message(db, shipment, user_id, now)
     db.commit()
     db.refresh(shipment)
+    notify_shipment_transition(db, shipment, "EN_TRANSITO", "ENTREGADO")
     return _shipment_response(db, shipment)
 
 
@@ -712,6 +719,7 @@ def confirm_group_reception(
 
     now = datetime.now(timezone.utc)
     observacion = (command.observacion or "").strip()
+    transitioned: list[ShipmentRecord] = []
     for shipment in shipments:
         if shipment.estado == "ENTREGADO":
             continue
@@ -735,10 +743,13 @@ def confirm_group_reception(
         record_carrier_delivery_delay(db, shipment, now)
         shipment.updated_at = now
         add_delivery_chat_message(db, shipment, user_id, now)
+        transitioned.append(shipment)
 
     db.commit()
     for shipment in shipments:
         db.refresh(shipment)
+    for shipment in transitioned:
+        notify_shipment_transition(db, shipment, "EN_TRANSITO", "ENTREGADO")
     return [_shipment_response(db, shipment) for shipment in shipments]
 
 
@@ -1319,6 +1330,7 @@ def confirm_third_party_delivery(
     add_delivery_chat_message(db, shipment, user_id, now)
     db.commit()
     db.refresh(shipment)
+    notify_shipment_transition(db, shipment, "EN_TRANSITO", "ENTREGADO")
     return _shipment_response(db, shipment)
 
 

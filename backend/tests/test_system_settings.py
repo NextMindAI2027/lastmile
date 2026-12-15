@@ -30,6 +30,7 @@ class SystemSettingsTests(unittest.TestCase):
 
         self.original_settings = {
             "is_doble_opt_in": settings.is_doble_opt_in,
+            "is_transition_emails": settings.is_transition_emails,
             "blockchain_on": settings.blockchain_on,
             "frontend_url": settings.frontend_url,
             "timezone": settings.timezone,
@@ -85,6 +86,7 @@ class SystemSettingsTests(unittest.TestCase):
             "/api/v1/admin/settings/global",
             json={
                 "is_doble_opt_in": False,
+                "is_transition_emails": False,
                 "blockchain_on": False,
                 "frontend_url": "https://enviofacil.example/",
                 "timezone": "America/Mexico_City",
@@ -94,10 +96,12 @@ class SystemSettingsTests(unittest.TestCase):
         self.assertEqual(200, response.status_code, response.text)
         body = response.json()
         self.assertFalse(body["is_doble_opt_in"])
+        self.assertFalse(body["is_transition_emails"])
         self.assertFalse(body["blockchain_on"])
         self.assertEqual("https://enviofacil.example", body["frontend_url"])
         self.assertEqual("America/Mexico_City", body["timezone"])
         self.assertFalse(settings.is_doble_opt_in)
+        self.assertFalse(settings.is_transition_emails)
         self.assertEqual(0, settings.blockchain_on)
         self.assertEqual("https://enviofacil.example", settings.frontend_url)
         self.assertEqual("America/Mexico_City", settings.timezone)

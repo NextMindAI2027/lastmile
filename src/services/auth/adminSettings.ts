@@ -4,6 +4,7 @@ import type { AuthSession } from './index';
 
 export interface AdminEmailSettings {
   enabled: boolean;
+  is_transition_emails: boolean;
   smtp_host: string;
   smtp_port: number;
   smtp_username: string;
@@ -17,6 +18,7 @@ export interface AdminEmailSettings {
 
 export interface AdminEmailSettingsUpdate {
   enabled?: boolean;
+  is_transition_emails?: boolean;
   smtp_host?: string;
   smtp_port?: number;
   smtp_username?: string;
@@ -31,6 +33,7 @@ export interface AdminEmailSettingsUpdate {
 
 export interface AdminGlobalSettings {
   is_doble_opt_in: boolean;
+  is_transition_emails: boolean;
   blockchain_on: boolean;
   frontend_url: string;
   timezone: string;
@@ -38,6 +41,7 @@ export interface AdminGlobalSettings {
 
 export interface AdminGlobalSettingsUpdate {
   is_doble_opt_in?: boolean;
+  is_transition_emails?: boolean;
   blockchain_on?: boolean;
   frontend_url?: string;
   timezone?: string;

@@ -86,6 +86,7 @@ def _effective_email_config(row: SystemSettings | None) -> dict[str, Any]:
 def _email_read(config: dict[str, Any]) -> EmailConfigRead:
     return EmailConfigRead(
         enabled=bool(config.get("enabled", False)),
+        is_transition_emails=bool(settings.is_transition_emails),
         smtp_host=str(config.get("smtp_host", "")),
         smtp_port=int(config.get("smtp_port", 587)),
         smtp_username=str(config.get("smtp_username", "")),
@@ -143,9 +144,13 @@ def update_email_config(
         raise SettingsUpdateError(_validation_message(exc)) from exc
 
     apply_email_settings(validated.model_dump())
+    if payload.is_transition_emails is not None:
+        settings.is_transition_emails = bool(payload.is_transition_emails)
     stored = _email_config_from_runtime()
     row = _ensure_row(db, row, admin_id)
     row.email_config = stored
+    if payload.is_transition_emails is not None:
+        row.global_config = _global_config_from_runtime()
     row.schema_version = SYSTEM_SETTINGS_SCHEMA_VERSION
     db.commit()
     db.refresh(row)
@@ -155,6 +160,7 @@ def update_email_config(
 def _global_config_from_runtime() -> dict[str, Any]:
     return {
         "is_doble_opt_in": bool(settings.is_doble_opt_in),
+        "is_transition_emails": bool(settings.is_transition_emails),
         "blockchain_on": bool(settings.blockchain_on),
         "frontend_url": settings.frontend_url,
         "timezone": settings.timezone,
@@ -171,6 +177,7 @@ def _effective_global_config(row: SystemSettings | None) -> dict[str, Any]:
 def _global_read(config: dict[str, Any]) -> GlobalSettingsRead:
     return GlobalSettingsRead(
         is_doble_opt_in=bool(config.get("is_doble_opt_in", True)),
+        is_transition_emails=bool(config.get("is_transition_emails", True)),
         blockchain_on=bool(config.get("blockchain_on", True)),
         frontend_url=str(config.get("frontend_url", "")),
         timezone=str(config.get("timezone") or "America/Bogota"),
@@ -180,6 +187,8 @@ def _global_read(config: dict[str, Any]) -> GlobalSettingsRead:
 def apply_global_config(config: dict[str, Any]) -> None:
     if "is_doble_opt_in" in config:
         settings.is_doble_opt_in = bool(config["is_doble_opt_in"])
+    if "is_transition_emails" in config:
+        settings.is_transition_emails = bool(config["is_transition_emails"])
     if "blockchain_on" in config:
         settings.blockchain_on = 1 if bool(config["blockchain_on"]) else 0
     if "frontend_url" in config and config["frontend_url"] is not None:

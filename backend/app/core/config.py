@@ -33,6 +33,7 @@ class Settings(BaseSettings):
     user_photos_dir: str = "assets/usersPictures"
     blockchain_on: int = Field(default=1, ge=0, le=1)
     is_doble_opt_in: bool = True
+    is_transition_emails: bool = True
     timezone: str = Field(
         default="America/Bogota",
         validation_alias=AliasChoices("TIMEZONE", "TZ"),

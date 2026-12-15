@@ -24,6 +24,7 @@ from app.shipments.addresses import (
     validate_address_data,
 )
 from app.shipments.durations import record_carrier_delivery_delay
+from app.shipments.email_notifications import notify_shipment_transition
 from app.shipments.evidence import ensure_pickup_evidence
 from app.shipments.qr import ensure_qr_token, issue_qr_token
 from app.shipments.models import (
@@ -1986,8 +1987,10 @@ def apply_shipping_route_package_action(
         )
 
     now = datetime.now(timezone.utc)
+    transitioned: list[tuple[ShipmentRecord, str, str]] = []
     for row in package_rows:
         shipment = shipments[row.shipment_id]
+        previous_status = (shipment.estado or "").strip().upper()
         if command.action == "RECOGER":
             _record_status_transition(
                 db,
@@ -1998,6 +2001,7 @@ def apply_shipping_route_package_action(
                 operation="route_pickup",
             )
             shipment.hora_recogida_real = now
+            transitioned.append((shipment, previous_status, "EN_TRANSITO"))
         elif command.action == "ENTREGAR":
             _record_status_transition(
                 db,
@@ -2009,6 +2013,7 @@ def apply_shipping_route_package_action(
             )
             shipment.hora_entrega_real = now
             record_carrier_delivery_delay(db, shipment, now)
+            transitioned.append((shipment, previous_status, "ENTREGADO"))
         else:
             _record_status_transition(
                 db,
@@ -2024,4 +2029,6 @@ def apply_shipping_route_package_action(
     _refresh_route_status(db, route, now)
     db.commit()
     db.refresh(route)
+    for shipment, previous_status, new_status in transitioned:
+        notify_shipment_transition(db, shipment, previous_status, new_status)
     return _serialize_route(db, route)

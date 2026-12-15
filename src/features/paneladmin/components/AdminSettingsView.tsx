@@ -27,6 +27,7 @@ type Props = {
 
 interface EmailFormState {
   enabled: boolean;
+  is_transition_emails: boolean;
   smtp_host: string;
   smtp_port: string;
   smtp_username: string;
@@ -83,6 +84,7 @@ const SSL_MODES: AdminDatabaseSslMode[] = ['disable', 'prefer', 'require', 'veri
 function emailFormFrom(settings: AdminEmailSettings): EmailFormState {
   return {
     enabled: settings.enabled,
+    is_transition_emails: settings.is_transition_emails,
     smtp_host: settings.smtp_host,
     smtp_port: String(settings.smtp_port),
     smtp_username: settings.smtp_username,
@@ -160,6 +162,7 @@ export default function AdminSettingsView({ session, onNotify }: Props) {
     try {
       const payload: AdminEmailSettingsUpdate = {
         enabled: emailForm.enabled,
+        is_transition_emails: emailForm.is_transition_emails,
         smtp_host: emailForm.smtp_host.trim(),
         smtp_port: Number(emailForm.smtp_port),
         smtp_username: emailForm.smtp_username.trim(),
@@ -296,6 +299,19 @@ export default function AdminSettingsView({ session, onNotify }: Props) {
             <span>
               <strong>Servicio de correo habilitado</strong>
               <small>Activa el envío de correos (doble opt-in, incidentes y notificaciones).</small>
+            </span>
+          </label>
+
+          <label className="admin-settings-switch admin-settings-span-2">
+            <input
+              id="emailIsTransitionEmails"
+              type="checkbox"
+              checked={emailForm.is_transition_emails}
+              onChange={event => setEmailForm({ ...emailForm, is_transition_emails: event.target.checked })}
+            />
+            <span>
+              <strong>IsTransitionEmails</strong>
+              <small>Activa el envío de correos por transiciones de estado de los envíos (en tránsito y entregado).</small>
             </span>
           </label>
 

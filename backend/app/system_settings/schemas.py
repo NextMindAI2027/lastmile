@@ -9,6 +9,7 @@ DatabaseSslMode = Literal["disable", "prefer", "require", "verify-ca", "verify-f
 
 class EmailConfigRead(BaseModel):
     enabled: bool
+    is_transition_emails: bool
     smtp_host: str
     smtp_port: int
     smtp_username: str
@@ -22,6 +23,7 @@ class EmailConfigRead(BaseModel):
 
 class EmailConfigUpdate(BaseModel):
     enabled: bool | None = None
+    is_transition_emails: bool | None = None
     smtp_host: str | None = Field(default=None, max_length=255)
     smtp_port: int | None = Field(default=None, ge=1, le=65535)
     smtp_username: str | None = Field(default=None, max_length=254)
@@ -36,6 +38,7 @@ class EmailConfigUpdate(BaseModel):
 
 class GlobalSettingsRead(BaseModel):
     is_doble_opt_in: bool
+    is_transition_emails: bool
     blockchain_on: bool
     frontend_url: str
     timezone: str
@@ -43,6 +46,7 @@ class GlobalSettingsRead(BaseModel):
 
 class GlobalSettingsUpdate(BaseModel):
     is_doble_opt_in: bool | None = None
+    is_transition_emails: bool | None = None
     blockchain_on: bool | None = None
     frontend_url: str | None = Field(default=None, max_length=255)
     timezone: str | None = Field(default=None, max_length=80)
