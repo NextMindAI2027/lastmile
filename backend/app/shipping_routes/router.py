@@ -2024,6 +2024,7 @@ def apply_shipping_route_package_action(
                 observation="Incidente reportado desde la gestión de la ruta",
                 operation="route_incident",
             )
+            transitioned.append((shipment, previous_status, "INCIDENTE"))
         shipment.updated_at = now
 
     _refresh_route_status(db, route, now)

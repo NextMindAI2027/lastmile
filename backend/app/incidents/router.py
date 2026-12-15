@@ -24,6 +24,7 @@ from app.incidents.schemas import (
     IncidentOut,
     IncidentUpdateCommand,
 )
+from app.shipments.email_notifications import notify_shipment_transition
 from app.shipments.evidence import store_incident_photo
 from app.shipments.models import (
     ShipmentAttachment,
@@ -185,10 +186,10 @@ def _apply_incident_shipment_status(
     actor_id: UUID,
     occurred_at: datetime,
     idempotency_key: str | None = None,
-) -> None:
+) -> tuple[str, str] | None:
     target_status = _shipment_status_for_severity(severity)
     if shipment.estado == target_status:
-        return
+        return None
     previous_status = shipment.estado
     shipment.estado = target_status
     shipment.updated_at = occurred_at
@@ -205,6 +206,7 @@ def _apply_incident_shipment_status(
             idempotency_key=idempotency_key,
         )
     )
+    return previous_status, target_status
 
 
 def _format_location(record: ShipmentIncidentRecord) -> str:
@@ -439,7 +441,7 @@ def create_shipment_incident(
         created_at=now,
         updated_at=now,
     )
-    _apply_incident_shipment_status(
+    transition = _apply_incident_shipment_status(
         db,
         shipment,
         record.severity,
@@ -474,6 +476,8 @@ def create_shipment_incident(
     db.add(chat_message)
     db.commit()
     db.refresh(record)
+    if transition is not None:
+        notify_shipment_transition(db, shipment, transition[0], transition[1])
 
     email_status, email_error = _send_incident_emails(db, record, context, photo)
     record.email_status = email_status
@@ -519,8 +523,9 @@ def update_shipment_incident(
     record.description = command.description
     record.actions = command.actions
     record.updated_at = now
+    transition = None
     if shipment.estado in ("EN_TRANSITO", "INCIDENTE", "NO_ENTREGADO"):
-        _apply_incident_shipment_status(
+        transition = _apply_incident_shipment_status(
             db,
             shipment,
             record.severity,
@@ -531,6 +536,8 @@ def update_shipment_incident(
         )
     db.commit()
     db.refresh(record)
+    if transition is not None:
+        notify_shipment_transition(db, shipment, transition[0], transition[1])
 
     reporter = db.get(AppUser, record.reporter_id)
     contact = _contact_data(db, shipment, reporter)

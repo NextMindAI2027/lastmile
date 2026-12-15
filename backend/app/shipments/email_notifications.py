@@ -12,7 +12,11 @@ from app.auth.models import AppUser
 from app.core.config import settings
 from app.core.timezone import to_local
 from app.email.service import send_email
-from app.shipments.models import ShipmentContact, ShipmentRecord
+from app.shipments.models import (
+    ShipmentContact,
+    ShipmentRecord,
+    ShipmentStatusHistory,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -121,6 +125,54 @@ def send_shipment_delivered_email(db: Session, shipment: ShipmentRecord) -> None
         )
 
 
+def send_shipment_incident_email(db: Session, shipment: ShipmentRecord) -> None:
+    """Avisa al remitente que el envío pasó a estado INCIDENTE."""
+    sender_email, sender_name = _user_email_and_name(db, shipment.remitente_id)
+    if not sender_email:
+        return
+    base_url = settings.frontend_base_url
+    template = (TEMPLATES_DIR / "shipment_incident.html").read_text(encoding="utf-8")
+    observation = (
+        db.scalar(
+            select(ShipmentStatusHistory.observation)
+            .where(
+                ShipmentStatusHistory.shipment_id == shipment.id,
+                ShipmentStatusHistory.to_status == "INCIDENTE",
+            )
+            .order_by(
+                ShipmentStatusHistory.occurred_at.desc(),
+                ShipmentStatusHistory.id.desc(),
+            )
+        )
+        or ""
+    )
+    incident_detail = str(observation).strip() or "El envío presenta una novedad durante el transporte."
+    context = {
+        "URL_LOGO": f"{base_url}/logo-envio-facil-email.png",
+        "NOMBRE_REMITENTE": sender_name or "Remitente",
+        "CODIGO_ENVIO": _shipment_code(shipment),
+        "ORIGEN": shipment.dir_recogida,
+        "DESTINO": shipment.dir_entrega,
+        "DESCRIPCION": shipment.descripcion_contenido,
+        "DESCRIPCION_INCIDENTE": incident_detail,
+        "FECHA_INCIDENTE": _format_datetime(shipment.updated_at),
+        "URL_SEGUIMIENTO": f"{base_url}/seguimiento?shipmentId={shipment.id}",
+        "TRACKING_ID": str(uuid4()),
+    }
+    try:
+        send_email(
+            to=sender_email,
+            subject=f"Incidencia en tu envío {context['CODIGO_ENVIO']} - Envío Fácil",
+            template=template,
+            context=context,
+        )
+    except Exception:
+        logger.exception(
+            "No fue posible enviar el correo de incidente para %s",
+            shipment.id,
+        )
+
+
 def notify_shipment_transition(
     db: Session,
     shipment: ShipmentRecord,
@@ -136,3 +188,5 @@ def notify_shipment_transition(
         send_shipment_in_transit_email(db, shipment)
     elif current == "ENTREGADO":
         send_shipment_delivered_email(db, shipment)
+    elif current == "INCIDENTE":
+        send_shipment_incident_email(db, shipment)
