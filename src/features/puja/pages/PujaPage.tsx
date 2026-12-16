@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useRef, useState } from 'react';
+﻿import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import AuctionBidCard from '../components/AuctionBidCard';
 import { AuctionToast, useAuctionToast } from '../components/AuctionToast';
@@ -16,9 +16,24 @@ import {
 } from '../utils/puja.utils';
 import './puja.css';
 
-const INITIAL_TIMER_SECONDS = 2 * 60 * 60 + 15 * 60;
-const pad = (value: number) => String(value).padStart(2, '0');
 type BidSortMode = 'price' | 'delivery' | 'ranking';
+
+const STATUS_LABELS: Record<string, string> = {
+  EN_PUJA: 'EN PUJA',
+  ASIGNADA: 'ASIGNADA',
+  ASIGNADA_PREFERENTE: 'ASIGNADA PREFERENTE',
+  PENDIENTE_RECOGIDA: 'PENDIENTE DE RECOGIDA',
+  EN_TRANSITO: 'EN TRÁNSITO',
+  INCIDENTE: 'INCIDENTE',
+  NO_ENTREGADO: 'NO ENTREGADO',
+  DEVOLUCION: 'DEVOLUCIÓN',
+  DEVOLUCION_EN_TRANSITO: 'DEVOLUCIÓN EN TRÁNSITO',
+  DEVOLUCION_RECIBIDA: 'DEVOLUCIÓN RECIBIDA',
+  ENTREGADO: 'ENTREGADO',
+  CERRADO: 'CERRADO',
+  CANCELADA: 'CANCELADA',
+  VENCIDO: 'VENCIDO',
+};
 
 function errorMessage(error: unknown, fallback: string): string {
   if (error && typeof error === 'object' && 'message' in error) {
@@ -56,7 +71,6 @@ export default function PujaPage({
   const [bidsState, setBidsState] = useState<'demo' | 'loading' | 'ready' | 'empty' | 'error'>('demo');
   const [sortMode, setSortMode] = useState<BidSortMode>('price');
   const [sortAsc, setSortAsc] = useState(true);
-  const [timeLeft, setTimeLeft] = useState(INITIAL_TIMER_SECONDS);
   const { toast, showToast } = useAuctionToast();
 
   const [acceptOpen, setAcceptOpen] = useState(false);
@@ -114,19 +128,12 @@ export default function PujaPage({
   }, [isEmbeddedAuction, shipmentId, showToast]);
 
   useEffect(() => {
-    const timer = window.setInterval(() => {
-      setTimeLeft(current => (current > 0 ? current - 1 : 0));
-    }, 1000);
-    return () => window.clearInterval(timer);
-  }, []);
-
-  useEffect(() => {
     if (embedded) return undefined;
     document.body.classList.add('auction-page-standalone');
     return () => document.body.classList.remove('auction-page-standalone');
   }, [embedded]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     document.body.classList.add('pujas-fullscreen-active');
     return () => document.body.classList.remove('pujas-fullscreen-active');
   }, []);
@@ -217,13 +224,10 @@ export default function PujaPage({
     [bids],
   );
 
-  const timerUrgent = timeLeft <= 600;
-  const timerText =
-    timeLeft <= 0
-      ? 'Tiempo agotado'
-      : Math.floor(timeLeft / 3600) > 0
-        ? `${Math.floor(timeLeft / 3600)}h ${pad(Math.floor((timeLeft % 3600) / 60))}min`
-        : `${Math.floor((timeLeft % 3600) / 60)}min ${pad(timeLeft % 60)}s`;
+  const normalizedStatus = String(shipment?.status || '').trim().toUpperCase();
+  const statusLabel = normalizedStatus
+    ? (STATUS_LABELS[normalizedStatus] || normalizedStatus.replaceAll('_', ' '))
+    : '';
 
   const handleSort = (mode: BidSortMode) => {
     const nextAsc = sortMode === mode ? !sortAsc : true;
@@ -384,7 +388,7 @@ export default function PujaPage({
             <span>Atrás</span>
           </button>
           <h1 className="header-title">PUJAS RECIBIDAS - PAQUETE {code}</h1>
-          <span className="header-badge">🟡 EN PUJA</span>
+          <span className="header-badge">{normalizedStatus === 'EN_PUJA' || !normalizedStatus ? '🟡 EN PUJA' : statusLabel}</span>
         </div>
       </header>
 
@@ -442,51 +446,20 @@ export default function PujaPage({
                 <span className="route-contact-email">{shipment?.recipientEmail || '—'}</span>
               </span>
             </div>
-          </div>
-
-          <div className="package-meta">
-            <div className="meta-item">
-              <span className="meta-icon">⚖️</span>
-              <span className="meta-label">Peso</span>
-              <span className="meta-value">{weight}</span>
-            </div>
-            <div className="meta-item">
-              <span className="meta-icon">💎</span>
-              <span className="meta-label">Valor</span>
-              <span className="meta-value">{declaredValue}</span>
-            </div>
-            <div className="meta-item">
-              <span className="meta-icon">📏</span>
-              <span className="meta-label">Dimensiones</span>
-              <span className="meta-value">—</span>
-            </div>
-            <div className="meta-item">
-              <span className="meta-icon">📅</span>
-              <span className="meta-label">Entrega deseada</span>
+            <div className="route-leg">
+              <span className="route-leg-label">Entrega deseada</span>
               <span className="meta-value">{deliveryDate}</span>
             </div>
           </div>
 
-          <div className="package-status">
-            <div className="status-indicator">
-              <span className="status-dot" />
-              <span>EN PUJA — Esperando ofertas</span>
-            </div>
-            <div className={`timer-badge${timerUrgent ? ' urgent' : ''}`} id="timerBadge">
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <circle cx="12" cy="12" r="10" />
-                <polyline points="12 6 12 12 16 14" />
-              </svg>
-              <span id="timerText">{timerText}</span>
+          <div className="package-meta">
+            <div className="meta-item meta-item-summary">
+              <span className="meta-value">
+                {weight} · — · {declaredValue}
+              </span>
             </div>
           </div>
+
         </div>
 
         <div className="glass-card bids-card">

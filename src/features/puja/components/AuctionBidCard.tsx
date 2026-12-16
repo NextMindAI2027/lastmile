@@ -148,7 +148,7 @@ export default function AuctionBidCard({
         <div className="bid-detail-item">
           <span className="detail-icon">📅</span>
           <div className="detail-content">
-            <span className="detail-label">Fecha</span>
+            <span className="detail-label">Fecha y hora</span>
             <span className="detail-value">{bid.dateLabel ?? '---'}</span>
           </div>
         </div>

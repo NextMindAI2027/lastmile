@@ -248,6 +248,27 @@ body.auction-page-standalone {
   flex-wrap: wrap;
 }
 
+.auction-page .meta-item.meta-item-summary {
+  grid-column: 1 / -1;
+  flex-wrap: nowrap;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.auction-page .meta-item.meta-item-summary .meta-label,
+.auction-page .meta-item.meta-item-summary .meta-value {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.auction-page .meta-item.meta-item-summary .meta-value {
+  margin-left: 0;
+}
+
 /* Cierre de la vista de pujas: solo icono, en la esquina superior derecha
    de la tarjeta del paquete. */
 .auction-page .auction-close-btn {
@@ -315,6 +336,8 @@ body.auction-page-standalone {
 .auction-page .glass-card.package-card {
   position: sticky;
   z-index: 5;
+  padding-top: 5px;
+  padding-bottom: 5px;
 }
 
 .auction-page.embedded .glass-card.package-card {
@@ -350,8 +373,10 @@ body.auction-page-standalone {
 .auction-page.embedded .glass-card.package-card {
   position: sticky;
   top: 12px;
-  flex: 0 1 auto;
+  flex: 0 0 auto;
+  max-height: 45%;
   min-height: 0;
+  margin-bottom: 12px;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
@@ -368,20 +393,53 @@ body.auction-page-standalone {
 }
 
 .auction-page.embedded .glass-card.bids-card {
-  flex: 1 1 160px;
-  min-height: 160px;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-height: 0;
   margin-bottom: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(148, 163, 184, 0.45) transparent;
+  overflow: hidden;
 }
 
-.auction-page.embedded .glass-card.bids-card::-webkit-scrollbar {
+.auction-page .bids-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+  grid-auto-rows: max-content;
+  align-content: start;
+  align-items: start;
+  gap: 14px;
+}
+
+.auction-page .bids-list > .bid-card {
+  min-width: 0;
+  height: auto;
+  align-self: start;
+}
+
+.auction-page .bids-list > .packages-empty-mobile {
+  grid-column: 1 / -1;
+}
+
+.auction-page.embedded .glass-card.bids-card .bids-list,
+.auction-page.embedded #bidsList {
+  flex: 1 1 0;
+  width: 100%;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: scroll;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.45) transparent;
+  padding: 6px 8px 16px 6px;
+  scroll-padding-block: 8px;
+}
+
+.auction-page.embedded .glass-card.bids-card .bids-list::-webkit-scrollbar {
   width: 6px;
 }
 
-.auction-page.embedded .glass-card.bids-card::-webkit-scrollbar-thumb {
+.auction-page.embedded .glass-card.bids-card .bids-list::-webkit-scrollbar-thumb {
   border-radius: 999px;
   background: rgba(148, 163, 184, 0.45);
 }
@@ -400,7 +458,8 @@ body.pujas-fullscreen-active {
 body.pujas-fullscreen-active #view-pujas {
   position: fixed;
   inset: 0;
-  z-index: 2000;
+  z-index: 10000;
+  isolation: isolate;
   width: 100vw;
   height: 100vh;
   height: 100dvh;
@@ -434,6 +493,45 @@ body.pujas-fullscreen-active #view-pujas .auction-page.embedded .main-container 
 body.pujas-fullscreen-active .auction-page:not(.embedded) .header-content,
 body.pujas-fullscreen-active .auction-page:not(.embedded) .main-container {
   max-width: 1400px;
+}
+
+@media (max-width: 700px), (max-height: 720px) {
+  body.pujas-fullscreen-active #view-pujas .auction-page.embedded .main-container {
+    padding: 8px 8px 12px;
+  }
+
+  .auction-page.embedded .glass-card.package-card {
+    max-height: 38%;
+    padding: 5px 12px;
+  }
+
+  .auction-page.embedded .glass-card.bids-card {
+    padding: 10px 12px;
+  }
+
+  .auction-page.embedded .glass-card.bids-card .bids-header {
+    margin-bottom: 8px;
+    gap: 6px;
+  }
+
+  .auction-page .bids-list {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+    gap: 10px;
+  }
+}
+
+@media (max-width: 420px) {
+  .auction-page .bid-card {
+    padding: 14px;
+  }
+
+  .auction-page .bid-details {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .auction-page .bid-actions {
+    flex-direction: column;
+  }
 }
 
 .auction-page .package-description {

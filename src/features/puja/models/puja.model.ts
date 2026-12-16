@@ -12,6 +12,7 @@ export interface PujaViewModel {
 export type PujaShipmentContext = {
   shipmentId?: string;
   code?: string;
+  status?: string;
   origin?: string;
   destination?: string;
   weight?: string;

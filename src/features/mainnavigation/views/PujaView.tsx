@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useLocation, useNavigate } from 'react-router-dom';
 import PujaPage from '../../puja/pages/PujaPage';
 import {
@@ -12,6 +13,7 @@ import {
 type ShipmentContext = {
   shipmentId?: string;
   code: string;
+  status?: string;
   origin: string;
   destination: string;
   weight?: string;
@@ -29,6 +31,7 @@ type ShipmentContext = {
 function toContext(raw: {
   id: string;
   code: string;
+  status?: string;
   origin: string;
   destination: string;
   weight_kg?: number | null;
@@ -47,6 +50,7 @@ function toContext(raw: {
   return {
     shipmentId: raw.id,
     code: raw.code,
+    status: raw.status || fallback?.status,
     origin: raw.origin,
     destination: raw.destination,
     weight: raw.weight_kg != null ? String(raw.weight_kg) : fallback?.weight,
@@ -118,7 +122,7 @@ export default function PujaView() {
 
   if (!shipment) return null;
 
-  return (
+  return createPortal(
     <div className="view active" id="view-pujas">
       <PujaPage
         embedded
@@ -139,6 +143,7 @@ export default function PujaView() {
           return acceptBid(session, bidId);
         }}
       />
-    </div>
+    </div>,
+    document.body,
   );
 }
