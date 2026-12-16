@@ -6,23 +6,22 @@ test('login page is available', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/login');
 
-  await expect(page.getByRole('heading', { name: 'Bienvenido' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'BIENVENIDO' })).toBeVisible();
   await expect(page.locator('#email')).toBeVisible();
   await expect(page.locator('#submitBtn')).toBeVisible();
-  await expect(page.locator('.login-nextmind-logo svg')).toBeVisible();
-  await expect(page.locator('.logo-wrapper > svg')).toBeVisible();
+  await expect(page.locator('.login-brand-logo')).toBeVisible();
 
   const positions = await page.evaluate(() => {
-    const nextMind = document.querySelector('.login-nextmind-logo')?.getBoundingClientRect();
-    const envioLogo = document.querySelector('.logo-wrapper > svg')?.getBoundingClientRect();
+    const brandLogo = document.querySelector('.login-brand-logo')?.getBoundingClientRect();
+    const title = document.querySelector('.login-title-row h1')?.getBoundingClientRect();
     return {
-      nextMindRight: nextMind?.right ?? 0,
-      envioLeft: envioLogo?.left ?? 0,
+      brandLogoRight: brandLogo?.right ?? 0,
+      titleLeft: title?.left ?? 0,
       pageWidth: document.documentElement.scrollWidth,
       viewportWidth: window.innerWidth,
     };
   });
-  expect(positions.nextMindRight).toBeLessThan(positions.envioLeft);
+  expect(positions.brandLogoRight).toBeLessThanOrEqual(positions.titleLeft);
   expect(positions.pageWidth).toBeLessThanOrEqual(positions.viewportWidth);
 });
 
