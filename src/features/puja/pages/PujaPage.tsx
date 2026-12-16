@@ -126,6 +126,11 @@ export default function PujaPage({
     return () => document.body.classList.remove('auction-page-standalone');
   }, [embedded]);
 
+  useEffect(() => {
+    document.body.classList.add('pujas-fullscreen-active');
+    return () => document.body.classList.remove('pujas-fullscreen-active');
+  }, []);
+
   useEffect(
     () => () => {
       if (acceptRedirectRef.current !== undefined) window.clearTimeout(acceptRedirectRef.current);
