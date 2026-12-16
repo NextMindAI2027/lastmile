@@ -30,7 +30,7 @@ def registration_payload(email: str) -> dict:
         "email": email,
         "phone": "3001234567",
         "company": "",
-        "address": "Calle 1 # 2-3",
+        "address": "Calle 1 # 2-3, Bogotá D.C., Cundinamarca",
         "role": "remitente",
         "usage_type": "personal",
         "account_type": "freemium",

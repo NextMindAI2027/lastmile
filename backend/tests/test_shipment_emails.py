@@ -275,9 +275,25 @@ class ShipmentEmailNotificationTests(unittest.TestCase):
             yield db
 
     def test_sender_pickup_validation_sends_in_transit_email_once(self) -> None:
+        pickup_at = datetime(2026, 12, 16, 12, 0, tzinfo=timezone.utc)
         with self.Session() as db:
             shipment = db.get(ShipmentRecord, self.shipment_id)
             shipment.estado = "EN_TRANSITO"
+            shipment.hora_recogida_real = pickup_at
+            db.add(
+                BidRecord(
+                    id=uuid4(),
+                    shipment_id=self.shipment_id,
+                    transportista_id=CARRIER_ID,
+                    monto=Decimal("100000.00"),
+                    moneda="COP",
+                    estado="ACEPTADA",
+                    nota="",
+                    servicios="[]",
+                    tiempo_entrega="2 horas 30 minutos",
+                    created_at=pickup_at,
+                )
+            )
             db.commit()
 
         client = TestClient(app)
@@ -294,10 +310,20 @@ class ShipmentEmailNotificationTests(unittest.TestCase):
         with patch("app.shipments.router.notify_shipment_transition") as notify:
             first = client.post(f"/api/v1/shipments/{self.shipment_id}/validar-recogida")
             self.assertEqual(200, first.status_code, first.text)
+            first_body = first.json()
+            self.assertEqual(9000, first_body["estimated_route_seconds"])
+            validated_at = datetime.fromisoformat(first_body["pickup_validated_at"])
+            estimated_at = datetime.fromisoformat(first_body["estimated_delivery_at"])
+            self.assertEqual(9000, (estimated_at - validated_at).total_seconds())
             notify.assert_called_once()
 
             second = client.post(f"/api/v1/shipments/{self.shipment_id}/validar-recogida")
             self.assertEqual(200, second.status_code, second.text)
+            self.assertEqual(9000, second.json()["estimated_route_seconds"])
+            self.assertEqual(
+                first_body["estimated_delivery_at"],
+                second.json()["estimated_delivery_at"],
+            )
             notify.assert_called_once()
 
     def test_is_transition_emails_false_disables_notifications(self) -> None:

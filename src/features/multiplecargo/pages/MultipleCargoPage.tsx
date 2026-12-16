@@ -4,7 +4,12 @@ import { useNavigate } from 'react-router-dom';
 import UploadFiles, { type UploadFilesHandle } from '../../uploadfiles/components/UploadFiles';
 import AddressStandardWarning from '../../address/components/AddressStandardWarning';
 import '../../address/components/address-field.css';
-import { ADDRESS_STANDARD_MESSAGE, validateAddress } from '../../address/models/address.model';
+import { COLOMBIA_DEPARTMENTS } from '../../address/data/colombia';
+import {
+  ADDRESS_STANDARD_MESSAGE,
+  findDepartmentForCity,
+  validateAddress,
+} from '../../address/models/address.model';
 import Location from '../../location/components/Location';
 import type { LocationValue } from '../../location/models/location.model';
 import RecipientDetails, { EMPTY_RECIPIENT, type RecipientDraft } from '../components/RecipientDetails';
@@ -338,9 +343,10 @@ export default function MultipleCargoPage() {
     getMyProfile(session)
       .then(profile => {
         if (cancelled) return;
+        const city = profile.city || 'Bogotá';
         const location = {
-          department: 'Cundinamarca',
-          city: profile.city || 'Bogotá',
+          department: findDepartmentForCity(city) || 'Cundinamarca',
+          city,
           address: profile.address || '',
         };
         setSender(current => ({
@@ -693,7 +699,11 @@ export default function MultipleCargoPage() {
         return;
       }
       if (!department || !city || !address) {
-        setScheduleError('Completa la dirección del destinatario.');
+        setScheduleError('Completa la dirección del destinatario (departamento, ciudad y dirección).');
+        return;
+      }
+      if (!COLOMBIA_DEPARTMENTS[department]?.includes(city)) {
+        setScheduleError('Selecciona un departamento y una ciudad válidos.');
         return;
       }
       if (!validateAddress(address).isValid) {
@@ -2326,20 +2336,40 @@ export default function MultipleCargoPage() {
                   </div>
                   <div className="shipping-route-row shipping-route-row-three">
                     <label className="shipping-route-field">Departamento
-                      <input
+                      <select
                         className="form-input"
                         value={scheduleDraft.recipientDepartment}
-                        onChange={event => updateScheduleDraft('recipientDepartment', event.target.value)}
-                        placeholder="Cundinamarca"
-                      />
+                        onChange={event => {
+                          const department = event.target.value;
+                          setScheduleDraft(current => ({
+                            ...current,
+                            recipientDepartment: department,
+                            recipientCity: '',
+                          }));
+                          setScheduleError('');
+                        }}
+                      >
+                        <option value="">Selecciona</option>
+                        {Object.keys(COLOMBIA_DEPARTMENTS).sort((a, b) => a.localeCompare(b, 'es')).map(department => (
+                          <option key={department} value={department}>{department}</option>
+                        ))}
+                      </select>
                     </label>
                     <label className="shipping-route-field">Ciudad
-                      <input
+                      <select
                         className="form-input"
                         value={scheduleDraft.recipientCity}
+                        disabled={!scheduleDraft.recipientDepartment}
                         onChange={event => updateScheduleDraft('recipientCity', event.target.value)}
-                        placeholder="Bogotá"
-                      />
+                      >
+                        <option value="">Selecciona</option>
+                        {(COLOMBIA_DEPARTMENTS[scheduleDraft.recipientDepartment] ?? [])
+                          .slice()
+                          .sort((a, b) => a.localeCompare(b, 'es'))
+                          .map(city => (
+                            <option key={city} value={city}>{city}</option>
+                          ))}
+                      </select>
                     </label>
                     <div className="shipping-route-field shipping-route-field-wide">
                       <span>Dirección</span>

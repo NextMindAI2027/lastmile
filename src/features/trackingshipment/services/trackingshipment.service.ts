@@ -124,12 +124,19 @@ function hashText(value: string): number {
   return Math.abs(hash);
 }
 
+function knownCityPoint(value: string): TrackingPoint | null {
+  const normalized = normalizeText(value);
+  if (!normalized) return null;
+  const cityKeys = Object.keys(CITY_COORDINATES).sort((left, right) => right.length - left.length);
+  const match = cityKeys.find(key => normalized.includes(key));
+  return match ? { ...CITY_COORDINATES[match] } : null;
+}
+
 export function resolveTrackingPoint(value: string, fallback: TrackingPoint): TrackingPoint {
   const normalized = normalizeText(value);
   if (!normalized) return { ...fallback };
-  const cityKeys = Object.keys(CITY_COORDINATES).sort((left, right) => right.length - left.length);
-  const match = cityKeys.find(key => normalized.includes(key));
-  if (match) return { ...CITY_COORDINATES[match] };
+  const cityPoint = knownCityPoint(value);
+  if (cityPoint) return cityPoint;
 
   // Si la dirección no coincide con una ciudad conocida se usa la ciudad de
   // respaldo con un desplazamiento pequeño y estable. Así no se generan rutas
@@ -216,13 +223,48 @@ function toFiniteNumber(value: unknown): number | null {
   return Number.isFinite(number) ? number : null;
 }
 
+export function formatEstimatedRouteSeconds(seconds: number | null | undefined): string {
+  if (seconds == null || !Number.isFinite(seconds) || seconds <= 0) return '---';
+  const totalMinutes = Math.round(seconds / 60);
+  const days = Math.floor(totalMinutes / 1440);
+  const hours = Math.floor((totalMinutes % 1440) / 60);
+  const minutes = totalMinutes % 60;
+  const parts: string[] = [];
+  if (days > 0) parts.push(`${days} día${days === 1 ? '' : 's'}`);
+  if (hours > 0) parts.push(`${hours} h`);
+  if (minutes > 0 || parts.length === 0) parts.push(`${minutes} min`);
+  return parts.join(' ');
+}
+
+export function estimatedTrackingArrivalAt(data: TrackingShipmentData): string | null {
+  if (data.estimatedDeliveryAt) return data.estimatedDeliveryAt;
+  const routeStart = data.pickupValidatedAt || data.pickedUpAt;
+  if (routeStart && data.estimatedRouteSeconds && data.estimatedRouteSeconds > 0) {
+    const start = new Date(routeStart).getTime();
+    if (Number.isFinite(start)) {
+      return new Date(start + data.estimatedRouteSeconds * 1000).toISOString();
+    }
+  }
+  return null;
+}
+
+function estimatedArrivalAt(data: TrackingShipmentData): string | null {
+  return estimatedTrackingArrivalAt(data) || data.suggestedDeliveryAt;
+}
+
 export function calculateTrackingProgress(data: TrackingShipmentData): number {
   const status = normalizeTrackingStatus(data.status);
   if (TERMINAL_STATUSES.has(status)) return 1;
   if (PRE_PICKUP_STATUSES.has(status)) return 0;
 
-  const startedAt = data.pickedUpAt ? new Date(data.pickedUpAt).getTime() : NaN;
-  const expectedAt = data.suggestedDeliveryAt ? new Date(data.suggestedDeliveryAt).getTime() : NaN;
+  const routeStart = data.pickupValidatedAt || data.pickedUpAt;
+  const startedAt = routeStart ? new Date(routeStart).getTime() : NaN;
+  if (Number.isFinite(startedAt) && data.estimatedRouteSeconds && data.estimatedRouteSeconds > 0) {
+    const ratio = (Date.now() - startedAt) / (data.estimatedRouteSeconds * 1000);
+    return Math.min(0.92, Math.max(0.08, ratio));
+  }
+  const expectedValue = estimatedArrivalAt(data);
+  const expectedAt = expectedValue ? new Date(expectedValue).getTime() : NaN;
   if (Number.isFinite(startedAt) && Number.isFinite(expectedAt) && expectedAt > startedAt) {
     const ratio = (Date.now() - startedAt) / (expectedAt - startedAt);
     return Math.min(0.92, Math.max(0.08, ratio));
@@ -231,11 +273,36 @@ export function calculateTrackingProgress(data: TrackingShipmentData): number {
 }
 
 export function buildTrackingRoute(data: TrackingShipmentData): TrackingRoutePlan {
-  const origin = data.pickupPoint ?? resolveTrackingPoint(data.origin, { lat: 4.711, lng: -74.0721 });
-  let destination = resolveTrackingPoint(data.destination, { lat: 6.2442, lng: -75.5812 });
-  let routeDistance = haversineKm(origin, destination);
   const requestedDistance = data.distanceKm && data.distanceKm > 0 ? data.distanceKm : null;
   const angle = (hashText(data.shipmentId) % 360) * (Math.PI / 180);
+  const originCity = knownCityPoint(data.origin);
+  const destinationCity = knownCityPoint(data.destination);
+  const destinationCityPoint = destinationCity ?? { lat: 6.2442, lng: -75.5812 };
+  const maxPlausibleOriginDistanceKm = Math.max(60, (requestedDistance ?? 0) * 3);
+  const pickupPoint = data.pickupPoint;
+  const referenceCityPoint = originCity ?? destinationCity;
+  const pickupReliable =
+    pickupPoint != null &&
+    (referenceCityPoint == null ||
+      haversineKm(pickupPoint, referenceCityPoint) <= maxPlausibleOriginDistanceKm);
+
+  let origin: TrackingPoint;
+  if (originCity) {
+    // La evidencia GPS del pickup es válida solo si está cerca de la ciudad
+    // declarada en el origen; de lo contrario se usa la ciudad de la ruta.
+    origin = pickupReliable ? pickupPoint : originCity;
+  } else if (pickupPoint && pickupReliable) {
+    origin = pickupPoint;
+  } else if (destinationCity && requestedDistance != null && requestedDistance <= 50) {
+    // Direcciones legacy de origen sin ciudad: si la ruta es corta y el destino
+    // tiene ciudad conocida, ambos puntos pertenecen a esa misma ciudad.
+    origin = { ...destinationCity };
+  } else {
+    origin = resolveTrackingPoint(data.origin, { lat: 4.711, lng: -74.0721 });
+  }
+
+  let destination = destinationCity ?? resolveTrackingPoint(data.destination, destinationCityPoint);
+  let routeDistance = haversineKm(origin, destination);
 
   // Dos direcciones de la misma ciudad comparten coordenadas cuando no hay
   // geocodificación por dirección. Se separa el destino para que el recorrido
@@ -347,11 +414,14 @@ export function buildTrackingTimeline(data: TrackingShipmentData): TrackingTimel
   }
 
   if (!terminal) {
+    const arrivalAt = estimatedArrivalAt(data);
     entries.push({
       id: 'tracking-arrival',
       label: 'Llegada a destino',
-      description: data.destination,
-      timeLabel: data.suggestedDeliveryAt ? `~${formatEventTime(data.suggestedDeliveryAt)}` : 'Pendiente',
+      description: data.estimatedRouteSeconds
+        ? `${data.destination}\nRecorrido estimado: ${formatEstimatedRouteSeconds(data.estimatedRouteSeconds)}`
+        : data.destination,
+      timeLabel: arrivalAt ? `~${formatEventTime(arrivalAt)}` : 'Pendiente',
       state: 'pending',
     });
     entries.push({
@@ -410,7 +480,7 @@ export function buildTrackingMapSnapshot(
         kind: 'destination',
         position: plan.destination,
         title: 'Destino',
-        description: `${data.destination}${data.suggestedDeliveryAt ? `\nLlegada estimada: ${formatEventTime(data.suggestedDeliveryAt)}` : ''}`,
+        description: `${data.destination}${estimatedArrivalAt(data) ? `\nLlegada estimada: ${formatEventTime(estimatedArrivalAt(data))}` : ''}`,
       },
       {
         id: 'driver',
@@ -467,18 +537,27 @@ export function buildTrackingEta(
     };
   }
 
-  const expectedAt = data.suggestedDeliveryAt ? new Date(data.suggestedDeliveryAt).getTime() : NaN;
+  const arrivalAt = estimatedArrivalAt(data);
+  const expectedAt = arrivalAt ? new Date(arrivalAt).getTime() : NaN;
   const expectedMinutes = Number.isFinite(expectedAt)
     ? Math.max(0, Math.round((expectedAt - Date.now()) / 60000))
     : 0;
+  const routeStart = data.pickupValidatedAt || data.pickedUpAt;
+  const startedAt = routeStart ? new Date(routeStart).getTime() : NaN;
+  const hasEstimate = Boolean(data.estimatedRouteSeconds && data.estimatedRouteSeconds > 0);
+  const estimatedRemainingMinutes = hasEstimate && Number.isFinite(startedAt)
+    ? Math.max(0, Math.round((data.estimatedRouteSeconds! * 1000 - (Date.now() - startedAt)) / 60000))
+    : expectedMinutes;
   const routeMinutes = Math.max(1, Math.round((remainingKm / Math.max(1, speedKmh)) * 60));
-  const remainingMinutes = expectedMinutes > 0 ? expectedMinutes : routeMinutes;
+  const remainingMinutes = hasEstimate
+    ? estimatedRemainingMinutes
+    : (expectedMinutes > 0 ? expectedMinutes : routeMinutes);
   const hours = Math.floor(remainingMinutes / 60);
   const minutes = remainingMinutes % 60;
 
   return {
     timeLabel: hours > 0 ? `${hours}h ${minutes}min` : `${minutes}min`,
-    caption: 'tiempo restante',
+    caption: hasEstimate ? 'tiempo estimado restante' : 'tiempo restante',
     distanceLabel: `${Math.round(remainingKm)} km restantes`,
     speedLabel: `${Math.round(speedKmh)} km/h`,
     progressPercent: Math.round(clampedProgress * 100),
@@ -504,8 +583,11 @@ export function mapShipmentToTracking(
     weightKg: toFiniteNumber(shipment.weight_kg),
     distanceKm: toFiniteNumber(shipment.distancia_km),
     suggestedDeliveryAt: shipment.suggested_delivery_at || null,
+    estimatedDeliveryAt: shipment.estimated_delivery_at || null,
+    estimatedRouteSeconds: toFiniteNumber(shipment.estimated_route_seconds),
     actualDeliveryAt: shipment.actual_delivery_at || null,
     pickedUpAt: shipment.picked_up_at || null,
+    pickupValidatedAt: shipment.pickup_validated_at || null,
     pickupPoint:
       pickupLatitude != null && pickupLongitude != null
         ? { lat: pickupLatitude, lng: pickupLongitude }

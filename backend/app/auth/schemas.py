@@ -3,7 +3,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
-from app.core.address_validation import validate_address_string
+from app.core.address_validation import validate_address_with_location
 from app.vehicles.schemas import CarrierVehicleCommand
 
 UsageType = Literal["personal", "empresarial"]
@@ -101,8 +101,7 @@ class RegisterCommand(BaseModel):
         address = value.strip()
         if len(address) < 5:
             raise ValueError("La dirección debe tener al menos 5 caracteres")
-        validate_address_string(address)
-        return address
+        return validate_address_with_location(address)
 
     @model_validator(mode="after")
     def validate_business_fields(self) -> "RegisterCommand":
@@ -207,5 +206,4 @@ class UserProfileUpdateCommand(BaseModel):
         address = value.strip()
         if len(address) < 5:
             raise ValueError("La dirección debe tener al menos 5 caracteres")
-        validate_address_string(address)
-        return address
+        return validate_address_with_location(address)

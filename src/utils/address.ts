@@ -1,5 +1,5 @@
 export const ADDRESS_STANDARD_MESSAGE =
-  'La dirección ingresada no cumple con el estándar de direcciones. Por favor, valide la dirección haciendo clic en el botón «Validar» que está al frente de la dirección.';
+  'La dirección debe cumplir el estándar colombiano e incluir ciudad y departamento. Por favor, valide la dirección haciendo clic en el botón «Validar» que está al frente de la dirección.';
 
 export const ADDRESS_FORMAT_MESSAGE =
   'Ingresa una dirección válida. Usa el estándar colombiano: CL 100 # 15-20.';

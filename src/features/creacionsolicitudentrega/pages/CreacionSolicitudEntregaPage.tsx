@@ -13,6 +13,8 @@ import AddressStandardWarning from '../../address/components/AddressStandardWarn
 import { COLOMBIA_DEPARTMENTS } from '../../address/data/colombia';
 import {
   formatAddressValue,
+  hasCompleteAddress,
+  parseAddressValue,
   validateAddress,
   type AddressTarget,
   type AddressValue,
@@ -168,6 +170,11 @@ function buildAddressInitialValue(
     };
   }
   return { direccion: formattedAddress.trim() };
+}
+
+function structuredAddressMatches(text: string, data: AddressValue | null): boolean {
+  if (!hasCompleteAddress(data)) return false;
+  return formatAddressValue(data) === text.trim();
 }
 
 function focusSelectorForField(key: FieldKey): string {
@@ -414,7 +421,14 @@ export default function CreacionSolicitudEntregaPage({
         if (cancelled) return;
         setSenderName(previousName => previousName.trim() ? previousName : profile.name || '');
         setSenderPhone(previousPhone => previousPhone.trim() ? previousPhone : sanitizePhoneInput(profile.phone));
-        setOriginAddress(previousAddress => previousAddress.trim() ? previousAddress : profile.address || '');
+        const profileAddress = profile.address || '';
+        const profileAddressData = parseAddressValue(profileAddress);
+        setOriginAddress(previousAddress => previousAddress.trim() ? previousAddress : profileAddress);
+        setOriginAddressData(previousData => (
+          previousData ?? (profileAddressData && structuredAddressMatches(profileAddress, profileAddressData)
+            ? profileAddressData
+            : null)
+        ));
       })
       .catch(() => {
         // Sin perfil disponible se conserva lo que haya en la sesión.
@@ -487,7 +501,7 @@ export default function CreacionSolicitudEntregaPage({
             if (result.phone) setRecipientPhone(sanitizePhoneInput(result.phone));
             if (result.address) {
               setDestinationAddress(result.address);
-              setDestinationAddressData(null);
+              setDestinationAddressData(parseAddressValue(result.address));
             }
             clearFieldErrors('destinationAddress', 'recipientName', 'recipientPhone');
           }
@@ -553,10 +567,18 @@ export default function CreacionSolicitudEntregaPage({
   );
 
   const invalidAddressForStep = (step: Step): AddressTarget | null => {
-    if (step === 2 && originAddress.trim() && !validateAddress(originAddress).isValid) {
+    if (
+      step === 2
+      && originAddress.trim()
+      && (!structuredAddressMatches(originAddress, originAddressData) || !validateAddress(originAddress).isValid)
+    ) {
       return 'originAddress';
     }
-    if (step === 3 && destinationAddress.trim() && !validateAddress(destinationAddress).isValid) {
+    if (
+      step === 3
+      && destinationAddress.trim()
+      && (!structuredAddressMatches(destinationAddress, destinationAddressData) || !validateAddress(destinationAddress).isValid)
+    ) {
       return 'destinationAddress';
     }
     return null;
@@ -587,7 +609,9 @@ export default function CreacionSolicitudEntregaPage({
 
   const checkAddressStandard = (target: AddressTarget): boolean => {
     const value = addressValueFor(target).trim();
-    if (!value || validateAddress(value).isValid) return false;
+    if (!value) return false;
+    const data = target === 'originAddress' ? originAddressData : destinationAddressData;
+    if (structuredAddressMatches(value, data) && validateAddress(value).isValid) return false;
     showAddressStandardWarning(target);
     return true;
   };
@@ -631,8 +655,8 @@ export default function CreacionSolicitudEntregaPage({
     if (step === 2) {
       if (!originAddress.trim()) {
         fail('originAddress', 'Dirección de Origen');
-      } else if (!validateAddress(originAddress).isValid) {
-        fail('originAddress', 'Dirección de Origen (formato estándar)');
+      } else if (!structuredAddressMatches(originAddress, originAddressData) || !validateAddress(originAddress).isValid) {
+        fail('originAddress', 'Dirección de Origen (valide ciudad y departamento)');
       }
       if (!senderName.trim()) fail('senderName', 'Contacto del remitente');
       if (!senderPhone.trim()) {
@@ -645,8 +669,8 @@ export default function CreacionSolicitudEntregaPage({
     if (step === 3) {
       if (!destinationAddress.trim()) {
         fail('destinationAddress', 'Dirección de Destino');
-      } else if (!validateAddress(destinationAddress).isValid) {
-        fail('destinationAddress', 'Dirección de Destino (formato estándar)');
+      } else if (!structuredAddressMatches(destinationAddress, destinationAddressData) || !validateAddress(destinationAddress).isValid) {
+        fail('destinationAddress', 'Dirección de Destino (valide ciudad y departamento)');
       }
       if (!recipientName.trim()) fail('recipientName', 'Contacto del destinatario');
       if (!recipientPhone.trim()) {
@@ -776,7 +800,7 @@ export default function CreacionSolicitudEntregaPage({
 
   const selectPreviousShipment = (shipment: VisibleShipment) => {
     setDestinationAddress(shipment.destination);
-    setDestinationAddressData(null);
+    setDestinationAddressData(parseAddressValue(shipment.destination));
     setRecipientName(shipment.recipient_name);
     if (shipment.recipient_email) {
       recipientEmailTouchedRef.current = true;

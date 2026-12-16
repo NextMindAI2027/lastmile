@@ -9,7 +9,7 @@ def register_payload(**overrides) -> dict:
         "email": "nuevo@example.com",
         "phone": "3001234567",
         "company": "",
-        "address": "Calle 1 # 2-3",
+        "address": "Calle 1 # 2-3, Bogotá D.C., Cundinamarca",
         "role": "remitente",
         "usage_type": "personal",
         "password": "clave-segura-123",

@@ -2,11 +2,15 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { IsDobleOptIn } from '../../../app/parameters';
 import type { CarrierVehicleInput, RegisterRequest, RegistrationLocationInput } from '../../../services/auth';
+import { getCities, type City } from '../../../services/locations';
 import { PHONE_VALIDATION_MESSAGE, isValidPhone, sanitizePhoneInput } from '../../../utils/phone';
 import AddressModal from '../../address/components/AddressModal';
 import AddressStandardWarning from '../../address/components/AddressStandardWarning';
 import {
-  formatAddressValue,
+  formatStoredAddressValue,
+  hasCompleteAddress,
+  normalizeCityName,
+  parseAddressValue,
   validateAddress,
   type AddressValue,
 } from '../../address/models/address.model';
@@ -70,6 +74,8 @@ export default function RegistroPage() {
   const [registrationLocation, setRegistrationLocation] = useState<RegistrationLocationInput | null>(null);
   const [openLegalDocument, setOpenLegalDocument] = useState<RegistroLegalDocument | null>(null);
   const [addressModalOpen, setAddressModalOpen] = useState(false);
+  const [addressData, setAddressData] = useState<AddressValue | null>(null);
+  const [cities, setCities] = useState<City[]>([]);
   const [addressStandardWarningOpen, setAddressStandardWarningOpen] = useState(false);
   const [legalAcceptanceWarningOpen, setLegalAcceptanceWarningOpen] = useState(false);
   const [acceptedLegalDocuments, setAcceptedLegalDocuments] = useState<Record<RegistroLegalDocument, boolean>>({
@@ -135,6 +141,20 @@ export default function RegistroPage() {
   }, []);
 
   useEffect(() => {
+    let active = true;
+    getCities('CO')
+      .then(rows => {
+        if (active) setCities(rows);
+      })
+      .catch(() => {
+        if (active) setCities([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
     if (!canAcceptLegal) {
       setAcceptedTerms(false);
     }
@@ -161,9 +181,15 @@ export default function RegistroPage() {
     setErrors(current => current[key] ? { ...current, [key]: false } : current);
   };
 
+  const addressIsValid = () => {
+    const value = address.trim();
+    if (!value || !validateAddress(value).isValid) return false;
+    return hasCompleteAddress(addressData) && formatStoredAddressValue(addressData) === value;
+  };
+
   const addressNeedsStandardValidation = () => {
     const value = address.trim();
-    return Boolean(value) && !validateAddress(value).isValid;
+    return Boolean(value) && !addressIsValid();
   };
 
   const showAddressStandardWarning = () => {
@@ -193,7 +219,7 @@ export default function RegistroPage() {
         fullName: fullName.trim().length < 2,
         email: !EMAIL_PATTERN.test(email.trim()),
         company: companyRequired && !company.trim(),
-        address: !address.trim() || !validateAddress(address).isValid,
+        address: !addressIsValid(),
       };
       setErrors(current => ({ ...current, ...nextErrors }));
       return !Object.values(nextErrors).some(Boolean);
@@ -248,7 +274,7 @@ export default function RegistroPage() {
       fullName: fullName.trim().length < 2,
       email: !EMAIL_PATTERN.test(email.trim()),
       company: companyRequired && !company.trim(),
-      address: !address.trim() || !validateAddress(address).isValid,
+      address: !addressIsValid(),
       phone: (phoneRequired && !phone.trim()) || (Boolean(phone.trim()) && !isValidPhone(phone)),
       password: password.length < 8,
       confirmPassword: !confirmPassword || confirmPassword !== password,
@@ -279,8 +305,7 @@ export default function RegistroPage() {
         fullName.trim().length < 2
         || !EMAIL_PATTERN.test(email.trim())
         || (companyRequired && !company.trim())
-        || !address.trim()
-        || !validateAddress(address).isValid
+        || !addressIsValid()
       );
       const contactInvalid = (
         (phoneRequired && !phone.trim())
@@ -318,15 +343,21 @@ export default function RegistroPage() {
     if (!context) return;
 
     const cleanPhone = sanitizePhoneInput(phone);
+    const structuredAddress = addressData;
+    if (!hasCompleteAddress(structuredAddress)) return;
+    const matchedCity = cities.find(
+      city => normalizeCityName(city.name) === normalizeCityName(structuredAddress.ciudad),
+    );
     const payload: RegisterRequest = {
       full_name: fullName.trim(),
       email: email.trim().toLowerCase(),
       phone: cleanPhone,
       company: company.trim(),
-      address: address.trim(),
+      address: formatStoredAddressValue(structuredAddress),
       role: context.role,
       usage_type: context.usageType,
       account_type: context.accountType,
+      ...(matchedCity ? { city_id: matchedCity.id } : {}),
       password,
       terms_accepted: true,
       registration_location: registrationLocation,
@@ -504,7 +535,7 @@ export default function RegistroPage() {
           </div>
 
           <div className="form-group">
-            <label className="form-label" htmlFor="address">Dirección</label>
+            <label className="form-label" htmlFor="address">Dirección (incluye ciudad y departamento)</label>
             <div className="address-field-row">
               <div className="input-wrapper">
                 <svg className="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -515,13 +546,13 @@ export default function RegistroPage() {
                   type="text"
                   id="address"
                   className={`form-input${errors.address ? ' error' : ''}`}
-                  placeholder="KR 7 # 45-12, Bogotá"
+                  placeholder="Valida tu dirección con ciudad y departamento"
                   autoComplete="street-address"
                   maxLength={250}
                   required
                   aria-invalid={errors.address}
                   value={address}
-                  onChange={event => { setAddress(event.target.value); clearError('address'); }}
+                  onChange={event => { setAddress(event.target.value); setAddressData(null); clearError('address'); }}
                   onBlur={event => {
                     if (event.relatedTarget instanceof HTMLElement && event.relatedTarget.id === 'addressValidate') return;
                     showAddressStandardWarning();
@@ -536,7 +567,7 @@ export default function RegistroPage() {
                 Validar
               </button>
             </div>
-            <div className={`error-message${errors.address ? ' visible' : ''}`} id="addressError">Ingresa una dirección válida</div>
+            <div className={`error-message${errors.address ? ' visible' : ''}`} id="addressError">Valida una dirección válida con ciudad y departamento</div>
           </div>
             </>
           )}
@@ -771,9 +802,11 @@ export default function RegistroPage() {
         <AddressModal
           open
           targetLabel="residencia"
+          initialValue={addressData ?? parseAddressValue(address) ?? undefined}
           onClose={closeAddressModal}
           onValidated={(value: AddressValue) => {
-            setAddress(formatAddressValue(value));
+            setAddress(formatStoredAddressValue(value));
+            setAddressData(value);
             clearError('address');
             setAddressStandardWarningOpen(false);
             closeAddressModal();

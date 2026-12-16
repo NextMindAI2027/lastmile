@@ -214,7 +214,7 @@ class AdminUserManagementTests(unittest.TestCase):
                 "role": "transportista",
                 "company": "",
                 "phone": "3001112233",
-                "address": "Calle 10 # 20-30",
+                "address": "Calle 10 # 20-30, Medellín, Antioquia",
                 "city_id": "MDE",
                 "usage_type": "personal",
                 "account_type": "premium",

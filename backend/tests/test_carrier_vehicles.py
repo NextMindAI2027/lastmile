@@ -25,7 +25,7 @@ def register_payload(**overrides) -> dict:
         "email": "transportes@example.com",
         "phone": "3001234567",
         "company": "Transportes Andinos SAS",
-        "address": "Calle 100 # 15-20",
+        "address": "Calle 100 # 15-20, Bogotá D.C., Cundinamarca",
         "role": "transportista",
         "usage_type": "empresarial",
         "password": "ClaveSegura123",

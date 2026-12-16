@@ -9,6 +9,12 @@ import type {
   AuthSession,
 } from '../../../services/auth';
 import { getCities, type City } from '../../../services/locations';
+import {
+  findDepartmentForCity,
+  formatStoredAddressValue,
+  parseAddressValue,
+  validateAddress,
+} from '../../address/models/address.model';
 import type { PanelAdminToastType } from '../models/paneladmin.model';
 import { paneladminService } from '../services/paneladmin.service';
 import { errorMessage, initialsOf, roleLabel } from '../utils/paneladmin.helpers';
@@ -67,7 +73,7 @@ function initialForm(user: AdminUser | null): FormState {
     role: normalizeRole(user?.role),
     company: user?.company || '',
     phone: user?.phone || '',
-    address: user?.address || '',
+    address: parseAddressValue(user?.address)?.direccion || user?.address || '',
     city_id: user?.city_id || 'BOG',
     usage_type: user?.usage_type === 'empresarial' ? 'empresarial' : 'personal',
     account_type: normalizeAccountType(user?.account_type),
@@ -157,6 +163,9 @@ export default function AdminUserEditorModal({
     ];
   }, [cities, form.city_id, user?.city]);
 
+  const selectedCity = cityOptions.find(city => city.id === form.city_id) ?? null;
+  const department = findDepartmentForCity(selectedCity?.name) || '';
+
   const setField = <Key extends keyof FormState>(key: Key, value: FormState[Key]) => {
     setForm(current => ({ ...current, [key]: value }));
   };
@@ -181,6 +190,24 @@ export default function AdminUserEditorModal({
       setError('Empresa y teléfono son obligatorios para el uso empresarial');
       return;
     }
+    const addressInput = form.address.trim();
+    let storedAddress = '';
+    if (addressInput) {
+      const addressValidation = validateAddress(addressInput);
+      if (!addressValidation.isValid) {
+        setError('La dirección debe cumplir el estándar colombiano e incluir ciudad y departamento');
+        return;
+      }
+      if (!selectedCity || !department) {
+        setError('Selecciona una ciudad y un departamento válidos');
+        return;
+      }
+      storedAddress = formatStoredAddressValue({
+        direccion: addressValidation.normalized,
+        ciudad: selectedCity.name,
+        departamento: department,
+      });
+    }
 
     setSaving(true);
     try {
@@ -191,7 +218,7 @@ export default function AdminUserEditorModal({
           role: form.role,
           company: form.company.trim(),
           phone: form.phone.trim(),
-          address: form.address.trim(),
+          address: storedAddress,
           city_id: form.city_id,
           usage_type: form.usage_type,
           account_type: form.account_type,
@@ -207,7 +234,7 @@ export default function AdminUserEditorModal({
           role: form.role,
           company: form.company.trim(),
           phone: form.phone.trim(),
-          address: form.address.trim(),
+          address: storedAddress,
           city_id: form.city_id,
           usage_type: form.usage_type,
           account_type: form.account_type,
@@ -353,6 +380,16 @@ export default function AdminUserEditorModal({
             </label>
 
             <label className="admin-user-field">
+              <span>Departamento</span>
+              <input
+                type="text"
+                value={department}
+                readOnly
+                aria-label="Departamento de la ciudad seleccionada"
+              />
+            </label>
+
+            <label className="admin-user-field">
               <span>Teléfono</span>
               <input
                 type="tel"
@@ -375,13 +412,14 @@ export default function AdminUserEditorModal({
             </label>
 
             <label className="admin-user-field full">
-              <span>Dirección</span>
+              <span>Dirección (incluye ciudad y departamento)</span>
               <input
                 type="text"
                 value={form.address}
                 onChange={event => setField('address', event.target.value)}
                 maxLength={250}
                 autoComplete="street-address"
+                placeholder="Ej: CL 100 # 15-20"
               />
             </label>
 

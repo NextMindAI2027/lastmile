@@ -86,6 +86,8 @@ def to_list_item(
         declared_value_currency=contact.declared_value_currency if contact else None,
         accepted_value=record.precio_aceptado,
         suggested_delivery_at=record.hora_entrega_sugerida,
+        estimated_delivery_at=record.hora_entrega_estimada,
+        estimated_route_seconds=record.tiempo_estimado_recorrido_segundos,
         actual_delivery_at=record.hora_entrega_real,
         pickup_delivery_seconds=record.pickup_delivery_seconds,
         delivery_delay_seconds=delivery_delay_seconds(
@@ -97,6 +99,7 @@ def to_list_item(
         pickup_longitude=record.recogida_longitud,
         pickup_accuracy_m=record.recogida_precision_m,
         pickup_evidence_at=record.recogida_evidencia_at,
+        pickup_validated_at=record.pickup_validated_at,
         payment_timing=contact.payment_timing if contact else None,
         payment_method=contact.payment_method if contact else None,
         payment_provider=contact.payment_provider if contact else None,

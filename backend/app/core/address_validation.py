@@ -11,6 +11,41 @@ ADDRESS_FORMAT_MESSAGE = (
     "Usa el estándar colombiano: CL 100 # 15-20."
 )
 
+COLOMBIAN_DEPARTMENTS = (
+    "Amazonas",
+    "Antioquia",
+    "Arauca",
+    "Atlántico",
+    "Bolívar",
+    "Boyacá",
+    "Caldas",
+    "Caquetá",
+    "Casanare",
+    "Cauca",
+    "Cesar",
+    "Chocó",
+    "Córdoba",
+    "Cundinamarca",
+    "Guainía",
+    "Guaviare",
+    "Huila",
+    "La Guajira",
+    "Magdalena",
+    "Meta",
+    "Nariño",
+    "Norte de Santander",
+    "Putumayo",
+    "Quindío",
+    "Risaralda",
+    "San Andrés y Providencia",
+    "Santander",
+    "Sucre",
+    "Tolima",
+    "Valle del Cauca",
+    "Vaupés",
+    "Vichada",
+)
+
 STREET_TYPE_ALIASES = {
     "CALLE": "CL",
     "CLL": "CL",
@@ -122,3 +157,25 @@ def validate_address_string(value: str) -> str:
     if not is_valid_address_line(normalized):
         raise ValueError(ADDRESS_FORMAT_MESSAGE)
     return normalized
+
+
+_DEPARTMENT_BY_KEY = {
+    normalized_key(department): department for department in COLOMBIAN_DEPARTMENTS
+}
+
+
+def validate_address_with_location(value: str) -> str:
+    """Valida una dirección completa "línea, ciudad, departamento" y la normaliza."""
+    if _CONTROL_CHARS_PATTERN.search(value):
+        raise ValueError(ADDRESS_FORMAT_MESSAGE)
+    parts = [collapse_whitespace(part) for part in value.split(",") if part.strip()]
+    if len(parts) < 3:
+        raise ValueError("La dirección debe incluir ciudad y departamento")
+    city = parts[-2]
+    department = _DEPARTMENT_BY_KEY.get(normalized_key(parts[-1]))
+    if department is None:
+        raise ValueError("Selecciona un departamento válido de Colombia")
+    if not 2 <= len(city) <= 120:
+        raise ValueError("Ingresa una ciudad válida")
+    normalized_line = validate_address_string(parts[0])
+    return f"{normalized_line}, {city}, {department}"

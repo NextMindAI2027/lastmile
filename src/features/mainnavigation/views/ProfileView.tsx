@@ -11,9 +11,12 @@ import { getCities, type City } from '../../../services/locations';
 import AddressModal from '../../address/components/AddressModal';
 import AddressStandardWarning from '../../address/components/AddressStandardWarning';
 import '../../address/components/address-field.css';
+import { COLOMBIA_DEPARTMENTS } from '../../address/data/colombia';
 import {
   findDepartmentForCity,
+  formatStoredAddressValue,
   normalizeCityName,
+  parseAddressValue,
   resolveCityForLocation,
   validateAddress,
   type AddressValue,
@@ -38,6 +41,7 @@ type ProfileForm = {
   company: string;
   address: string;
   cityId: string;
+  department: string;
 };
 
 const EMPTY_FORM: ProfileForm = {
@@ -46,6 +50,7 @@ const EMPTY_FORM: ProfileForm = {
   company: '',
   address: '',
   cityId: '',
+  department: '',
 };
 
 const initialsFromName = (name: string | null | undefined) =>
@@ -61,12 +66,15 @@ function monthsSince(value: string | null | undefined) {
 }
 
 function formFromProfile(profile: UserProfile): ProfileForm {
+  const parsed = parseAddressValue(profile.address);
+  const city = parsed?.ciudad || profile.city || '';
   return {
     name: profile.name || '',
     phone: sanitizePhoneInput(profile.phone || ''),
     company: profile.company || '',
-    address: profile.address || '',
+    address: parsed?.direccion || profile.address || '',
     cityId: profile.city_id || '',
+    department: parsed?.departamento || findDepartmentForCity(city) || '',
   };
 }
 
@@ -173,7 +181,8 @@ export default function ProfileView() {
     () => cityOptions.find(city => city.id === form.cityId) ?? null,
     [cityOptions, form.cityId],
   );
-  const addressInitialDepartment = findDepartmentForCity(selectedCity?.name || profile?.city)
+  const addressInitialDepartment = form.department
+    || findDepartmentForCity(selectedCity?.name || profile?.city)
     || 'Cundinamarca';
   const addressInitialCity = resolveCityForLocation(
     selectedCity?.name || profile?.city || 'Bogotá',
@@ -190,6 +199,7 @@ export default function ProfileView() {
     setForm(current => ({
       ...current,
       address: value.direccion,
+      department: value.departamento,
       ...(matchedCity ? { cityId: matchedCity.id } : {}),
     }));
     setAddressModalOpen(false);
@@ -249,6 +259,14 @@ export default function ProfileView() {
       showToast('Selecciona una ciudad', 'error');
       return;
     }
+    if (!form.department) {
+      showToast('Selecciona un departamento', 'error');
+      return;
+    }
+    if (!form.address.trim()) {
+      showToast('Ingresa la dirección', 'error');
+      return;
+    }
     if (phone && !isValidPhone(phone)) {
       showToast(PHONE_VALIDATION_MESSAGE, 'error');
       return;
@@ -257,6 +275,17 @@ export default function ProfileView() {
       setAddressWarningOpen(true);
       return;
     }
+    const normalizedAddress = validateAddress(form.address).normalized;
+    const cityName = cities.find(city => city.id === form.cityId)?.name || profile?.city || '';
+    if (!normalizedAddress || !cityName) {
+      showToast('Completa la dirección con ciudad y departamento', 'error');
+      return;
+    }
+    const storedAddress = formatStoredAddressValue({
+      direccion: normalizedAddress,
+      ciudad: cityName,
+      departamento: form.department,
+    });
 
     setSaving(true);
     try {
@@ -264,7 +293,7 @@ export default function ProfileView() {
         name,
         phone,
         company: form.company.trim(),
-        address: form.address.trim(),
+        address: storedAddress,
         city_id: form.cityId,
         ...(photoDraft ? { photo_data_url: photoDraft } : {}),
       });
@@ -437,21 +466,36 @@ export default function ProfileView() {
                   id="profileCityInput"
                   autoComplete="address-level2"
                   value={form.cityId}
-                  onChange={event => setForm({ ...form, cityId: event.target.value })}
+                  onChange={event => {
+                    const cityId = event.target.value;
+                    const city = cities.find(candidate => candidate.id === cityId);
+                    setForm(current => ({
+                      ...current,
+                      cityId,
+                      department: findDepartmentForCity(city?.name) || current.department,
+                    }));
+                  }}
                 >
                   <option value="">Selecciona una ciudad</option>
                   {cityOptions.map(city => <option key={city.id} value={city.id}>{city.name}</option>)}
                 </select>
               </div>
               <div className="form-group">
-                <label className="form-label" htmlFor="profileCountryInput">País</label>
-                <input
-                  type="text"
+                <label className="form-label" htmlFor="profileDepartmentInput">Departamento</label>
+                <select
                   className="form-input"
-                  id="profileCountryInput"
-                  value={profile?.country || 'Colombia'}
-                  readOnly
-                />
+                  id="profileDepartmentInput"
+                  autoComplete="address-level1"
+                  value={form.department}
+                  onChange={event => setForm({ ...form, department: event.target.value })}
+                >
+                  <option value="">Selecciona un departamento</option>
+                  {Object.keys(COLOMBIA_DEPARTMENTS)
+                    .sort((left, right) => left.localeCompare(right, 'es'))
+                    .map(department => (
+                      <option key={department} value={department}>{department}</option>
+                    ))}
+                </select>
               </div>
             </div>
             <div className="profile-actions">

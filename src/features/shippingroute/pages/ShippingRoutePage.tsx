@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import UploadFiles, { type UploadFilesHandle } from '../../uploadfiles/components/UploadFiles';
 import AddressStandardWarning from '../../address/components/AddressStandardWarning';
 import '../../address/components/address-field.css';
-import { validateAddress } from '../../address/models/address.model';
+import { findDepartmentForCity, validateAddress } from '../../address/models/address.model';
 import Location from '../../location/components/Location';
 import type { LocationValue } from '../../location/models/location.model';
 import {
@@ -174,9 +174,10 @@ export default function ShippingRoutePage() {
     getMyProfile(session)
       .then(profile => {
         if (cancelled) return;
+        const city = profile.city || 'Bogotá';
         const location = {
-          department: 'Cundinamarca',
-          city: profile.city || 'Bogotá',
+          department: findDepartmentForCity(city) || 'Cundinamarca',
+          city,
           address: profile.address || '',
         };
         setSender(current => ({

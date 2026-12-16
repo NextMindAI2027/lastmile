@@ -67,3 +67,43 @@ export function formatAddressValue(value: AddressValue): string {
     value.departamento.trim(),
   ].filter(Boolean).join(', ');
 }
+
+/** Dirección persistible que siempre incluye dirección, ciudad y departamento. */
+export function formatStoredAddressValue(value: AddressValue): string {
+  return [
+    value.direccion.trim(),
+    value.ciudad.trim(),
+    value.departamento.trim(),
+  ].filter(Boolean).join(', ');
+}
+
+export function hasCompleteAddress(value: AddressValue | null | undefined): value is AddressValue {
+  return Boolean(
+    value
+    && value.direccion.trim()
+    && value.ciudad.trim()
+    && value.departamento.trim()
+    && COLOMBIA_DEPARTMENTS[value.departamento],
+  );
+}
+
+/** Interpreta una dirección guardada con formato "dirección, ciudad, departamento". */
+export function parseAddressValue(value: string | null | undefined): AddressValue | null {
+  const parts = String(value ?? '')
+    .split(',')
+    .map(part => part.trim())
+    .filter(Boolean);
+  if (parts.length < 3) return null;
+  const departamento = parts[parts.length - 1];
+  const ciudad = parts[parts.length - 2];
+  if (!COLOMBIA_DEPARTMENTS[departamento] || !ciudad) return null;
+  const streetParts = parts.slice(0, -2);
+  const direccion = streetParts[0];
+  if (!direccion) return null;
+  return {
+    departamento,
+    ciudad,
+    direccion,
+    ...(streetParts.length > 1 ? { indicacion: streetParts.slice(1).join(', ') } : {}),
+  };
+}

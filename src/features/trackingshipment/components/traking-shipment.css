@@ -823,6 +823,21 @@
   font-weight: 700;
 }
 
+.tracking-info-item.is-wide { grid-column: 1 / -1; }
+
+.tracking-route-estimate {
+  margin-left: auto;
+  padding: 2px 8px;
+  border: 1px solid rgba(99, 102, 241, .35);
+  border-radius: 99px;
+  background: rgba(99, 102, 241, .14);
+  color: #a5b4fc;
+  font-size: .66rem;
+  font-weight: 700;
+  letter-spacing: .2px;
+  text-transform: none;
+}
+
 .tracking-timeline-section { margin-bottom: 16px; }
 
 .tracking-timeline-title {

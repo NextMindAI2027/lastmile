@@ -201,6 +201,8 @@ export interface VisibleShipment {
   declared_value_currency?: string | null;
   accepted_value?: string | number | null;
   suggested_delivery_at?: string | null;
+  estimated_delivery_at?: string | null;
+  estimated_route_seconds?: number | null;
   actual_delivery_at?: string | null;
   pickup_delivery_seconds?: number | null;
   delivery_delay_seconds?: number | null;
@@ -210,6 +212,7 @@ export interface VisibleShipment {
   pickup_longitude?: string | number | null;
   pickup_accuracy_m?: string | number | null;
   pickup_evidence_at?: string | null;
+  pickup_validated_at?: string | null;
   payment_timing?: string | null;
   payment_method?: string | null;
   payment_provider?: string | null;

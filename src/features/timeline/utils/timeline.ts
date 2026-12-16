@@ -264,8 +264,13 @@ export function buildTimelineViewModel(context: TimelineShipmentContext): TimeLi
       showLateNote: stage.key === 'ENTREGA' && isLateDelivery,
       observation: isCanonicalEventStage ? event?.observation?.trim() || null : null,
       transitions: earlierEvents.map((earlier, transitionIndex) => buildTransition(earlier, transitionIndex, durations)),
-      suggestedDeliveryLabel: isCurrent && context.suggestedDeliveryAt
-        ? formatTimelineDate(context.suggestedDeliveryAt)
+      suggestedDeliveryLabel: isCurrent && (context.estimatedDeliveryAt || context.suggestedDeliveryAt)
+        ? [
+            formatTimelineDate(context.estimatedDeliveryAt || context.suggestedDeliveryAt),
+            context.estimatedRouteSeconds
+              ? `recorrido estimado: ${formatTimelineDuration(context.estimatedRouteSeconds)}`
+              : '',
+          ].filter(Boolean).join(' · ')
         : null,
     };
   });

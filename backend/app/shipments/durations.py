@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timedelta
 import re
 from uuid import uuid4
 
@@ -102,6 +102,17 @@ def parse_estimated_duration_seconds(value: str | None) -> int | None:
     except ValueError:
         return None
     return int(round(hours * 3600)) if hours > 0 else None
+
+
+def calculate_route_estimate(
+    pickup_at: datetime,
+    tiempo_entrega: str | None,
+) -> tuple[int | None, datetime | None]:
+    """Calcula duración y llegada estimada a partir del tiempo de la puja."""
+    estimated_seconds = parse_estimated_duration_seconds(tiempo_entrega)
+    if estimated_seconds is None:
+        return None, None
+    return estimated_seconds, pickup_at + timedelta(seconds=estimated_seconds)
 
 
 def record_carrier_delivery_delay(

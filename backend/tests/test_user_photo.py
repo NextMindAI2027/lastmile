@@ -20,7 +20,7 @@ def register_payload(**overrides) -> dict:
         "email": "ana@example.com",
         "phone": "",
         "company": "",
-        "address": "Calle 100 # 15-20",
+        "address": "Calle 100 # 15-20, Bogotá D.C., Cundinamarca",
         "role": "remitente",
         "usage_type": "personal",
         "password": "ClaveSegura123",

@@ -21,9 +21,12 @@ import { getCities, type City } from '../../../services/locations';
 import AddressModal from '../../address/components/AddressModal';
 import AddressStandardWarning from '../../address/components/AddressStandardWarning';
 import '../../address/components/address-field.css';
+import { COLOMBIA_DEPARTMENTS } from '../../address/data/colombia';
 import {
   findDepartmentForCity,
+  formatStoredAddressValue,
   normalizeCityName,
+  parseAddressValue,
   resolveCityForLocation,
   validateAddress,
   type AddressValue,
@@ -566,13 +569,14 @@ type ProfileEditModalProps = {
   onSaved: () => Promise<void>;
 };
 
-type ProfileFieldErrors = Partial<Record<'name' | 'phone' | 'address' | 'cityId', string>>;
+type ProfileFieldErrors = Partial<Record<'name' | 'phone' | 'address' | 'cityId' | 'department', string>>;
 
 const PROFILE_FIELD_IDS = {
   name: 'settingsProfileNameInput',
   phone: 'settingsProfilePhoneInput',
   address: 'settingsProfileAddressInput',
   cityId: 'settingsProfileCityInput',
+  department: 'settingsProfileDepartmentInput',
 } as const;
 
 function ProfileEditModal({ open, profile, photoUrl, cities, onClose, onSaved }: ProfileEditModalProps) {
@@ -581,6 +585,7 @@ function ProfileEditModal({ open, profile, photoUrl, cities, onClose, onSaved }:
   const [company, setCompany] = useState('');
   const [address, setAddress] = useState('');
   const [cityId, setCityId] = useState('');
+  const [department, setDepartment] = useState('');
   const [photoDraft, setPhotoDraft] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -590,20 +595,28 @@ function ProfileEditModal({ open, profile, photoUrl, cities, onClose, onSaved }:
 
   useEffect(() => {
     if (!open || !profile) return;
+    const parsed = parseAddressValue(profile.address);
+    const profileCity = cities.find(city => city.id === profile.city_id);
     setName(profile.name);
     setPhone(sanitizePhoneInput(profile.phone || ''));
     setCompany(profile.company || '');
-    setAddress(profile.address || '');
+    setAddress(parsed?.direccion || profile.address || '');
     setCityId(profile.city_id || '');
+    setDepartment(
+      parsed?.departamento
+      || findDepartmentForCity(profileCity?.name || profile.city)
+      || '',
+    );
     setPhotoDraft(null);
     setError(null);
     setFieldErrors({});
     setAddressModalOpen(false);
     setAddressWarningOpen(false);
-  }, [open, profile]);
+  }, [open, profile, cities]);
 
   const selectedCity = cities.find(city => city.id === cityId) ?? null;
-  const addressInitialDepartment = findDepartmentForCity(selectedCity?.name || profile?.city)
+  const addressInitialDepartment = department
+    || findDepartmentForCity(selectedCity?.name || profile?.city)
     || 'Cundinamarca';
   const addressInitialCity = resolveCityForLocation(
     selectedCity?.name || profile?.city || 'Bogotá',
@@ -618,6 +631,7 @@ function ProfileEditModal({ open, profile, photoUrl, cities, onClose, onSaved }:
       city => normalizeCityName(city.name) === normalizeCityName(value.ciudad),
     );
     setAddress(value.direccion);
+    setDepartment(value.departamento);
     if (matchedCity) setCityId(matchedCity.id);
     setAddressModalOpen(false);
   };
@@ -672,6 +686,9 @@ function ProfileEditModal({ open, profile, photoUrl, cities, onClose, onSaved }:
     if (!cityId) {
       next.cityId = 'Selecciona una ciudad.';
     }
+    if (!department) {
+      next.department = 'Selecciona un departamento.';
+    }
 
     return { next, nameValue, phoneValue, addressValue };
   };
@@ -715,6 +732,18 @@ function ProfileEditModal({ open, profile, photoUrl, cities, onClose, onSaved }:
       return;
     }
 
+    const normalizedAddress = validateAddress(addressValue).normalized;
+    const cityName = selectedCity?.name || profile.city || '';
+    if (!normalizedAddress || !cityName) {
+      setError('Completa la dirección con ciudad y departamento.');
+      return;
+    }
+    const storedAddress = formatStoredAddressValue({
+      direccion: normalizedAddress,
+      ciudad: cityName,
+      departamento: department,
+    });
+
     setSaving(true);
     setError(null);
     setFieldErrors({});
@@ -723,7 +752,7 @@ function ProfileEditModal({ open, profile, photoUrl, cities, onClose, onSaved }:
         name: nameValue,
         phone: phoneValue,
         company: company.trim(),
-        address: addressValue,
+        address: storedAddress,
         city_id: cityId,
         ...(photoDraft ? { photo_data_url: photoDraft } : {}),
       });
@@ -854,7 +883,12 @@ function ProfileEditModal({ open, profile, photoUrl, cities, onClose, onSaved }:
             id={PROFILE_FIELD_IDS.cityId}
             value={cityId}
             onChange={event => {
-              setCityId(event.target.value);
+              const nextCityId = event.target.value;
+              const nextCity = cities.find(city => city.id === nextCityId);
+              setCityId(nextCityId);
+              if (nextCity) {
+                setDepartment(findDepartmentForCity(nextCity.name) || department);
+              }
               clearFieldError('cityId');
             }}
             required
@@ -866,6 +900,27 @@ function ProfileEditModal({ open, profile, photoUrl, cities, onClose, onSaved }:
             {cityOptions.map(city => <option key={city.id} value={city.id}>{city.name}</option>)}
           </select>
           {fieldError('cityId')}
+        </label>
+        <label className={fieldClass('department')}>
+          <span>Departamento</span>
+          <select
+            id={PROFILE_FIELD_IDS.department}
+            value={department}
+            onChange={event => {
+              setDepartment(event.target.value);
+              clearFieldError('department');
+            }}
+            required
+            aria-required="true"
+            aria-invalid={Boolean(fieldErrors.department)}
+            aria-describedby={fieldErrors.department ? `${PROFILE_FIELD_IDS.department}Error` : undefined}
+          >
+            <option value="">Selecciona un departamento</option>
+            {Object.keys(COLOMBIA_DEPARTMENTS)
+              .sort((left, right) => left.localeCompare(right, 'es'))
+              .map(name => <option key={name} value={name}>{name}</option>)}
+          </select>
+          {fieldError('department')}
         </label>
         <label className="settings-profile-field">
           <span>País</span>

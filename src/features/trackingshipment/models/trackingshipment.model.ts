@@ -27,8 +27,11 @@ export interface TrackingShipmentData {
   weightKg: number | null;
   distanceKm: number | null;
   suggestedDeliveryAt: string | null;
+  estimatedDeliveryAt: string | null;
+  estimatedRouteSeconds: number | null;
   actualDeliveryAt: string | null;
   pickedUpAt: string | null;
+  pickupValidatedAt: string | null;
   pickupPoint: TrackingPoint | null;
   timelineEvents: ShipmentStatusHistoryItem[];
 }

@@ -8,7 +8,11 @@ from uuid import UUID, uuid4
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.core.address_validation import ADDRESS_FORMAT_MESSAGE, is_valid_address_line
+from app.core.address_validation import (
+    ADDRESS_FORMAT_MESSAGE,
+    COLOMBIAN_DEPARTMENTS,
+    is_valid_address_line,
+)
 from app.shipments.models import AddressRecord, ShipmentAddress
 
 
@@ -21,42 +25,6 @@ SHIPMENT_ADDRESS_KINDS = (ORIGIN_KIND, DESTINATION_KIND)
 
 MAX_CITY_LENGTH = 120
 MAX_DEPARTMENT_LENGTH = 100
-
-COLOMBIAN_DEPARTMENTS = (
-    "Amazonas",
-    "Antioquia",
-    "Arauca",
-    "Atlántico",
-    "Bolívar",
-    "Boyacá",
-    "Caldas",
-    "Caquetá",
-    "Casanare",
-    "Cauca",
-    "Cesar",
-    "Chocó",
-    "Córdoba",
-    "Cundinamarca",
-    "Guainía",
-    "Guaviare",
-    "Huila",
-    "La Guajira",
-    "Magdalena",
-    "Meta",
-    "Nariño",
-    "Norte de Santander",
-    "Putumayo",
-    "Quindío",
-    "Risaralda",
-    "San Andrés y Providencia",
-    "Santander",
-    "Sucre",
-    "Tolima",
-    "Valle del Cauca",
-    "Vaupés",
-    "Vichada",
-)
-
 
 @dataclass(frozen=True)
 class ValidatedAddress:

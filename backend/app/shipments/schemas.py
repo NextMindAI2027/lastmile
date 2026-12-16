@@ -79,6 +79,8 @@ class ShipmentListItem(BaseModel):
     declared_value_currency: str | None = None
     accepted_value: Decimal | None = None
     suggested_delivery_at: datetime | None = None
+    estimated_delivery_at: datetime | None = None
+    estimated_route_seconds: int | None = None
     actual_delivery_at: datetime | None = None
     pickup_delivery_seconds: int | None = None
     delivery_delay_seconds: int | None = None
@@ -88,6 +90,7 @@ class ShipmentListItem(BaseModel):
     pickup_longitude: Decimal | None = None
     pickup_accuracy_m: Decimal | None = None
     pickup_evidence_at: datetime | None = None
+    pickup_validated_at: datetime | None = None
     payment_timing: str | None = None
     payment_method: str | None = None
     payment_provider: str | None = None
@@ -332,11 +335,11 @@ class ShipmentCreateCommand(BaseModel):
     )
     declared_value_currency: str = Field(default="COP", max_length=3)
     origin_address: str = Field(min_length=1, max_length=500)
-    origin_address_data: ShipmentAddressCommand | None = None
+    origin_address_data: ShipmentAddressCommand
     origin_contact: str = Field(default="", max_length=160)
     origin_phone: str = Field(default="", max_length=40)
     destination_address: str = Field(min_length=1, max_length=500)
-    destination_address_data: ShipmentAddressCommand | None = None
+    destination_address_data: ShipmentAddressCommand
     destination_contact: str = Field(default="", max_length=160)
     destination_phone: str = Field(default="", max_length=40)
     destination_email: str = Field(default="", max_length=254)

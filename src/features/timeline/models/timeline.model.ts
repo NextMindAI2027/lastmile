@@ -14,6 +14,8 @@ export type TimelineShipmentContext = {
   status?: string;
   createdAt?: string;
   suggestedDeliveryAt?: string | null;
+  estimatedDeliveryAt?: string | null;
+  estimatedRouteSeconds?: number | null;
   actualDeliveryAt?: string | null;
   pickupDeliverySeconds?: number | null;
   deliveryDelaySeconds?: number | null;

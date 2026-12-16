@@ -4,7 +4,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
-from app.core.address_validation import validate_address_string
+from app.core.address_validation import validate_address_with_location
 
 
 class AdminTotals(BaseModel):
@@ -176,8 +176,7 @@ class AdminUserCreateCommand(BaseModel):
             return ""
         if len(address) < 5:
             raise ValueError("La dirección debe tener al menos 5 caracteres")
-        validate_address_string(address)
-        return address
+        return validate_address_with_location(address)
 
     @model_validator(mode="after")
     def validate_usage_fields(self) -> "AdminUserCreateCommand":
@@ -236,8 +235,7 @@ class AdminUserUpdateCommand(BaseModel):
             return ""
         if len(address) < 5:
             raise ValueError("La dirección debe tener al menos 5 caracteres")
-        validate_address_string(address)
-        return address
+        return validate_address_with_location(address)
 
     @model_validator(mode="after")
     def require_some_field(self) -> "AdminUserUpdateCommand":

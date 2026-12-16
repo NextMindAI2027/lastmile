@@ -14,7 +14,7 @@ def register_payload(**overrides):
         "email": "usuario@example.com",
         "phone": "3001234567",
         "company": "Empresa de Prueba",
-        "address": "Calle 1 # 2-3",
+        "address": "Calle 1 # 2-3, Bogotá D.C., Cundinamarca",
         "role": "remitente",
         "usage_type": "personal",
         "account_type": "freemium",
@@ -84,11 +84,18 @@ class ValidationAlignmentTests(unittest.TestCase):
             BidCreateCommand(shipment_id=uuid4(), monto=Decimal("100000000.00"))
 
     def test_declared_value_matches_numeric_14_2(self) -> None:
+        address_data = {
+            "department": "Cundinamarca",
+            "city": "Bogotá D.C.",
+            "address_line": "Calle 1 # 2-3",
+        }
         command = ShipmentCreateCommand(
             description="Caja",
             weight_kg=Decimal("1.00"),
-            origin_address="Origen",
-            destination_address="Destino",
+            origin_address="Calle 1 # 2-3",
+            origin_address_data=address_data,
+            destination_address="Calle 1 # 2-3",
+            destination_address_data=address_data,
             declared_value=Decimal("999999999999.99"),
         )
         self.assertEqual(Decimal("999999999999.99"), command.declared_value)
@@ -97,8 +104,10 @@ class ValidationAlignmentTests(unittest.TestCase):
             ShipmentCreateCommand(
                 description="Caja",
                 weight_kg=Decimal("1.00"),
-                origin_address="Origen",
-                destination_address="Destino",
+                origin_address="Calle 1 # 2-3",
+                origin_address_data=address_data,
+                destination_address="Calle 1 # 2-3",
+                destination_address_data=address_data,
                 declared_value=Decimal("1000000000000.00"),
             )
 

@@ -14,6 +14,8 @@ import {
   buildTrackingTimeline,
   calculateTrackingProgress,
   deriveTrackingRouteState,
+  estimatedTrackingArrivalAt,
+  formatEstimatedRouteSeconds,
   isTrackingDelivered,
   normalizeTrackingStatus,
 } from '../services/trackingshipment.service';
@@ -84,6 +86,7 @@ export default function TrakingShipment({
   const [geolocationState, setGeolocationState] = useState<GeolocationState>('inactive');
 
   const status = normalizeTrackingStatus(data.status);
+  const calculatedArrivalAt = estimatedTrackingArrivalAt(data);
   const delivered = isTrackingDelivered(status);
   const inTransit = status === 'EN_TRANSITO';
   const alert = ['INCIDENTE', 'NO_ENTREGADO', 'CANCELADA', 'VENCIDO'].includes(status);
@@ -472,9 +475,11 @@ export default function TrakingShipment({
                       <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
                       <circle cx="12" cy="10" r="3" />
                     </svg>
-                    Llegada Est.
+                    Hora estimada de llegada
                   </div>
-                  <div className="tracking-info-item-value">{formatDateTime(data.suggestedDeliveryAt)}</div>
+                  <div className="tracking-info-item-value">
+                    {formatDateTime(calculatedArrivalAt || data.suggestedDeliveryAt)}
+                  </div>
                 </div>
                 <div className="tracking-info-item">
                   <div className="tracking-info-item-label">
@@ -496,6 +501,21 @@ export default function TrakingShipment({
                     {data.weightKg != null ? `${data.weightKg.toLocaleString('es-CO')} kg` : '---'}
                   </div>
                 </div>
+                <div className="tracking-info-item is-wide">
+                  <div className="tracking-info-item-label">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <circle cx="12" cy="12" r="10" />
+                      <polyline points="12 6 12 12 16 14" />
+                    </svg>
+                    Tiempo estimado del recorrido
+                  </div>
+                  <div className="tracking-info-item-value">
+                    {formatEstimatedRouteSeconds(data.estimatedRouteSeconds)}
+                    {calculatedArrivalAt && data.estimatedRouteSeconds != null
+                      ? ` · ${formatDateTime(calculatedArrivalAt)}`
+                      : ''}
+                  </div>
+                </div>
               </div>
 
               <div className="tracking-timeline-section">
@@ -505,6 +525,11 @@ export default function TrakingShipment({
                     <polyline points="12 6 12 12 16 14" />
                   </svg>
                   Recorrido del envío
+                  {data.estimatedRouteSeconds != null && (
+                    <span className="tracking-route-estimate">
+                      {formatEstimatedRouteSeconds(data.estimatedRouteSeconds)}
+                    </span>
+                  )}
                 </div>
                 <div className="tracking-timeline">
                   {timeline.map(entry => (

@@ -24,7 +24,6 @@ from app.referrals.models import UserReferral
 from app.shipments.addresses import (
     DESTINATION_KIND,
     ORIGIN_KIND,
-    address_from_text,
     persist_shipment_address,
     validate_address_data,
 )
@@ -41,6 +40,7 @@ from app.shipments.attachments import (
 from app.shipments.delivery_chat import add_delivery_chat_message
 from app.shipments.email_notifications import notify_shipment_transition
 from app.shipments.durations import (
+    calculate_route_estimate,
     elapsed_since_previous_transition,
     parse_estimated_duration_seconds,
     pickup_to_delivery_seconds,
@@ -513,12 +513,38 @@ def validate_pickup(
             status_code=409,
             detail=f"Solo se valida la recogida de envíos en tránsito (estado: {shipment.estado})",
         )
+    now = datetime.now(timezone.utc)
+    should_notify = False
+    changed = False
     if shipment.pickup_validated_at is None:
-        now = datetime.now(timezone.utc)
         shipment.pickup_validated_at = now
         shipment.updated_at = now
+        should_notify = True
+        changed = True
+    if shipment.tiempo_estimado_recorrido_segundos is None and shipment.pickup_validated_at is not None:
+        accepted_bid = db.scalar(
+            select(BidRecord)
+            .where(
+                BidRecord.shipment_id == shipment.id,
+                BidRecord.transportista_id == shipment.transportador_id,
+                BidRecord.estado == "ACEPTADA",
+            )
+            .order_by(BidRecord.created_at.desc())
+            .limit(1)
+        )
+        estimated_seconds, estimated_delivery_at = calculate_route_estimate(
+            shipment.pickup_validated_at,
+            accepted_bid.tiempo_entrega if accepted_bid is not None else None,
+        )
+        if estimated_seconds is not None and estimated_delivery_at is not None:
+            shipment.tiempo_estimado_recorrido_segundos = estimated_seconds
+            shipment.hora_entrega_estimada = estimated_delivery_at
+            shipment.updated_at = now
+            changed = True
+    if changed:
         db.commit()
         db.refresh(shipment)
+    if should_notify:
         notify_shipment_transition(db, shipment, "PENDIENTE_RECOGIDA", "EN_TRANSITO")
     return _shipment_response(db, shipment)
 
@@ -2101,25 +2127,18 @@ def create_shipment(
         if recipient is not None:
             recipient_id = recipient.id
 
-    if command.origin_address_data is not None:
-        origin_address = validate_address_data(
-            department=command.origin_address_data.department,
-            city=command.origin_address_data.city,
-            address_line=command.origin_address_data.address_line,
-            country_code=command.origin_address_data.country_code,
-        )
-    else:
-        origin_address = address_from_text(command.origin_address)
-
-    if command.destination_address_data is not None:
-        destination_address = validate_address_data(
-            department=command.destination_address_data.department,
-            city=command.destination_address_data.city,
-            address_line=command.destination_address_data.address_line,
-            country_code=command.destination_address_data.country_code,
-        )
-    else:
-        destination_address = address_from_text(command.destination_address)
+    origin_address = validate_address_data(
+        department=command.origin_address_data.department,
+        city=command.origin_address_data.city,
+        address_line=command.origin_address_data.address_line,
+        country_code=command.origin_address_data.country_code,
+    )
+    destination_address = validate_address_data(
+        department=command.destination_address_data.department,
+        city=command.destination_address_data.city,
+        address_line=command.destination_address_data.address_line,
+        country_code=command.destination_address_data.country_code,
+    )
 
     record = ShipmentRecord(
         id=uuid4(),
