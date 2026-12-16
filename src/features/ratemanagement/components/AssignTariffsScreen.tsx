@@ -24,6 +24,7 @@ interface Props {
   trm: number;
   onClose: () => void;
   onSave: (assignments: Record<string, Set<string>>, changes: number) => void;
+  onChangeToPremium: (userId: string) => Promise<void>;
   showToast: (message: string) => void;
 }
 
@@ -41,7 +42,7 @@ function valueLabel(item: TariffItem, currency: CurrencyCode, trm: number): stri
 }
 
 /** Pantalla completa para asignar tarifas disponibles a usuarios. */
-export default function AssignTariffsScreen({ data, users, usersLoading = false, usersError = null, onReloadUsers, assignments, currency, trm, onClose, onSave, showToast }: Props) {
+export default function AssignTariffsScreen({ data, users, usersLoading = false, usersError = null, onReloadUsers, assignments, currency, trm, onClose, onSave, onChangeToPremium, showToast }: Props) {
   const [original] = useState<Record<string, Set<string>>>(() => {
     const copy: Record<string, Set<string>> = {};
     Object.keys(assignments).forEach(userId => {
@@ -60,6 +61,8 @@ export default function AssignTariffsScreen({ data, users, usersLoading = false,
   const [activeUserId, setActiveUserId] = useState<string | null>(null);
   const [usageFilter, setUsageFilter] = useState<UsageFilter>('all');
   const [emailFilter, setEmailFilter] = useState('');
+  const [pendingUpgradeUser, setPendingUpgradeUser] = useState<RateUser | null>(null);
+  const [upgradingUserId, setUpgradingUserId] = useState<string | null>(null);
   const [expanded, setExpanded] = useState<Record<CategoryKey, boolean>>({
     comision: true,
     vas: true,
@@ -131,7 +134,12 @@ export default function AssignTariffsScreen({ data, users, usersLoading = false,
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') close();
+      if (event.key !== 'Escape') return;
+      if (pendingUpgradeUser) {
+        if (!upgradingUserId) setPendingUpgradeUser(null);
+        return;
+      }
+      close();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
@@ -204,6 +212,17 @@ export default function AssignTariffsScreen({ data, users, usersLoading = false,
       return;
     }
     setActiveUserId(current => (current === user.id ? null : user.id));
+  };
+
+  const confirmUpgradeToPremium = async () => {
+    if (!pendingUpgradeUser || upgradingUserId) return;
+    setUpgradingUserId(pendingUpgradeUser.id);
+    try {
+      await onChangeToPremium(pendingUpgradeUser.id);
+    } finally {
+      setUpgradingUserId(null);
+      setPendingUpgradeUser(null);
+    }
   };
 
   const getTariffState = (category: CategoryKey, itemId: string) => {
@@ -387,6 +406,21 @@ export default function AssignTariffsScreen({ data, users, usersLoading = false,
                     <small>{user.email}</small>
                     <em>{isFreemium ? 'Sin tarifas ni cobros' : `${assignedCount} tarifa${assignedCount === 1 ? '' : 's'} asignada${assignedCount === 1 ? '' : 's'}`}</em>
                   </div>
+                  {isFreemium && (
+                    <button
+                      type="button"
+                      className="rm-upgrade-btn"
+                      disabled={upgradingUserId === user.id}
+                      onClick={event => {
+                        event.stopPropagation();
+                        setPendingUpgradeUser(user);
+                      }}
+                      onKeyDown={event => event.stopPropagation()}
+                      title="Cambiar esta cuenta de Freemium a Premium"
+                    >
+                      {upgradingUserId === user.id ? 'Cambiando…' : '★ Hacer Premium'}
+                    </button>
+                  )}
                   {isActive && <span className="rm-user-chevron">›</span>}
                 </div>
               );
@@ -517,6 +551,70 @@ export default function AssignTariffsScreen({ data, users, usersLoading = false,
         </div>
       </footer>
       <ModalBrandFooter />
+
+      {pendingUpgradeUser && (
+        <div
+          className="rm-overlay rm-confirm-overlay"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="rm-confirm-upgrade-title"
+          onClick={event => {
+            if (event.target === event.currentTarget && !upgradingUserId) {
+              setPendingUpgradeUser(null);
+            }
+          }}
+        >
+          <div className="rm-modal rm-modal-narrow rm-confirm-modal">
+            <header className="rm-modal-header rm-confirm-header">
+              <div className="rm-modal-heading">
+                <span className="rm-confirm-icon" aria-hidden="true">★</span>
+                <div>
+                  <h3 id="rm-confirm-upgrade-title">Cambiar a Premium</h3>
+                  <p>Confirmación de cambio de cuenta</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                className="rm-icon-btn"
+                onClick={() => setPendingUpgradeUser(null)}
+                disabled={Boolean(upgradingUserId)}
+                aria-label="Cerrar"
+              >
+                ✕
+              </button>
+            </header>
+            <div className="rm-modal-body rm-confirm-body">
+              <p className="rm-confirm-question">
+                ¿Cambiar la cuenta de <strong>{pendingUpgradeUser.name}</strong> de{' '}
+                <span className="rm-account-badge freemium">Freemium</span> a{' '}
+                <span className="rm-account-badge premium">Premium</span>?
+              </p>
+              <p className="rm-confirm-email">{pendingUpgradeUser.email}</p>
+              <div className="rm-info-banner">
+                Al pasar a Premium el usuario podrá recibir tarifas y cobros asignados.
+              </div>
+              <div className="rm-modal-actions">
+                <button
+                  type="button"
+                  className="rm-btn rm-btn-ghost"
+                  onClick={() => setPendingUpgradeUser(null)}
+                  disabled={Boolean(upgradingUserId)}
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  className="rm-btn rm-btn-success"
+                  onClick={() => void confirmUpgradeToPremium()}
+                  disabled={Boolean(upgradingUserId)}
+                >
+                  {upgradingUserId ? 'Cambiando…' : 'Sí, cambiar a Premium'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

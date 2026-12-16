@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { getAdminUsers, getSession } from '../../../services/auth';
+import { getAdminUsers, getSession, updateAdminUser } from '../../../services/auth';
 import {
   ACCOUNT_TYPES,
   CATEGORY_META,
@@ -512,6 +512,37 @@ export default function RateManagementPage() {
     showToast(`${result.changes} cambio${result.changes === 1 ? '' : 's'} guardado${result.changes === 1 ? '' : 's'}`);
   };
 
+  const changeUserToPremium = async (userId: string) => {
+    const session = getSession();
+    if (!session) {
+      showToast('No hay una sesión activa para actualizar el usuario');
+      return;
+    }
+    try {
+      const updated = await updateAdminUser(session, userId, { account_type: 'premium' });
+      const displayName = updated.name?.trim() || updated.email;
+      setUsers(previous =>
+        previous.map(user =>
+          user.id === userId
+            ? {
+                ...user,
+                name: displayName || user.name,
+                email: updated.email || user.email,
+                account: 'premium',
+              }
+            : user,
+        ),
+      );
+      showToast(`El usuario ${displayName} ahora es Premium`);
+    } catch (error) {
+      showToast(
+        error instanceof Error
+          ? error.message
+          : 'No fue posible cambiar el usuario a Premium',
+      );
+    }
+  };
+
   const saveAssignResult = (next: Record<string, Set<string>>, changes: number) => {
     const premiumIds = new Set(users.filter(user => user.account === 'premium').map(user => user.id));
     const cleaned: Record<string, Set<string>> = {};
@@ -843,6 +874,7 @@ export default function RateManagementPage() {
           trm={currencyState.trm}
           onClose={() => setAssignOpen(false)}
           onSave={saveAssignResult}
+          onChangeToPremium={changeUserToPremium}
           showToast={showToast}
         />
       )}
