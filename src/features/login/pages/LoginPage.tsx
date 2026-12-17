@@ -132,13 +132,9 @@ export default function LoginPage() {
       <main className="login-card" role="main">
         <header className="header">
           <div className="login-title-row">
-            <svg className="login-brand-logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img" aria-label="Envío Fácil">
-              <g transform="translate(100, 100)">
-                <path d="M 0 -55 C -28 -55 -45 -38 -45 -12 C -45 18 0 55 0 55 C 0 55 45 18 45 -12 C 45 -38 28 -55 0 -55 Z" fill="#0B3D91" />
-                <circle cx="0" cy="-10" r="22" fill="#ef4444" />
-                <circle cx="0" cy="-10" r="8" fill="white" />
-              </g>
-            </svg>
+            <div className="logo corporate-brand" aria-label="Logo de la empresa">
+              <img className="corporate-logo" src="/logo-logistica-pin-rojo.svg" width="48" height="48" alt="Logística Última Milla" />
+            </div>
             <h1>BIENVENIDO</h1>
           </div>
           <p>Inicia sesión <span style={{ color: 'blue' }}>Envío</span>&nbsp;<span style={{ color: 'red' }}>Fácil</span></p>

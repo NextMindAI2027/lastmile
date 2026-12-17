@@ -92,7 +92,10 @@ export default function CierreSesionPage() {
         </div>
 
         <header className="header">
-          <h1>¡Hasta pronto BYE!</h1>
+          <div className="header-title">
+            <img className="header-logo" src="/logo-logistica-pin-rojo.svg" width="36" height="36" alt="Logística Última Milla" />
+            <h1>¡Hasta pronto BYE!</h1>
+          </div>
           <p>Tu sesión ha sido cerrada de forma segura</p>
         </header>
 

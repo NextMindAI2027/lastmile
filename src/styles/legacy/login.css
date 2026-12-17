@@ -158,13 +158,6 @@
             margin-bottom: 6px;
         }
 
-        .login-brand-logo {
-            display: block;
-            width: 52px;
-            height: 52px;
-            flex: 0 0 auto;
-        }
-
         .login-title-row h1 {
             margin-bottom: 0;
         }
@@ -172,11 +165,6 @@
         @media (max-width: 520px) {
             .login-title-row {
                 gap: 8px;
-            }
-
-            .login-brand-logo {
-                width: 40px;
-                height: 40px;
             }
         }
 

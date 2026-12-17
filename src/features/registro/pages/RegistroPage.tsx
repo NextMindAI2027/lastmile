@@ -418,17 +418,16 @@ export default function RegistroPage() {
       </div>
 
       <main className="register-card" role="main" ref={cardRef}>
-        <div className="logo-wrapper">
-          <div className="logo corporate-brand" aria-label="Logo de la empresa">
-            <img className="corporate-logo" src="/logo-logistica-pin-rojo.svg" width="48" height="48" alt="Logística Última Milla" />
-          </div>
-        </div>
-
         <form id="registerForm" noValidate onSubmit={event => void submit(event)}>
-          <div className="register-selection-banner" id="registerSelectionBanner">
-            <span className="register-selection-kicker">Perfil seleccionado</span>
-            <strong id="registerSelectionTitle">{ROLE_LABELS[context.role]} · Uso {USAGE_LABELS[context.usageType]}</strong>
-            <span className="register-selection-city">Ciudad por defecto: Bogotá, Colombia</span>
+          <div className="register-selection-row">
+            <div className="logo corporate-brand" aria-label="Logo de la empresa">
+              <img className="corporate-logo" src="/logo-logistica-pin-rojo.svg" width="48" height="48" alt="Logística Última Milla" />
+            </div>
+            <div className="register-selection-banner" id="registerSelectionBanner">
+              <span className="register-selection-kicker">Perfil seleccionado</span>
+              <strong id="registerSelectionTitle">{ROLE_LABELS[context.role]} · Uso {USAGE_LABELS[context.usageType]}</strong>
+              <span className="register-selection-city">Ciudad por defecto: Bogotá, Colombia</span>
+            </div>
           </div>
 
           <nav
@@ -747,8 +746,8 @@ export default function RegistroPage() {
 
           <div className="register-step-actions">
             {currentStepIndex > 0 && (
-              <button type="button" className="btn register-step-back" id="registerBackBtn" onClick={goBackRegistrationStep}>
-                Atrás
+              <button type="button" className="btn register-step-back" id="registerBackBtn" aria-label="Atrás" onClick={goBackRegistrationStep}>
+                &lt;
               </button>
             )}
             {isLastStep ? (
