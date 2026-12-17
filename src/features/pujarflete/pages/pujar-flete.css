@@ -400,3 +400,265 @@ body.pujar-flete-page-standalone {
   width: auto;
   min-width: 140px;
 }
+
+/* ========== TEMA CLARO ========== */
+html[data-theme="light"] body.pujar-flete-page-standalone {
+  background: #f4f7fb;
+  color: #172033;
+}
+
+html[data-theme="light"] body.pujar-flete-page-standalone::before {
+  background-image:
+    linear-gradient(rgba(15, 23, 42, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(15, 23, 42, 0.05) 1px, transparent 1px);
+}
+
+html[data-theme="light"] .pujar-flete-page {
+  --primary-light: #4f46e5;
+}
+
+html[data-theme="light"] .pujar-flete-page .glass-card {
+  background: #ffffff;
+  border-color: rgba(15, 23, 42, 0.12);
+  box-shadow: 0 10px 40px rgba(15, 23, 42, 0.08), 0 0 0 1px rgba(255, 255, 255, 0.6) inset;
+}
+
+html[data-theme="light"] .pujar-flete-page .glass-card::before {
+  background: linear-gradient(90deg, transparent, rgba(15, 23, 42, 0.1), transparent);
+}
+
+html[data-theme="light"] .pujar-flete-page .package-header h3,
+html[data-theme="light"] .pujar-flete-page .bid-header h3 {
+  color: #172033;
+}
+
+html[data-theme="light"] .pujar-flete-page .detail-row {
+  background: rgba(15, 23, 42, 0.04);
+}
+
+html[data-theme="light"] .pujar-flete-page .detail-label,
+html[data-theme="light"] .pujar-flete-page .duration-unit,
+html[data-theme="light"] .pujar-flete-page .delivery-datetime-label,
+html[data-theme="light"] .pujar-flete-page .form-hint {
+  color: #475569;
+}
+
+html[data-theme="light"] .pujar-flete-page .detail-value.success {
+  color: #047857;
+}
+
+html[data-theme="light"] .pujar-flete-page .detail-value.warning {
+  color: #b45309;
+}
+
+html[data-theme="light"] .pujar-flete-page .delivery-countdown {
+  color: #92400e;
+  background: rgba(245, 158, 11, 0.16);
+  border-color: rgba(217, 119, 6, 0.35);
+}
+
+html[data-theme="light"] .pujar-flete-page .delivery-countdown.is-urgent {
+  color: #c2410c;
+  background: rgba(249, 115, 22, 0.14);
+  border-color: rgba(234, 88, 12, 0.35);
+}
+
+html[data-theme="light"] .pujar-flete-page .delivery-countdown.is-expired {
+  color: #b91c1c;
+  background: rgba(239, 68, 68, 0.1);
+  border-color: rgba(220, 38, 38, 0.3);
+}
+
+html[data-theme="light"] .pujar-flete-page .current-bid {
+  background: rgba(245, 158, 11, 0.12);
+  border-color: rgba(217, 119, 6, 0.3);
+}
+
+html[data-theme="light"] .pujar-flete-page .current-bid-text {
+  color: #78350f;
+}
+
+html[data-theme="light"] .pujar-flete-page .current-bid-value {
+  color: #b45309;
+}
+
+html[data-theme="light"] .pujar-flete-page .bid-header-date {
+  background: rgba(245, 158, 11, 0.14);
+  border-color: rgba(217, 119, 6, 0.32);
+}
+
+html[data-theme="light"] .pujar-flete-page .bid-date-label {
+  color: #78350f;
+}
+
+html[data-theme="light"] .pujar-flete-page .bid-date-value {
+  color: #b45309;
+}
+
+html[data-theme="light"] .pujar-flete-page .route-leg-label {
+  background: rgba(79, 70, 229, 0.1);
+  color: #4338ca;
+}
+
+html[data-theme="light"] .pujar-flete-page .suggestion {
+  background: rgba(99, 102, 241, 0.08);
+  border-color: rgba(79, 70, 229, 0.2);
+  color: #4338ca;
+}
+
+html[data-theme="light"] .pujar-flete-page .form-input,
+html[data-theme="light"] .pujar-flete-page .form-textarea {
+  background: #f8fafc;
+  border-color: rgba(15, 23, 42, 0.16);
+  color: #172033;
+  color-scheme: light;
+}
+
+html[data-theme="light"] .pujar-flete-page .form-input::placeholder,
+html[data-theme="light"] .pujar-flete-page .form-textarea::placeholder {
+  color: #64748b;
+}
+
+html[data-theme="light"] .pujar-flete-page .form-input:hover,
+html[data-theme="light"] .pujar-flete-page .form-textarea:hover {
+  background: #ffffff;
+  border-color: rgba(15, 23, 42, 0.3);
+}
+
+html[data-theme="light"] .pujar-flete-page .form-input:focus,
+html[data-theme="light"] .pujar-flete-page .form-textarea:focus {
+  background: #ffffff;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+}
+
+html[data-theme="light"] .pujar-flete-page .form-input.error,
+html[data-theme="light"] .pujar-flete-page .form-textarea.error {
+  border-color: #dc2626;
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12);
+}
+
+html[data-theme="light"] .pujar-flete-page #deliveryDate {
+  color-scheme: light;
+}
+
+html[data-theme="light"] .pujar-flete-page #deliveryMeridiem {
+  background-color: #f8fafc;
+  color: #172033;
+  color-scheme: light;
+}
+
+html[data-theme="light"] .pujar-flete-page #deliveryMeridiem option {
+  color: #172033;
+  background-color: #ffffff;
+}
+
+html[data-theme="light"] .pujar-flete-page .delivery-datetime-grid .form-input[readonly] {
+  background: rgba(15, 23, 42, 0.04);
+  color: #334155;
+}
+
+html[data-theme="light"] .pujar-flete-page .error-message {
+  color: #b91c1c;
+}
+
+html[data-theme="light"] .pujar-flete-page .btn-secondary {
+  background: rgba(15, 23, 42, 0.04);
+  border-color: rgba(15, 23, 42, 0.14);
+  color: #172033;
+  backdrop-filter: none;
+}
+
+html[data-theme="light"] .pujar-flete-page .btn-secondary:hover {
+  background: rgba(15, 23, 42, 0.08);
+  border-color: rgba(15, 23, 42, 0.24);
+}
+
+html[data-theme="light"] .pujar-flete-page .btn-primary {
+  color: #ffffff;
+}
+
+html[data-theme="light"] .pujar-flete-page .toast {
+  background: rgba(255, 255, 255, 0.97);
+  border-color: rgba(15, 23, 42, 0.12);
+  color: #172033;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.16);
+}
+
+html[data-theme="light"] .pujar-flete-page .modal-overlay {
+  background: rgba(15, 23, 42, 0.45);
+}
+
+html[data-theme="light"] .pujar-flete-page .modal {
+  background: #ffffff;
+  border-color: rgba(15, 23, 42, 0.12);
+  box-shadow: 0 20px 60px rgba(15, 23, 42, 0.18);
+  color: #172033;
+}
+
+html[data-theme="light"] .pujar-flete-page .modal::before {
+  background: linear-gradient(90deg, transparent, rgba(15, 23, 42, 0.1), transparent);
+}
+
+html[data-theme="light"] .pujar-flete-page .modal-header {
+  border-bottom-color: rgba(15, 23, 42, 0.08);
+}
+
+html[data-theme="light"] .pujar-flete-page .modal-footer {
+  border-top-color: rgba(15, 23, 42, 0.08);
+}
+
+html[data-theme="light"] .pujar-flete-page .modal-close {
+  background: rgba(15, 23, 42, 0.04);
+  border-color: rgba(15, 23, 42, 0.14);
+  color: #475569;
+}
+
+html[data-theme="light"] .pujar-flete-page .modal-close:hover {
+  background: rgba(220, 38, 38, 0.1);
+  border-color: rgba(220, 38, 38, 0.3);
+  color: #b91c1c;
+}
+
+html[data-theme="light"] .pujar-flete-page .modal-hint {
+  color: #475569;
+}
+
+html[data-theme="light"] .pujar-flete-page .premium-hint {
+  background: rgba(245, 158, 11, 0.12);
+  border-color: rgba(217, 119, 6, 0.3);
+  color: #92400e;
+}
+
+html[data-theme="light"] .pujar-flete-page .checkbox-item {
+  background: rgba(15, 23, 42, 0.03);
+  border-color: rgba(15, 23, 42, 0.14);
+}
+
+html[data-theme="light"] .pujar-flete-page .checkbox-item:hover {
+  background: rgba(15, 23, 42, 0.06);
+  border-color: rgba(15, 23, 42, 0.22);
+}
+
+html[data-theme="light"] .pujar-flete-page .checkbox-mark {
+  background: #ffffff;
+  border-color: rgba(15, 23, 42, 0.25);
+}
+
+html[data-theme="light"] .pujar-flete-page .checkbox-item input:checked ~ .checkbox-mark {
+  background: var(--primary);
+  border-color: var(--primary);
+}
+
+html[data-theme="light"] .pujar-flete-page .checkbox-label {
+  color: #172033;
+}
+
+html[data-theme="light"] .pujar-flete-page .checkbox-desc {
+  color: #475569;
+}
+
+html[data-theme="light"] .pujar-flete-page .bid-confirmation-icon {
+  background: rgba(5, 150, 105, 0.12);
+  color: #047857;
+}
