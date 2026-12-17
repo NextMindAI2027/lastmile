@@ -125,11 +125,11 @@ def send_shipment_delivered_email(db: Session, shipment: ShipmentRecord) -> None
         )
 
 
-def send_shipment_incident_email(db: Session, shipment: ShipmentRecord) -> None:
+def send_shipment_incident_email(db: Session, shipment: ShipmentRecord) -> bool:
     """Avisa al remitente que el envío pasó a estado INCIDENTE."""
     sender_email, sender_name = _user_email_and_name(db, shipment.remitente_id)
     if not sender_email:
-        return
+        return False
     base_url = settings.frontend_base_url
     template = (TEMPLATES_DIR / "shipment_incident.html").read_text(encoding="utf-8")
     observation = (
@@ -166,11 +166,13 @@ def send_shipment_incident_email(db: Session, shipment: ShipmentRecord) -> None:
             template=template,
             context=context,
         )
+        return True
     except Exception:
         logger.exception(
             "No fue posible enviar el correo de incidente para %s",
             shipment.id,
         )
+        return False
 
 
 def notify_shipment_transition(

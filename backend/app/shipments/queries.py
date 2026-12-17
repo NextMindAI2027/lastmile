@@ -116,6 +116,19 @@ def _has_users_table(db: Session) -> bool:
         return False
 
 
+CARRIER_BIDS_BLOCKED_DETAIL = (
+    "Tu cuenta está bloqueada para pujar por nuevos envíos debido a un incidente "
+    "de fecha de entrega excedida."
+)
+
+
+def carrier_bids_blocked(db: Session, carrier_id: UUID) -> bool:
+    """Indica si el transportador tiene bloqueada la creación de nuevas pujas."""
+    if not _has_users_table(db):
+        return False
+    return bool(db.scalar(select(AppUser.bids_blocked).where(AppUser.id == carrier_id)))
+
+
 def sender_email_matches(email: str | None):
     """Condición SQL: el remitente del envío tiene el correo indicado."""
     normalized = (email or "").strip().lower()
@@ -188,6 +201,8 @@ def list_available_shipments(db: Session, user: AuthenticatedUser) -> list[Shipm
         )
     elif user.role == "transportista":
         carrier_id = UUID(user.id)
+        if carrier_bids_blocked(db, carrier_id):
+            return []
         already_bid = exists().where(
             BidRecord.shipment_id == ShipmentRecord.id,
             BidRecord.transportista_id == carrier_id,

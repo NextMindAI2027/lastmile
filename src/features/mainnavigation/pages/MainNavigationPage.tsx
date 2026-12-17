@@ -38,6 +38,7 @@ import {
   logout,
   LOGOUT_SUMMARY_KEY,
   SESSION_STARTED_AT_KEY,
+  validateOverdueDeliveries,
   type AuthSession,
   type MyBid,
   type ReceiptActor,
@@ -770,6 +771,15 @@ export default function MainNavigationPage() {
   useEffect(() => {
     let cancelled = false;
     const initialize = async () => {
+      const activeSession = getSession();
+      if (activeSession) {
+        try {
+          await validateOverdueDeliveries(activeSession);
+        } catch (error) {
+          console.warn('No fue posible validar entregas estimadas excedidas:', error);
+        }
+      }
+      if (cancelled) return;
       await loadShellShipments();
       if (cancelled) return;
       await refreshChatUnread();

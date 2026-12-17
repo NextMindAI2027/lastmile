@@ -8,7 +8,7 @@ from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from fastapi.responses import FileResponse, RedirectResponse
-from sqlalchemy import func, or_, select
+from sqlalchemy import func, inspect, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -57,6 +57,7 @@ from app.locations.models import City
 from app.profiles.models import Profile
 from app.referrals.models import UserReferral
 from app.shipments.models import ShipmentRecord
+from app.shipments.overdue_incidents import generate_overdue_transit_incidents
 from app.shipments.queries import list_carrier_vehicles
 from app.vehicles.models import CarrierVehicle
 from app.vehicles.schemas import CarrierVehicleCommand, CarrierVehicleOut
@@ -112,6 +113,32 @@ def _profile_option(user: AppUser, active_role: str | None = None, profile_id: s
     )
 
 
+def _validate_overdue_deliveries_for_sender(
+    db: Session,
+    user: AppUser,
+    active_role: str | None = None,
+) -> int:
+    """Ejecuta la validación de entregas excedidas cuando entra un remitente."""
+    if normalize_role(active_role or user.role) != "remitente":
+        return 0
+    try:
+        bind = db.get_bind()
+        if bind is None or not inspect(bind).has_table("shipments"):
+            return 0
+        if not inspect(bind).has_table("shipment_incidents"):
+            return 0
+    except Exception:
+        return 0
+    try:
+        return generate_overdue_transit_incidents(db)
+    except Exception:
+        logger.exception(
+            "No fue posible validar entregas estimadas excedidas al ingresar el remitente"
+        )
+        db.rollback()
+        return 0
+
+
 def _admin_virtual_profile_id(user_id: UUID, role: str) -> str:
     return f"admin:{user_id}:{role}"
 
@@ -143,6 +170,7 @@ def login(command: LoginCommand, db: Session = Depends(get_db)):
         if not matching:
             raise HTTPException(status_code=403, detail=EMAIL_NOT_VERIFIED_MESSAGE)
     if len(matching) == 1 and normalize_role(matching[0].role) != "administrador":
+        _validate_overdue_deliveries_for_sender(db, matching[0])
         return _session_result(matching[0])
     admin_profiles = [
         profile
@@ -198,6 +226,7 @@ def select_profile(command: SelectProfileCommand, db: Session = Depends(get_db))
         raise HTTPException(status_code=403, detail=EMAIL_NOT_VERIFIED_MESSAGE)
     if active_role is not None and normalize_role(user.role) != "administrador":
         raise HTTPException(status_code=401, detail="El perfil administrador ya no está disponible")
+    _validate_overdue_deliveries_for_sender(db, user, active_role=active_role)
     return _session_result(user, active_role=active_role)
 
 

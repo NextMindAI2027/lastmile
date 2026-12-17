@@ -23,6 +23,7 @@ from app.profiles.router import router as profiles_router
 from app.rates.router import router as rates_router
 from app.ratings.router import router as ratings_router
 from app.shipments.expiry import expire_overdue_shipments
+from app.shipments.overdue_incidents import generate_overdue_transit_incidents
 from app.shipments.router import bids_router, router as shipments_router
 from app.shipping_routes.router import router as shipping_routes_router
 from app.system_settings.router import router as system_settings_router
@@ -41,6 +42,16 @@ async def _expiry_worker() -> None:
                 logger.info("Envíos marcados como vencidos por el job periódico: %s", expired)
         except Exception:
             logger.exception("No fue posible ejecutar el job de expiración de envíos")
+        try:
+            with SessionLocal() as db:
+                overdue = generate_overdue_transit_incidents(db)
+            if overdue:
+                logger.info(
+                    "Incidentes por entrega excedida generados por el job periódico: %s",
+                    overdue,
+                )
+        except Exception:
+            logger.exception("No fue posible validar entregas estimadas excedidas")
 
 
 @asynccontextmanager
@@ -65,6 +76,15 @@ async def lifespan(_: FastAPI):
     else:
         if expired:
             logger.info("Envíos marcados como vencidos al iniciar: %s", expired)
+
+    try:
+        with SessionLocal() as db:
+            overdue = generate_overdue_transit_incidents(db)
+    except Exception:
+        logger.exception("No fue posible validar entregas estimadas excedidas al iniciar")
+    else:
+        if overdue:
+            logger.info("Incidentes por entrega excedida generados al iniciar: %s", overdue)
 
     expiry_task = asyncio.create_task(_expiry_worker())
     try:

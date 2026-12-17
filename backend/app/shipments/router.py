@@ -56,10 +56,13 @@ from app.shipments.models import (
     ShipmentReturn,
     ShipmentStatusHistory,
 )
+from app.shipments.overdue_incidents import generate_overdue_transit_incidents
 
 from app.shipments.qr import ensure_qr_fresh, ensure_qr_token, issue_qr_token
 from app.shipments.queries import (
+    CARRIER_BIDS_BLOCKED_DETAIL,
     TEST_ACCOUNT_EMAIL_PATTERNS,
+    carrier_bids_blocked,
     list_available_shipments,
     list_carrier_vehicles,
     list_my_bids,
@@ -200,6 +203,16 @@ def list_carrier_options(
         )
         for row in rows
     ]
+
+
+@router.post("/validate-overdue-deliveries")
+def validate_overdue_deliveries(
+    _: AuthenticatedUser = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Valida entregas estimadas excedidas al iniciar la aplicación."""
+    incidents = generate_overdue_transit_incidents(db)
+    return {"incidents": incidents}
 
 
 @router.get("/available", response_model=list[ShipmentListItem])
@@ -2246,6 +2259,8 @@ def create_bid(
         transportista_id = UUID(user.id)
     except ValueError as exc:
         raise HTTPException(status_code=401, detail="Sesión inválida") from exc
+    if carrier_bids_blocked(db, transportista_id):
+        raise HTTPException(status_code=403, detail=CARRIER_BIDS_BLOCKED_DETAIL)
 
     shipment = db.get(ShipmentRecord, command.shipment_id)
     if shipment is None:

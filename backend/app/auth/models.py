@@ -13,6 +13,7 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     Uuid,
+    false,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -69,6 +70,9 @@ class AppUser(Base):
     is_superuser: Mapped[bool] = mapped_column(Boolean)
     is_verified: Mapped[bool] = mapped_column(Boolean)
     token_version: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    bids_blocked: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    bids_blocked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    bids_blocked_reason: Mapped[str] = mapped_column(String(255), default="", server_default="")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     last_login: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

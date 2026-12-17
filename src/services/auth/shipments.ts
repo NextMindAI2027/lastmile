@@ -498,6 +498,17 @@ export async function getAvailableShipments(session: AuthSession): Promise<Visib
   return (await response.json()) as VisibleShipment[];
 }
 
+/** Ejecuta la validación de entregas estimadas excedidas al iniciar la app. */
+export async function validateOverdueDeliveries(session: AuthSession): Promise<number> {
+  const response = await apiFetch(`${API_BASE_URL}/shipments/validate-overdue-deliveries`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${session.access_token}` },
+  });
+  if (!response.ok) throw new Error(await getErrorMessage(response));
+  const result = (await response.json()) as { incidents?: number };
+  return Number(result.incidents) || 0;
+}
+
 /** Transportistas referidos por el remitente o con envíos previos para él. */
 export async function getCarrierOptions(
   session: AuthSession,

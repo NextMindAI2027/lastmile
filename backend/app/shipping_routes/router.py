@@ -34,7 +34,11 @@ from app.shipments.models import (
     ShipmentReturn,
     ShipmentStatusHistory,
 )
-from app.shipments.queries import shares_email_with_user
+from app.shipments.queries import (
+    CARRIER_BIDS_BLOCKED_DETAIL,
+    carrier_bids_blocked,
+    shares_email_with_user,
+)
 from app.shipments.router import _record_status_transition
 from app.shipments.schemas import PickupQrTokenOut, ShipmentAttachmentOut
 from app.shipping_routes.models import (
@@ -1591,6 +1595,8 @@ def list_available_shipping_routes(
     if user.role != "transportista" and not user.is_admin:
         raise HTTPException(status_code=403, detail="Solo los transportistas pueden pujar por rutas")
     user_id = UUID(user.id)
+    if carrier_bids_blocked(db, user_id):
+        return []
     routes = list(
         db.scalars(
             select(ShippingRoute)
@@ -1648,6 +1654,8 @@ def place_shipping_route_bid(
     if route is None:
         raise HTTPException(status_code=404, detail="La ruta no existe")
     carrier_id = UUID(user.id)
+    if carrier_bids_blocked(db, carrier_id):
+        raise HTTPException(status_code=403, detail=CARRIER_BIDS_BLOCKED_DETAIL)
     if route.sender_id == carrier_id or _route_sender_shares_email(db, route, user.email):
         raise HTTPException(status_code=409, detail="No puedes pujar por tu propia ruta")
     if (route.status or "").upper() != "EN_PUJA":
