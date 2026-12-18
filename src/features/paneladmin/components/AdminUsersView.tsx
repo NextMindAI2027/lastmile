@@ -42,6 +42,26 @@ export default function AdminUsersView({
     onRefresh();
   };
 
+  const unblockCarrier = async (user: AdminUser) => {
+    const confirmed = window.confirm(
+      `¿Desbloquear a ${user.name}? Podrá volver a pujar por envíos.`,
+    );
+    if (!confirmed) return;
+    setBusyUserId(user.id);
+    try {
+      await paneladminService.unblockCarrier(session, user.id);
+      onNotify(`Transportador ${user.name} desbloqueado correctamente`, 'success');
+      onRefresh();
+    } catch (unblockError) {
+      onNotify(
+        errorMessage(unblockError, 'No fue posible desbloquear al transportador'),
+        'error',
+      );
+    } finally {
+      setBusyUserId(null);
+    }
+  };
+
   const toggleActive = async (user: AdminUser) => {
     if (user.id === session.user.id) {
       onNotify('No puedes desactivar tu propia cuenta', 'error');
@@ -144,7 +164,19 @@ export default function AdminUsersView({
                       <span className="admin-ellipsis-sm">{user.city || '—'}</span>
                     </td>
                     <td><AdminRatingValue average={user.rating_avg} count={user.rating_count} /></td>
-                    <td><AdminActivePill active={user.is_active} /></td>
+                    <td>
+                      <div className="admin-status-cell">
+                        <AdminActivePill active={user.is_active} />
+                        {user.bids_blocked && (
+                          <span
+                            className="admin-pill cancelada"
+                            title={user.bids_blocked_reason || 'Bloqueado para pujar por envíos'}
+                          >
+                            Pujas bloqueadas
+                          </span>
+                        )}
+                      </div>
+                    </td>
                     <td className="admin-muted">{formatDate(user.created_at)}</td>
                     <td>
                       <div className="admin-row-actions">
@@ -156,6 +188,16 @@ export default function AdminUsersView({
                         >
                           Editar
                         </button>
+                        {String(user.role).toLowerCase() === 'transportista' && user.bids_blocked && (
+                          <button
+                            className="btn btn-primary admin-action-btn"
+                            type="button"
+                            onClick={() => void unblockCarrier(user)}
+                            disabled={isBusy}
+                          >
+                            {isBusy ? '...' : 'Desbloquear'}
+                          </button>
+                        )}
                         <button
                           className={`btn ${user.is_active ? 'btn-ghost' : 'btn-primary'} admin-action-btn`}
                           type="button"

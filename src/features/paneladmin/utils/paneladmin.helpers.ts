@@ -22,6 +22,10 @@ export const VIEW_META: Record<PanelAdminView, PanelAdminViewMeta> = {
     title: '👥 Usuarios',
     subtitle: 'Usuarios registrados en la plataforma',
   },
+  'blocked-carriers': {
+    title: '🚚 Transportadores bloqueados',
+    subtitle: 'Desbloquea transportadores para que puedan volver a pujar por envíos',
+  },
   packages: {
     title: '📦 Paquetes',
     subtitle: 'Envíos registrados y su estado actual',

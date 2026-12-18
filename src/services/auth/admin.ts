@@ -146,6 +146,9 @@ export interface AdminUser {
   rating_avg: number;
   rating_count: number;
   is_active: boolean;
+  bids_blocked?: boolean;
+  bids_blocked_at?: string | null;
+  bids_blocked_reason?: string | null;
   created_at: string;
   updated_at?: string;
   last_login?: string | null;
@@ -173,7 +176,9 @@ export interface AdminUserCreateInput {
   is_active: boolean;
 }
 
-export type AdminUserUpdateInput = Partial<Omit<AdminUserCreateInput, 'password'>>;
+export type AdminUserUpdateInput = Partial<Omit<AdminUserCreateInput, 'password'>> & {
+  bids_blocked?: boolean;
+};
 
 export interface AdminNode {
   id: string;
@@ -282,6 +287,29 @@ export async function deactivateAdminUser(session: AuthSession, userId: string):
     headers: { Authorization: `Bearer ${session.access_token}` },
   });
   if (!response.ok) throw new Error(await getErrorMessage(response));
+}
+
+export async function getAdminBlockedCarriers(session: AuthSession): Promise<AdminUser[]> {
+  const response = await apiFetch(`${API_BASE_URL}/admin/blocked-carriers`, {
+    headers: { Authorization: `Bearer ${session.access_token}` },
+  });
+  if (!response.ok) throw new Error(await getErrorMessage(response));
+  return (await response.json()) as AdminUser[];
+}
+
+export async function unblockAdminCarrier(
+  session: AuthSession,
+  userId: string,
+): Promise<AdminUser> {
+  const response = await apiFetch(
+    `${API_BASE_URL}/admin/users/${encodeURIComponent(userId)}/unblock-bids`,
+    {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${session.access_token}` },
+    },
+  );
+  if (!response.ok) throw new Error(await getErrorMessage(response));
+  return (await response.json()) as AdminUser;
 }
 
 export async function getAdminEvents(session: AuthSession, limit = 50): Promise<AdminEvent[]> {

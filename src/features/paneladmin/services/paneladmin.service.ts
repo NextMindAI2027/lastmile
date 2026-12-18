@@ -1,6 +1,7 @@
 import {
   createAdminUser,
   deactivateAdminUser,
+  getAdminBlockedCarriers,
   getAdminEvents,
   getAdminNodes,
   getAdminProfiles,
@@ -8,6 +9,7 @@ import {
   getAdminUser,
   getAdminUsers,
   getVisibleShipments,
+  unblockAdminCarrier,
   updateAdminUser,
   type AdminEvent,
   type AdminNode,
@@ -42,6 +44,12 @@ export const paneladminService = {
   },
   deactivateUser(session: AuthSession, userId: string): Promise<void> {
     return deactivateAdminUser(session, userId);
+  },
+  getBlockedCarriers(session: AuthSession): Promise<AdminUser[]> {
+    return getAdminBlockedCarriers(session);
+  },
+  unblockCarrier(session: AuthSession, userId: string): Promise<AdminUser> {
+    return unblockAdminCarrier(session, userId);
   },
   getProfiles(): Promise<AdminProfile[]> {
     return getAdminProfiles();

@@ -15,6 +15,7 @@ import ApoyoIncidentePage from '../../apoyoincidente/pages/ApoyoIncidentePage';
 import MetricsPage from '../../metricas/pages/MetricsPage';
 import MetricasEstandarPage from '../../metricas/pages/MetricasEstandarPage';
 import ShippingRouteListPage from '../../shippingroute/pages/ShippingRouteListPage';
+import AdminBlockedCarriersView from '../components/AdminBlockedCarriersView';
 import AdminDashboardView from '../components/AdminDashboardView';
 import AdminNodesView from '../components/AdminNodesView';
 import AdminPackagesView from '../components/AdminPackagesView';
@@ -67,6 +68,7 @@ function PanelAdminContent({ session, embedded }: { session: AuthSession; embedd
   const toastTimer = useRef<number | null>(null);
   const summaryRequest = useRef(0);
   const usersRequest = useRef(0);
+  const blockedCarriersRequest = useRef(0);
   const packagesRequest = useRef(0);
   const eventsRequest = useRef(0);
   const nodesRequest = useRef(0);
@@ -75,6 +77,7 @@ function PanelAdminContent({ session, embedded }: { session: AuthSession; embedd
   const [view, setView] = useState<PanelAdminView>('dashboard');
   const [days, setDays] = useState(7);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sidebarHidden, setSidebarHidden] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [toast, setToast] = useState<PanelAdminToastState | null>(null);
 
@@ -86,6 +89,10 @@ function PanelAdminContent({ session, embedded }: { session: AuthSession; embedd
   const [usersQuery, setUsersQuery] = useState('');
   const [usersLoading, setUsersLoading] = useState(false);
   const [usersError, setUsersError] = useState<string | null>(null);
+
+  const [blockedCarriers, setBlockedCarriers] = useState<AdminUser[]>([]);
+  const [blockedCarriersLoading, setBlockedCarriersLoading] = useState(false);
+  const [blockedCarriersError, setBlockedCarriersError] = useState<string | null>(null);
 
   const [packages, setPackages] = useState<VisibleShipment[]>([]);
   const [packageFilter, setPackageFilter] = useState('');
@@ -146,6 +153,27 @@ function PanelAdminContent({ session, embedded }: { session: AuthSession; embedd
       setUsersError(errorMessage(error, 'No fue posible cargar los usuarios'));
     } finally {
       if (mounted.current && requestId === usersRequest.current) setUsersLoading(false);
+    }
+  }, [session]);
+
+  const loadBlockedCarriers = useCallback(async () => {
+    const requestId = ++blockedCarriersRequest.current;
+    setBlockedCarriersLoading(true);
+    setBlockedCarriersError(null);
+    try {
+      const data = await paneladminService.getBlockedCarriers(session);
+      if (!mounted.current || requestId !== blockedCarriersRequest.current) return;
+      setBlockedCarriers(Array.isArray(data) ? data : []);
+    } catch (error) {
+      if (!mounted.current || requestId !== blockedCarriersRequest.current) return;
+      setBlockedCarriers([]);
+      setBlockedCarriersError(
+        errorMessage(error, 'No fue posible cargar los transportadores bloqueados'),
+      );
+    } finally {
+      if (mounted.current && requestId === blockedCarriersRequest.current) {
+        setBlockedCarriersLoading(false);
+      }
     }
   }, [session]);
 
@@ -253,10 +281,11 @@ function PanelAdminContent({ session, embedded }: { session: AuthSession; embedd
 
     if (target === 'dashboard') void loadSummary();
     else if (target === 'users') void loadUsers(usersQuery);
+    else if (target === 'blocked-carriers') void loadBlockedCarriers();
     else if (target === 'packages') void loadPackages();
     else if (target === 'transactions') void loadEvents();
     else if (target === 'nodes') void loadNodes(false);
-  }, [loadEvents, loadNodes, loadPackages, loadSummary, loadUsers, navigate, usersQuery]);
+  }, [loadBlockedCarriers, loadEvents, loadNodes, loadPackages, loadSummary, loadUsers, navigate, usersQuery]);
 
   const changeDays = (nextDays: number) => {
     setDays(nextDays);
@@ -282,6 +311,14 @@ function PanelAdminContent({ session, embedded }: { session: AuthSession; embedd
     else if (metric === 'transactions') switchView('transactions');
     else if (metric === 'block') switchView('nodes');
     else if (metric === 'incidents') switchView('metrics');
+  };
+
+  const handleToggleSidebar = () => {
+    if (window.innerWidth >= 1024) {
+      setSidebarHidden(hidden => !hidden);
+      return;
+    }
+    setSidebarOpen(open => !open);
   };
 
   const handleNotifications = () => {
@@ -317,6 +354,18 @@ function PanelAdminContent({ session, embedded }: { session: AuthSession; embedd
           user.rating_count ?? 0,
           user.is_active ? 'Activo' : 'Inactivo',
           user.created_at || '',
+        ]),
+      ]);
+    } else if (view === 'blocked-carriers') {
+      downloadCsv(`admin-transportadores-bloqueados-${stamp}.csv`, [
+        ['Nombre', 'Email', 'Empresa', 'Ciudad', 'Motivo', 'Fecha de bloqueo'],
+        ...blockedCarriers.map(carrier => [
+          carrier.name,
+          carrier.email,
+          carrier.company || '',
+          carrier.city || '',
+          carrier.bids_blocked_reason || '',
+          carrier.bids_blocked_at || '',
         ]),
       ]);
     } else if (view === 'packages') {
@@ -410,7 +459,7 @@ function PanelAdminContent({ session, embedded }: { session: AuthSession; embedd
   const meta = VIEW_META[view];
 
   return (
-    <div className={`panel-admin-page${embedded ? ' embedded' : ''}`}>
+    <div className={`panel-admin-page${embedded ? ' embedded' : ''}${sidebarHidden ? ' sidebar-collapsed' : ''}`}>
       <div className="bg-blob blob-1" />
       <div className="bg-blob blob-2" />
       <div className="bg-blob blob-3" />
@@ -423,7 +472,8 @@ function PanelAdminContent({ session, embedded }: { session: AuthSession; embedd
       <PanelAdminTopbar
         userName={userName}
         initials={initialsOf(userName)}
-        onToggleSidebar={() => setSidebarOpen(open => !open)}
+        sidebarHidden={sidebarHidden}
+        onToggleSidebar={handleToggleSidebar}
         onNotifications={handleNotifications}
         onProfile={handleProfile}
         onLogout={handleLogout}
@@ -483,6 +533,17 @@ function PanelAdminContent({ session, embedded }: { session: AuthSession; embedd
               error={usersError}
               onQueryChange={setUsersQuery}
               onRefresh={() => void loadUsers(usersQuery)}
+              onNotify={showToast}
+            />
+          </section>
+
+          <section className="admin-view" data-admin-view="blocked-carriers" hidden={view !== 'blocked-carriers'}>
+            <AdminBlockedCarriersView
+              session={session}
+              carriers={blockedCarriers}
+              loading={blockedCarriersLoading}
+              error={blockedCarriersError}
+              onRefresh={() => void loadBlockedCarriers()}
               onNotify={showToast}
             />
           </section>

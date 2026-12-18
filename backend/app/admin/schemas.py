@@ -199,6 +199,7 @@ class AdminUserUpdateCommand(BaseModel):
     usage_type: Literal["personal", "empresarial"] | None = None
     account_type: Literal["freemium", "premium"] | None = None
     is_active: bool | None = None
+    bids_blocked: bool | None = None
 
     @field_validator("name")
     @classmethod
@@ -261,6 +262,9 @@ class AdminUserRead(BaseModel):
     rating_avg: float
     rating_count: int
     is_active: bool
+    bids_blocked: bool = False
+    bids_blocked_at: datetime | None = None
+    bids_blocked_reason: str | None = None
     created_at: datetime
     updated_at: datetime
     last_login: datetime | None = None

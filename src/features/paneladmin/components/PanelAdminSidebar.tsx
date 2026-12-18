@@ -64,6 +64,17 @@ export default function PanelAdminSidebar({
             <span className="nav-badge info" id="adminNavUsers">{formatNumber(usersCount)}</span>
           </div>
           <div
+            className={navItemClass('blocked-carriers')}
+            data-nav="blocked-carriers"
+            role="button"
+            tabIndex={0}
+            onClick={() => onNavigate('blocked-carriers')}
+            onKeyDown={activateOnKey(() => onNavigate('blocked-carriers'))}
+          >
+            <PanelAdminIcon name="unlock" />
+            <span className="nav-label">Transportadores bloqueados</span>
+          </div>
+          <div
             className={navItemClass('packages')}
             data-nav="packages"
             role="button"

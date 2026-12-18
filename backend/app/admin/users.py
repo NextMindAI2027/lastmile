@@ -43,6 +43,9 @@ def to_admin_user_read(user: AppUser) -> AdminUserRead:
         rating_avg=float(user.rating_avg or 0),
         rating_count=int(user.rating_count or 0),
         is_active=bool(user.is_active),
+        bids_blocked=bool(getattr(user, "bids_blocked", False)),
+        bids_blocked_at=getattr(user, "bids_blocked_at", None),
+        bids_blocked_reason=(getattr(user, "bids_blocked_reason", "") or None),
         created_at=user.created_at,
         updated_at=user.updated_at,
         last_login=user.last_login,
@@ -343,6 +346,12 @@ def update_admin_user(
 
     role_changed = command.role is not None and new_role != user.role
     active_changed = command.is_active is not None and new_active != user.is_active
+    now = datetime.now(timezone.utc)
+    if command.bids_blocked is not None and normalize_role(new_role) != "transportista":
+        raise HTTPException(
+            status_code=422,
+            detail="Solo se puede bloquear o desbloquear la creación de pujas a transportadores",
+        )
 
     new_company = command.company if command.company is not None else user.company
     new_usage = command.usage_type if command.usage_type is not None else user.usage_type
@@ -374,10 +383,25 @@ def update_admin_user(
         user.usage_type = new_usage
     if command.is_active is not None:
         user.is_active = new_active
+    if command.bids_blocked is not None:
+        if command.bids_blocked:
+            user.bids_blocked = True
+            if not user.bids_blocked_at:
+                user.bids_blocked_at = now
+            if not (user.bids_blocked_reason or "").strip():
+                user.bids_blocked_reason = "Bloqueo manual por administrador"
+        else:
+            user.bids_blocked = False
+            user.bids_blocked_at = None
+            user.bids_blocked_reason = ""
+    elif role_changed and normalize_role(new_role) != "transportista":
+        user.bids_blocked = False
+        user.bids_blocked_at = None
+        user.bids_blocked_reason = ""
 
     if role_changed or active_changed:
         revoke_user_sessions(user)
-    user.updated_at = datetime.now(timezone.utc)
+    user.updated_at = now
 
     try:
         db.commit()
@@ -393,6 +417,41 @@ def update_admin_user(
         target_user_id=str(user.id),
         role=normalize_role(user.role),
         active=bool(user.is_active),
+        bids_blocked=bool(user.bids_blocked),
+        ip=get_client_ip(request),
+    )
+    return to_admin_user_read(user)
+
+
+def unblock_carrier_bids(
+    user_id: str,
+    *,
+    db: Session,
+    admin: AuthenticatedUser,
+    request: Request,
+) -> AdminUserRead:
+    """Desbloquea a un transportador para que pueda volver a pujar por envíos."""
+    user = _get_user(db, user_id)
+    if normalize_role(user.role) != "transportista":
+        raise HTTPException(
+            status_code=422,
+            detail="Solo se pueden desbloquear transportadores",
+        )
+    changed = bool(user.bids_blocked)
+    if changed:
+        user.bids_blocked = False
+        user.bids_blocked_at = None
+        user.bids_blocked_reason = ""
+        user.updated_at = datetime.now(timezone.utc)
+        db.commit()
+        db.refresh(user)
+    audit_event(
+        "admin_carrier_unblock_bids",
+        "success",
+        admin_id=admin.id,
+        target_user_id=str(user.id),
+        role=normalize_role(user.role),
+        changed=changed,
         ip=get_client_ip(request),
     )
     return to_admin_user_read(user)

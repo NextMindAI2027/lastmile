@@ -278,6 +278,77 @@ class AdminUserManagementTests(unittest.TestCase):
             self.assertEqual("destinatario", updated.role)
             self.assertGreater(updated.token_version, 0)
 
+    def test_admin_lists_blocked_carriers_and_unblocks_them(self) -> None:
+        carrier = make_user(
+            TARGET_ID,
+            role="transportista",
+            email="carrier-bloqueado@example.com",
+        )
+        now = datetime.now(timezone.utc)
+        carrier.bids_blocked = True
+        carrier.bids_blocked_at = now
+        carrier.bids_blocked_reason = "Incidente INC-2026-0001: fecha de entrega excedida"
+        self._seed_user(carrier)
+
+        listed = self.client.get("/api/v1/admin/blocked-carriers")
+        self.assertEqual(200, listed.status_code, listed.text)
+        rows = listed.json()
+        self.assertEqual(1, len(rows))
+        self.assertEqual("carrier-bloqueado@example.com", rows[0]["email"])
+        self.assertTrue(rows[0]["bids_blocked"])
+        self.assertIn("fecha de entrega excedida", rows[0]["bids_blocked_reason"])
+
+        unblocked = self.client.post(
+            f"/api/v1/admin/users/{TARGET_ID}/unblock-bids"
+        )
+        self.assertEqual(200, unblocked.status_code, unblocked.text)
+        body = unblocked.json()
+        self.assertFalse(body["bids_blocked"])
+        self.assertIsNone(body["bids_blocked_at"])
+        self.assertIsNone(body["bids_blocked_reason"])
+
+        with self.Session() as db:
+            updated = db.get(AppUser, TARGET_ID)
+            self.assertIsNotNone(updated)
+            assert updated is not None
+            self.assertFalse(updated.bids_blocked)
+            self.assertIsNone(updated.bids_blocked_at)
+            self.assertEqual("", updated.bids_blocked_reason)
+
+        listed_after = self.client.get("/api/v1/admin/blocked-carriers")
+        self.assertEqual(200, listed_after.status_code, listed_after.text)
+        self.assertEqual([], listed_after.json())
+
+    def test_admin_can_unblock_carrier_with_patch(self) -> None:
+        carrier = make_user(
+            TARGET_ID,
+            role="transportista",
+            email="carrier-patch@example.com",
+        )
+        carrier.bids_blocked = True
+        carrier.bids_blocked_at = datetime.now(timezone.utc)
+        carrier.bids_blocked_reason = "Bloqueado"
+        self._seed_user(carrier)
+
+        response = self.client.patch(
+            f"/api/v1/admin/users/{TARGET_ID}",
+            json={"bids_blocked": False},
+        )
+        self.assertEqual(200, response.status_code, response.text)
+        self.assertFalse(response.json()["bids_blocked"])
+        with self.Session() as db:
+            updated = db.get(AppUser, TARGET_ID)
+            self.assertIsNotNone(updated)
+            assert updated is not None
+            self.assertFalse(updated.bids_blocked)
+            self.assertEqual("", updated.bids_blocked_reason)
+
+    def test_unblocking_non_carrier_is_rejected(self) -> None:
+        self._seed_user(make_user(TARGET_ID, role="remitente", email="sender@example.com"))
+        response = self.client.post(f"/api/v1/admin/users/{TARGET_ID}/unblock-bids")
+        self.assertEqual(422, response.status_code, response.text)
+        self.assertIn("transportadores", response.json()["detail"])
+
     def test_admin_cannot_deactivate_self(self) -> None:
         self._seed_user(self._admin_user())
 

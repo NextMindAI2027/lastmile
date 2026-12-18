@@ -24,6 +24,7 @@ from app.admin.users import (
     create_admin_user,
     deactivate_admin_user,
     to_admin_user_read,
+    unblock_carrier_bids,
     update_admin_user,
 )
 from app.admin.metrics import build_metrics
@@ -237,6 +238,22 @@ def list_users(
     return [to_admin_user_read(user) for user in users]
 
 
+@router.get("/blocked-carriers", response_model=list[AdminUserRead])
+def list_blocked_carriers(
+    db: Session = Depends(get_db),
+    _admin: AuthenticatedUser = Depends(require_permission("user:read_all", admin_only=True)),
+) -> list[AdminUserRead]:
+    carriers = db.scalars(
+        select(AppUser)
+        .where(
+            AppUser.role == "transportista",
+            AppUser.bids_blocked.is_(True),
+        )
+        .order_by(AppUser.bids_blocked_at.desc(), AppUser.created_at.desc())
+    ).all()
+    return [to_admin_user_read(carrier) for carrier in carriers]
+
+
 @router.get("/users/{user_id}", response_model=AdminUserRead)
 def get_user(
     user_id: str,
@@ -272,6 +289,16 @@ def update_user(
     admin: AuthenticatedUser = Depends(require_permission("user:manage", admin_only=True)),
 ) -> AdminUserRead:
     return update_admin_user(user_id, command, db=db, admin=admin, request=request)
+
+
+@router.post("/users/{user_id}/unblock-bids", response_model=AdminUserRead)
+def unblock_user_bids(
+    user_id: str,
+    request: Request,
+    db: Session = Depends(get_db),
+    admin: AuthenticatedUser = Depends(require_permission("user:manage", admin_only=True)),
+) -> AdminUserRead:
+    return unblock_carrier_bids(user_id, db=db, admin=admin, request=request)
 
 
 @router.delete("/users/{user_id}", status_code=status.HTTP_204_NO_CONTENT)

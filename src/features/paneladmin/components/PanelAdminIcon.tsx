@@ -18,7 +18,8 @@ export type PanelAdminIconName =
   | 'refresh'
   | 'export'
   | 'check'
-  | 'block';
+  | 'block'
+  | 'unlock';
 
 const ICONS: Record<PanelAdminIconName, ReactNode> = {
   menu: (
@@ -142,6 +143,12 @@ const ICONS: Record<PanelAdminIconName, ReactNode> = {
       <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
       <line x1="3" y1="9" x2="21" y2="9" />
       <line x1="9" y1="21" x2="9" y2="9" />
+    </>
+  ),
+  unlock: (
+    <>
+      <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+      <path d="M7 11V7a5 5 0 0 1 9.9-1" />
     </>
   ),
 };

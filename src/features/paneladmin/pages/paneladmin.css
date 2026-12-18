@@ -53,6 +53,14 @@ body.panel-admin-standalone-page {
     .panel-admin-page .sidebar {
         height: 100%;
     }
+
+    .panel-admin-page .menu-toggle {
+        display: flex;
+    }
+
+    .panel-admin-page.sidebar-collapsed .sidebar {
+        display: none;
+    }
 }
 
 .panel-admin-page .layout,
@@ -1429,6 +1437,13 @@ html[data-theme="light"] .panel-admin-page .brand-facil {
     align-items: center;
     gap: 6px;
     white-space: nowrap;
+}
+
+.panel-admin-page .admin-status-cell {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
 }
 
 .panel-admin-page .admin-action-btn {

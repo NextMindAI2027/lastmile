@@ -8,6 +8,7 @@ export interface PanelAdminViewModel extends AdminDashboardSummary {
 export type PanelAdminView =
   | 'dashboard'
   | 'users'
+  | 'blocked-carriers'
   | 'packages'
   | 'routes'
   | 'metrics'

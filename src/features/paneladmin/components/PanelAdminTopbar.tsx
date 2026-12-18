@@ -4,6 +4,7 @@ import NextMindLogo from '../../../shared/brand/NextMindLogo';
 type Props = {
   userName: string;
   initials: string;
+  sidebarHidden: boolean;
   onToggleSidebar: () => void;
   onNotifications: () => void;
   onProfile: () => void;
@@ -13,16 +14,26 @@ type Props = {
 export default function PanelAdminTopbar({
   userName,
   initials,
+  sidebarHidden,
   onToggleSidebar,
   onNotifications,
   onProfile,
   onLogout,
 }: Props) {
+  const sidebarToggleLabel = sidebarHidden ? 'Mostrar menú' : 'Ocultar menú';
   return (
     <header className="topbar">
       <div className="topbar-content">
         <div className="topbar-left">
-          <button className="menu-toggle" id="menuToggle" type="button" aria-label="Abrir menú" onClick={onToggleSidebar}>
+          <button
+            className="menu-toggle"
+            id="menuToggle"
+            type="button"
+            aria-label={sidebarToggleLabel}
+            aria-expanded={!sidebarHidden}
+            title={sidebarToggleLabel}
+            onClick={onToggleSidebar}
+          >
             <PanelAdminIcon name="menu" />
           </button>
           <div className="brand">
