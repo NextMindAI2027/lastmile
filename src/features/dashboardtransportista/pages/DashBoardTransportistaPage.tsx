@@ -69,7 +69,7 @@ const NAV_FILTER_STATES: Record<Exclude<TransportistaNavFilter, 'all'>, string[]
   transito: ['EN_TRANSITO', 'DEVOLUCION', 'DEVOLUCION_EN_TRANSITO'],
   pendiente: ['ASIGNADA', 'ASIGNADA_PREFERENTE', 'PENDIENTE_RECOGIDA'],
   entregado: ['ENTREGADO', 'DEVOLUCION_RECIBIDA'],
-  alerta: ['INCIDENTE', 'NO_ENTREGADO', 'DEVOLUCION', 'CANCELADA'],
+  alerta: ['INCIDENTE'],
 };
 
 const STATUS_LABELS: Record<string, string> = {
@@ -185,7 +185,7 @@ function matchesNavBidFilter(bid: MyBid, filter: TransportistaNavFilter): boolea
   const bidStatus = normalizeShipmentState(bid.status);
   const shipmentStatus = normalizeShipmentState(bid.shipment_status);
   if (filter === 'alerta') {
-    return bidStatus === 'RECHAZADA' || NAV_FILTER_STATES.alerta.includes(shipmentStatus);
+    return shipmentStatus === 'INCIDENTE';
   }
   if (filter === 'puja') return bidStatus === 'OFRECIDA';
   if (bidStatus === 'RECHAZADA') return false;
@@ -220,7 +220,7 @@ function buildSummaryCounts(list: VisibleShipment[]) {
     transito: byState('EN_TRANSITO') + byState('DEVOLUCION') + byState('DEVOLUCION_EN_TRANSITO'),
     pendiente: byState('ASIGNADA') + byState('ASIGNADA_PREFERENTE') + byState('PENDIENTE_RECOGIDA'),
     entregado: byState('ENTREGADO') + byState('DEVOLUCION_RECIBIDA'),
-    alerta: byState('INCIDENTE') + byState('NO_ENTREGADO') + byState('DEVOLUCION') + byState('CANCELADA'),
+    alerta: byState('INCIDENTE'),
   };
 }
 

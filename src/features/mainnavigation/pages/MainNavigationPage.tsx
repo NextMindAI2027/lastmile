@@ -1490,7 +1490,9 @@ function countForGenericRows(rows: VisibleShipment[]) {
   const counts: Record<string, number> = Object.fromEntries(GENERIC_COUNT_KEYS.map(key => [key, 0]));
   for (const row of rows) {
     const category = categoryForStatus(row.status);
+    if (category === 'alerta') continue;
     counts[category] = (counts[category] ?? 0) + 1;
   }
+  counts.alerta = rows.filter(row => normalizeStatus(row.status) === 'INCIDENTE').length;
   return counts;
 }
