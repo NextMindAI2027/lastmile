@@ -310,6 +310,28 @@ class OverdueTransitIncidentTests(unittest.TestCase):
         self.assertEqual("EN_TRANSITO", without_estimate.estado)
         self.assertFalse(carrier.bids_blocked)
 
+    def test_overdue_without_estimate_uses_desired_delivery_date(self) -> None:
+        reference = datetime.now(timezone.utc)
+        shipment_id = self._create_shipment(estimated_delivery_at=None)
+        with self.Session() as db:
+            shipment = db.get(ShipmentRecord, shipment_id)
+            shipment.hora_entrega_sugerida = reference - timedelta(hours=3)
+            db.commit()
+        with patch.object(email_settings, "enabled", False):
+            with self.Session() as db:
+                created = generate_overdue_transit_incidents(db, now=reference)
+        self.assertEqual(1, created)
+        with self.Session() as db:
+            shipment = db.get(ShipmentRecord, shipment_id)
+            incident = db.scalar(
+                select(ShipmentIncidentRecord).where(
+                    ShipmentIncidentRecord.shipment_id == shipment_id
+                )
+            )
+        self.assertEqual("INCIDENTE", shipment.estado)
+        self.assertIsNotNone(incident)
+        self.assertEqual([OVERDUE_INCIDENT_TYPE], incident.types)
+
     def test_sender_login_validates_overdue_deliveries(self) -> None:
         reference = datetime.now(timezone.utc)
         shipment_id = self._create_shipment(

@@ -47,11 +47,28 @@ def _format_estimated_at(value: datetime) -> str:
     return to_local(value).strftime("%d/%m/%Y %H:%M")
 
 
-def _incident_description(shipment: ShipmentRecord) -> str:
-    estimated_at = shipment.hora_entrega_estimada
-    stamp = _format_estimated_at(estimated_at) if estimated_at is not None else "No registrada"
+def _delivery_reference_at(shipment: ShipmentRecord) -> datetime | None:
     return (
-        "Fecha de entrega excedida: la fecha y hora estimada de entrega "
+        shipment.hora_entrega_estimada
+        or shipment.hora_entrega_sugerida
+        or shipment.hora_recogida_real
+        or shipment.created_at
+    )
+
+
+def _delivery_reference_label(shipment: ShipmentRecord) -> str:
+    if shipment.hora_entrega_estimada is not None:
+        return "la fecha y hora estimada de entrega"
+    if shipment.hora_entrega_sugerida is not None:
+        return "la fecha y hora de entrega deseada"
+    return "la fecha de referencia de la entrega"
+
+
+def _incident_description(shipment: ShipmentRecord) -> str:
+    reference_at = _delivery_reference_at(shipment)
+    stamp = _format_estimated_at(reference_at) if reference_at is not None else "No registrada"
+    return (
+        f"Fecha de entrega excedida: {_delivery_reference_label(shipment)} "
         f"({stamp}) superó en más de 2 horas la fecha y hora actual."
     )
 
@@ -146,14 +163,19 @@ def generate_overdue_transit_incidents(db: Session, now: datetime | None = None)
     if reference.tzinfo is None:
         reference = reference.replace(tzinfo=timezone.utc)
     cutoff = reference - OVERDUE_DELIVERY_GRACE
+    delivery_reference = func.coalesce(
+        ShipmentRecord.hora_entrega_estimada,
+        ShipmentRecord.hora_entrega_sugerida,
+        ShipmentRecord.hora_recogida_real,
+        ShipmentRecord.created_at,
+    )
 
     shipments = list(
         db.scalars(
             select(ShipmentRecord)
             .where(
                 ShipmentRecord.estado == "EN_TRANSITO",
-                ShipmentRecord.hora_entrega_estimada.is_not(None),
-                ShipmentRecord.hora_entrega_estimada <= cutoff,
+                delivery_reference <= cutoff,
                 ShipmentRecord.deleted_at.is_(None),
                 ShipmentRecord.transportador_id.is_not(None),
                 ~exists().where(ShipmentIncidentRecord.shipment_id == ShipmentRecord.id),
