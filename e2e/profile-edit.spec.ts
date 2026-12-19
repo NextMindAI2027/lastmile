@@ -52,8 +52,8 @@ test('profile editor renders correctly, validates fields, and saves', async ({ p
   await page.locator('#settingsProfileNameInput').fill('Usuario Actualizado');
   await page.locator('#settingsProfilePhoneInput').fill('3001234567');
   await page.locator('#settingsProfileCityInput').selectOption('BOG');
-  await page.locator('#settingsProfileAddressInput').fill('CL 100 # 15-20');
-  await expect(page.locator('#settingsProfileAddressInput')).toHaveValue('CL 100 # 15-20');
+  await page.locator('#settingsProfileAddressInput').fill('KR 50C # 8 B - 23-29');
+  await expect(page.locator('#settingsProfileAddressInput')).toHaveValue('KR 50C # 8 B - 23-29');
   await page.waitForTimeout(100);
   await page.getByRole('button', { name: 'Guardar cambios' }).click();
 

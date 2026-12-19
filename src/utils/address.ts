@@ -45,7 +45,7 @@ const STREET_TYPE_ALIASES: Record<string, string> = {
   CV: 'CV',
 };
 
-const URBAN_ADDRESS_PATTERN = /^(?:CL|KR|AV|DG|TV|AU|AK|AC|CT|CQ|CV)(?:\s+[A-Za-z0-9ÁÉÍÓÚÜÑáéíóúüñ]+){1,3}\s*(?:#|No\.?)\s*(?:\d+[A-Za-z]?|Km\s*\d+)(?:\s*-\s*\d+[A-Za-z]?)?(?:\s+(?:N|S|E|W|BIS|Bis))?$/i;
+const URBAN_ADDRESS_PATTERN = /^(?:CL|KR|AV|DG|TV|AU|AK|AC|CT|CQ|CV)(?:\s+[A-Za-z0-9ÁÉÍÓÚÜÑáéíóúüñ]+){1,3}\s*(?:#|No\.?)\s*(?:Km\s*)?\d+[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]*(?:\s+(?:[A-Za-z]{1,2}|BIS))?(?:\s*-\s*\d+[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]*)*(?:\s+(?:N|S|E|W|BIS|Bis))?$/i;
 
 const RURAL_ADDRESS_PATTERN = /^(?:CAM|KM|BQ|MZ|IN)(?:\s+[A-Za-z0-9ÁÉÍÓÚÜÑáéíóúüñ]+){1,6}$/i;
 

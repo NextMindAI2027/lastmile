@@ -84,12 +84,15 @@ STREET_TYPE_ALIASES = {
 }
 
 _ADDRESS_TOKEN = r"[A-Za-z0-9ÁÉÍÓÚÜÑáéíóúüñ]+"
+_ADDRESS_NUMBER = r"\d+[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]*"
 _URBAN_ADDRESS_PATTERN = re.compile(
     r"^(?:CL|KR|AV|DG|TV|AU|AK|AC|CT|CQ|CV)"
     rf"(?:\s+{_ADDRESS_TOKEN}){{1,3}}"
     r"\s*(?:#|No\.?)\s*"
-    r"(?:\d+[A-Za-z]?|Km\s*\d+)"
-    r"(?:\s*-\s*\d+[A-Za-z]?)?"
+    r"(?:Km\s*)?"
+    rf"{_ADDRESS_NUMBER}"
+    r"(?:\s+(?:[A-Za-z]{1,2}|BIS))?"
+    rf"(?:\s*-\s*{_ADDRESS_NUMBER})*"
     r"(?:\s+(?:N|S|E|W|BIS|Bis))?$",
     re.IGNORECASE,
 )

@@ -46,11 +46,18 @@ class AddressValidationTests(unittest.TestCase):
         )
         self.assertEqual(normalize_address_line("Cll 44 # 52-165"), "CL 44 # 52-165")
         self.assertEqual(normalize_address_line("Cra. 7 # 45 - 12"), "KR 7 # 45 - 12")
+        self.assertEqual(
+            normalize_address_line("Carrera 50C # 8 B - 23-29"),
+            "KR 50C # 8 B - 23-29",
+        )
 
     def test_standard_accepts_urban_and_rural_addresses(self) -> None:
         valid_addresses = (
             "Calle 100 # 15-20",
             "KR 7 # 45 - 12",
+            "KR 50C # 8 B - 23-29",
+            "DG 8 B # 10AA - 20AA",
+            "CL 100 # 8 AA - 20AA",
             "Avenida Carrera 68 # 22-47",
             "CT Central # Km 5",
             "CAM Vereda El Rosal",
@@ -83,6 +90,10 @@ class AddressValidationTests(unittest.TestCase):
         self.assertEqual(
             validate_address_string("KR 7 # 45-12, Apto 201, Bogotá"),
             "KR 7 # 45-12",
+        )
+        self.assertEqual(
+            validate_address_string("KR 50C # 8 B - 23-29, Bogotá, Cundinamarca"),
+            "KR 50C # 8 B - 23-29",
         )
 
     def test_rejects_unknown_department(self) -> None:
