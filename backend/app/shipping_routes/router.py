@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session
 from app.auth.models import AppUser
 from app.auth.schemas import AuthenticatedUser
 from app.auth.security import get_current_user
+from app.commissions.service import settle_shipment_commissions
 from app.db.session import get_db
 from app.shipments.addresses import (
     DESTINATION_KIND,
@@ -1656,7 +1657,9 @@ def place_shipping_route_bid(
     carrier_id = UUID(user.id)
     if carrier_bids_blocked(db, carrier_id):
         raise HTTPException(status_code=403, detail=CARRIER_BIDS_BLOCKED_DETAIL)
-    if route.sender_id == carrier_id or _route_sender_shares_email(db, route, user.email):
+    if not user.is_admin and (
+        route.sender_id == carrier_id or _route_sender_shares_email(db, route, user.email)
+    ):
         raise HTTPException(status_code=409, detail="No puedes pujar por tu propia ruta")
     if (route.status or "").upper() != "EN_PUJA":
         raise HTTPException(status_code=409, detail="La ruta ya no está disponible para pujar")
@@ -1827,7 +1830,9 @@ def accept_shipping_route_bid(
     if bid.status != "OFRECIDA":
         raise HTTPException(status_code=409, detail="La puja ya no está vigente")
     carrier = db.get(AppUser, bid.carrier_id)
-    if carrier is not None and _route_sender_shares_email(db, route, carrier.email):
+    if not user.is_admin and carrier is not None and _route_sender_shares_email(
+        db, route, carrier.email
+    ):
         raise HTTPException(status_code=409, detail="No puedes transportar tu propia ruta")
 
     now = datetime.now(timezone.utc)
@@ -2009,6 +2014,7 @@ def apply_shipping_route_package_action(
                 operation="route_pickup",
             )
             shipment.hora_recogida_real = now
+            settle_shipment_commissions(db, shipment, "pickup", now)
         elif command.action == "ENTREGAR":
             _record_status_transition(
                 db,
@@ -2020,6 +2026,7 @@ def apply_shipping_route_package_action(
             )
             shipment.hora_entrega_real = now
             record_carrier_delivery_delay(db, shipment, now)
+            settle_shipment_commissions(db, shipment, "delivery", now)
             transitioned.append((shipment, previous_status, "ENTREGADO"))
         else:
             _record_status_transition(

@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cuenta de cobro - Envío Fácil</title>
+    <style>
+        body, table, td, a { -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; }
+        table, td { mso-table-lspace: 0pt; mso-table-rspace: 0pt; }
+        body { margin: 0 !important; padding: 0 !important; width: 100% !important; background-color: #0a0e27; }
+    </style>
+</head>
+<body bgcolor="#0a0e27" style="margin: 0; padding: 0; background-color: #0a0e27; font-family: Arial, Helvetica, sans-serif; color: #f1f5f9;">
+    <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" bgcolor="#0a0e27">
+        <tr>
+            <td align="center" style="padding: 28px 12px;">
+                <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="640" style="width: 640px; max-width: 100%; background-color: #111735; border: 1px solid #25305a; border-radius: 20px;">
+                    <tr>
+                        <td bgcolor="#1d4ed8" height="5" style="height: 5px; line-height: 5px; font-size: 1px; border-radius: 20px 20px 0 0;">&nbsp;</td>
+                    </tr>
+                    <tr>
+                        <td align="center" style="padding: 30px 30px 20px 30px; border-bottom: 1px solid #25305a; background-color: #141c44;">
+                            <img src="{{ URL_LOGO }}" alt="Envío Fácil" width="220" style="display: block; margin: 0 auto 14px auto; max-width: 220px; height: auto; border: 0;">
+                            <h1 style="margin: 0 0 6px 0; color: #ffffff; font-size: 24px; line-height: 1.25; font-weight: 700;">Cuenta de cobro</h1>
+                            <p style="margin: 0; color: #94a3b8; font-size: 14px; line-height: 1.5;">
+                                <strong style="color: #e2e8f0;">{{ NUMERO_CUENTA }}</strong> · Envío {{ CODIGO_ENVIO }}
+                            </p>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td style="padding: 26px 32px 18px 32px;">
+                            <p style="margin: 0 0 14px 0; color: #f1f5f9; font-size: 16px; line-height: 1.6;">
+                                Hola <strong style="color: #ffffff;">{{ NOMBRE_ACTOR }}</strong>,
+                            </p>
+                            <p style="margin: 0 0 20px 0; color: #cbd5e1; font-size: 14px; line-height: 1.65;">
+                                Se generó la cuenta de cobro <strong style="color: #ffffff;">{{ NUMERO_CUENTA }}</strong>
+                                por el cobro liquidado a tu cuenta como <strong style="color: #ffffff;">{{ ROL_ACTOR }}</strong>
+                                en el envío <strong style="color: #ffffff;">{{ CODIGO_ENVIO }}</strong>.
+                            </p>
+
+                            <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" bgcolor="#0f1638" style="margin-bottom: 18px; border: 1px solid #26325c; border-radius: 14px;">
+                                <tr>
+                                    <td style="padding: 16px 18px;">
+                                        <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
+                                            <tr>
+                                                <td width="36%" style="padding: 5px 10px 5px 0; color: #94a3b8; font-size: 13px;">Actor:</td>
+                                                <td width="64%" style="padding: 5px 0; color: #f1f5f9; font-size: 13px; font-weight: 700;">{{ NOMBRE_ACTOR }} · {{ ROL_ACTOR }}</td>
+                                            </tr>
+                                            <tr>
+                                                <td style="padding: 5px 10px 5px 0; color: #94a3b8; font-size: 13px;">Correo:</td>
+                                                <td style="padding: 5px 0; color: #f1f5f9; font-size: 13px;">{{ EMAIL_ACTOR }}</td>
+                                            </tr>
+                                            <tr>
+                                                <td style="padding: 5px 10px 5px 0; color: #94a3b8; font-size: 13px;">Envío:</td>
+                                                <td style="padding: 5px 0; color: #f1f5f9; font-size: 13px;">{{ CODIGO_ENVIO }} · {{ ESTADO_ENVIO }}</td>
+                                            </tr>
+                                            <tr>
+                                                <td style="padding: 5px 10px 5px 0; color: #94a3b8; font-size: 13px;">Origen → Destino:</td>
+                                                <td style="padding: 5px 0; color: #f1f5f9; font-size: 13px;">{{ ORIGEN }} → {{ DESTINO }}</td>
+                                            </tr>
+                                            <tr>
+                                                <td style="padding: 5px 10px 5px 0; color: #94a3b8; font-size: 13px;">Concepto:</td>
+                                                <td style="padding: 5px 0; color: #f1f5f9; font-size: 13px;">{{ TIPO_COBRO }} · {{ MOMENTO_PAGO }}</td>
+                                            </tr>
+                                            <tr>
+                                                <td style="padding: 5px 10px 5px 0; color: #94a3b8; font-size: 13px;">Estado de la cuenta:</td>
+                                                <td style="padding: 5px 0; color: #6ee7b7; font-size: 13px; font-weight: 700;">{{ ESTADO_CUENTA }}</td>
+                                            </tr>
+                                            <tr>
+                                                <td style="padding: 5px 10px 5px 0; color: #94a3b8; font-size: 13px;">Fecha de generación:</td>
+                                                <td style="padding: 5px 0; color: #f1f5f9; font-size: 13px;">{{ FECHA_GENERACION }}</td>
+                                            </tr>
+                                        </table>
+                                    </td>
+                                </tr>
+                            </table>
+
+                            <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="border-collapse: collapse; margin-bottom: 18px;">
+                                <tr>
+                                    <th align="left" style="padding: 9px 8px; background-color: #1a2452; color: #cbd5e1; font-size: 11px; text-transform: uppercase; border-bottom: 1px solid #26325c;">Tarifa aplicada</th>
+                                    <th align="left" style="padding: 9px 8px; background-color: #1a2452; color: #cbd5e1; font-size: 11px; text-transform: uppercase; border-bottom: 1px solid #26325c;">Tipo</th>
+                                    <th align="left" style="padding: 9px 8px; background-color: #1a2452; color: #cbd5e1; font-size: 11px; text-transform: uppercase; border-bottom: 1px solid #26325c;">Valor</th>
+                                    <th align="right" style="padding: 9px 8px; background-color: #1a2452; color: #cbd5e1; font-size: 11px; text-transform: uppercase; border-bottom: 1px solid #26325c;">Aplicado</th>
+                                </tr>
+                                {% for item in ITEMS %}
+                                <tr>
+                                    <td style="padding: 9px 8px; color: #f1f5f9; font-size: 13px; border-bottom: 1px solid #26325c;">{{ item.tariff_name }}</td>
+                                    <td style="padding: 9px 8px; color: #94a3b8; font-size: 13px; border-bottom: 1px solid #26325c;">{{ item.type_label }}</td>
+                                    <td style="padding: 9px 8px; color: #94a3b8; font-size: 13px; border-bottom: 1px solid #26325c;">{{ item.value_label }}</td>
+                                    <td align="right" style="padding: 9px 8px; color: #f1f5f9; font-size: 13px; font-weight: 700; border-bottom: 1px solid #26325c;">{{ item.applied_label }}</td>
+                                </tr>
+                                {% endfor %}
+                            </table>
+
+                            <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" bgcolor="#0f1638" style="margin-bottom: 18px; border: 1px solid #26325c; border-radius: 14px;">
+                                <tr>
+                                    <td style="padding: 16px 18px; color: #cbd5e1; font-size: 14px;">Total a pagar</td>
+                                    <td align="right" style="padding: 16px 18px; color: #ffffff; font-size: 19px; font-weight: 700;">{{ TOTAL }}</td>
+                                </tr>
+                            </table>
+
+                            <p style="margin: 0 0 18px 0; color: #94a3b8; font-size: 13px; line-height: 1.6;">
+                                Adjuntamos la cuenta de cobro en PDF con el detalle completo del envío y de las tarifas aplicadas.
+                                Si tienes dudas sobre este cobro, contacta al equipo administrativo de Envío Fácil.
+                            </p>
+
+                            <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="margin-bottom: 8px;">
+                                <tr>
+                                    <td align="center">
+                                        <a href="{{ URL_SISTEMA }}" style="display: inline-block; padding: 13px 26px; background-color: #1d4ed8; color: #ffffff; text-decoration: none; border-radius: 10px; font-size: 13px; font-weight: 700;">
+                                            Ir a Envío Fácil
+                                        </a>
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td bgcolor="#0b1029" style="padding: 18px 30px; border-top: 1px solid #1e2a55; border-radius: 0 0 20px 20px; text-align: center;">
+                            <p style="margin: 0 0 6px 0; color: #cbd5e1; font-size: 12px;">
+                                <strong style="color: #f1f5f9;">Envío Fácil</strong> · Gestión de cobros y liquidaciones
+                            </p>
+                            <p style="margin: 0; color: #64748b; font-size: 10px;">
+                                Documento generado automáticamente · {{ NUMERO_CUENTA }}
+                            </p>
+                        </td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
+</body>
+</html>

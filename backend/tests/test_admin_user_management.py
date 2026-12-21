@@ -13,6 +13,7 @@ from sqlalchemy.pool import StaticPool
 from app.auth.models import AccountType, AppUser
 from app.auth.schemas import AuthenticatedUser
 from app.auth.security import get_current_user, hash_password, verify_password
+from app.commissions.models import CommissionAccount
 from app.db.session import get_db
 from app.events.models import StoredEvent
 from app.locations.models import City, Country
@@ -74,6 +75,7 @@ class AdminUserManagementTests(unittest.TestCase):
             Country.__table__,
             City.__table__,
             AppUser.__table__,
+            CommissionAccount.__table__,
             StoredEvent.__table__,
         ):
             table.create(self.engine)

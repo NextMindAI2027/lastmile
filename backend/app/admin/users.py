@@ -17,6 +17,7 @@ from app.auth.email_verification import send_registration_confirmation_email
 from app.auth.models import AccountType, AppUser
 from app.auth.schemas import AuthenticatedUser
 from app.auth.security import hash_password, normalize_role, revoke_user_sessions, verify_password
+from app.commissions.service import ensure_commission_account
 from app.core.audit import audit_event, get_client_ip
 from app.events.models import StoredEvent
 from app.locations.models import City
@@ -247,6 +248,7 @@ def create_admin_user(
     )
     try:
         db.add(user)
+        ensure_commission_account(db, user.id)
         db.add(
             StoredEvent(
                 aggregate_type="user",

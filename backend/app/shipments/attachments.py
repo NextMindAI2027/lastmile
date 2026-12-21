@@ -21,7 +21,7 @@ ATTACHMENT_KIND_LABELS = {
 }
 ATTACHMENT_SUFFIXES = {".pdf", ".jpg", ".jpeg", ".png", ".doc", ".docx", ".xls", ".xlsx"}
 MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024
-MAX_DOCUMENTS_PER_SHIPMENT = 2
+MAX_DOCUMENTS_PER_SHIPMENT = 50
 
 
 def normalize_document_number(value: str) -> str:

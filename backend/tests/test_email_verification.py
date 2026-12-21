@@ -15,6 +15,7 @@ from sqlalchemy.pool import StaticPool
 from app.auth.email_verification import TEMPLATE_PATH
 from app.auth.models import AccountType, AppUser, UserRegistrationLocation
 from app.auth.security import EMAIL_NOT_VERIFIED_MESSAGE, hash_password
+from app.commissions.models import CommissionAccount
 from app.core.config import settings
 from app.db.session import get_db
 from app.events.models import StoredEvent
@@ -59,6 +60,7 @@ class RegistrationEmailConfirmationTests(unittest.TestCase):
             City.__table__,
             AppUser.__table__,
             UserRegistrationLocation.__table__,
+            CommissionAccount.__table__,
             StoredEvent.__table__,
             UserReferral.__table__,
         ):

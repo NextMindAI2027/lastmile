@@ -33,6 +33,9 @@ class FakeSession:
     def commit(self) -> None:
         pass
 
+    def flush(self) -> None:
+        pass
+
     def refresh(self, _value) -> None:
         pass
 
@@ -67,7 +70,8 @@ class AdminBootstrapTests(unittest.TestCase):
         self.assertEqual("Administrador", created.name)
         self.assertEqual(0, created.token_version)
         self.assertTrue(verify_password("clave-segura-123", created.password_hash))
-        self.assertEqual([created], session.added)
+        self.assertEqual([created], [value for value in session.added if value.__class__.__name__ == "AppUser"])
+        self.assertTrue(any(value.__class__.__name__ == "CommissionAccount" for value in session.added))
 
     def test_returns_configured_admin_without_creating_a_duplicate(self) -> None:
         existing = SimpleNamespace(

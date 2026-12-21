@@ -118,6 +118,15 @@ COUNTRIES = [{"code": "CO", "name": "Colombia", "is_active": True}]
 CITIES = [
     {"code": "BOG", "country_code": "CO", "name": "Bogotá", "is_active": True},
     {"code": "MDE", "country_code": "CO", "name": "Medellín", "is_active": True},
+    {"code": "PNAL", "country_code": "CO", "name": "Puente Nacional", "is_active": True},
+    {"code": "GUAV", "country_code": "CO", "name": "Guavatá", "is_active": True},
+    {"code": "VELE", "country_code": "CO", "name": "Vélez", "is_active": True},
+    {"code": "BOLI", "country_code": "CO", "name": "Bolívar", "is_active": True},
+    {"code": "BELL", "country_code": "CO", "name": "La Belleza", "is_active": True},
+    {"code": "JESU", "country_code": "CO", "name": "Jesús María", "is_active": True},
+    {"code": "SUCR", "country_code": "CO", "name": "Sucre", "is_active": True},
+    {"code": "LAND", "country_code": "CO", "name": "Landázuri", "is_active": True},
+    {"code": "CIMI", "country_code": "CO", "name": "Cimitarra", "is_active": True},
 ]
 
 

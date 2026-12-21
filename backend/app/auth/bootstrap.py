@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.auth.models import AppUser
 from app.auth.security import hash_password
+from app.commissions.service import ensure_commission_account
 from app.core.config import settings
 from app.locations.models import City
 
@@ -93,6 +94,7 @@ def ensure_admin_user(db: Session) -> AppUser | None:
         last_login=None,
     )
     db.add(user)
+    ensure_commission_account(db, user.id)
     db.commit()
     db.refresh(user)
     logger.info("Administrador inicial creado desde configuración: %s", admin_email)

@@ -21,6 +21,7 @@ class RateTariff(RateModel):
     type: ChargeType
     desc: str = Field(default="", max_length=1000)
     active: bool = True
+    free_limit: int = Field(default=2, ge=0, le=10_000, alias="freeLimit")
 
 
 class RateCategoryTariffs(RateModel):

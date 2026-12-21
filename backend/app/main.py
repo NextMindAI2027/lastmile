@@ -9,6 +9,8 @@ from app.admin.router import router as admin_router
 from app.auth.bootstrap import ensure_admin_user
 from app.auth.router import router as auth_router
 from app.chat.router import router as chat_router
+from app.commissions.router import admin_router as commissions_admin_router
+from app.commissions.router import router as commissions_router
 from app.core.config import settings
 from app.core.request_id import RequestIdMiddleware
 from app.core.security_headers import SecurityHeadersMiddleware
@@ -117,6 +119,8 @@ def create_app() -> FastAPI:
     application.add_middleware(SecurityHeadersMiddleware)
     application.add_middleware(RequestIdMiddleware)
     application.include_router(auth_router, prefix=settings.api_v1_prefix)
+    application.include_router(commissions_router, prefix=settings.api_v1_prefix)
+    application.include_router(commissions_admin_router, prefix=settings.api_v1_prefix)
     application.include_router(locations_router, prefix=settings.api_v1_prefix)
     application.include_router(notifications_router, prefix=settings.api_v1_prefix)
     application.include_router(shipments_router, prefix=settings.api_v1_prefix)

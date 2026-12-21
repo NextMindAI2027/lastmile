@@ -5,6 +5,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
+from app.commissions.schemas import CommissionSettlementOut
 from app.ratings.schemas import RatingRead
 from app.shipments.addresses import validate_address_data
 
@@ -129,10 +130,28 @@ class PickupObservationCommand(BaseModel):
 
 
 class PickupEvidenceCommand(BaseModel):
-    photo_data_url: str = Field(min_length=1, max_length=8_000_000)
+    photo_data_url: str | None = Field(default=None, min_length=1, max_length=8_000_000)
+    photo_data_urls: list[str] = Field(default_factory=list, max_length=5)
     latitude: float = Field(ge=-90, le=90)
     longitude: float = Field(ge=-180, le=180)
     accuracy_m: float | None = Field(default=None, ge=0, le=100_000)
+
+    @model_validator(mode="after")
+    def require_photos(self) -> "PickupEvidenceCommand":
+        if not self.resolved_photo_urls():
+            raise ValueError("Debe registrar al menos una fotografía de recogida")
+        if len(self.resolved_photo_urls()) > 5:
+            raise ValueError("Solo se permiten hasta 5 fotografías de recogida")
+        return self
+
+    def resolved_photo_urls(self) -> list[str]:
+        urls: list[str] = []
+        if self.photo_data_url and self.photo_data_url.strip():
+            urls.append(self.photo_data_url.strip())
+        for value in self.photo_data_urls:
+            if value and value.strip():
+                urls.append(value.strip())
+        return urls
 
 
 class PickupQrScanCommand(BaseModel):
@@ -153,7 +172,7 @@ class GroupPickupCommand(BaseModel):
 class ReceptionChecklistCommand(BaseModel):
     packaging_intact: bool
     declared_weight_matches: bool
-    security_seals_intact: bool
+    security_seals_intact: bool = True
     contents_match_request: bool
 
     @model_validator(mode="after")
@@ -161,7 +180,6 @@ class ReceptionChecklistCommand(BaseModel):
         checks = (
             self.packaging_intact,
             self.declared_weight_matches,
-            self.security_seals_intact,
             self.contents_match_request,
         )
         if not all(checks):
@@ -429,4 +447,5 @@ class ShipmentReceiptOut(BaseModel):
     delivered_at: datetime | None = None
     suggested_delivery_at: datetime | None = None
     attachments: list[ShipmentAttachmentOut] = Field(default_factory=list)
+    commission_settlements: list[CommissionSettlementOut] = Field(default_factory=list)
     blockchain_on: int = 0

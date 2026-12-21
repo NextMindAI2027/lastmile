@@ -44,7 +44,21 @@ class CoreSeedTests(unittest.TestCase):
         self.assertEqual(4, self._count(Profile))
         self.assertEqual(35, self._count(ProfilePermission))
         self.assertEqual(1, self._count(Country))
-        self.assertEqual(2, self._count(City))
+        self.assertEqual(11, self._count(City))
+        seeded_cities = {
+            city.name for city in self.session.scalars(select(City)).all()
+        }
+        self.assertTrue({
+            "Puente Nacional",
+            "Guavatá",
+            "Vélez",
+            "Bolívar",
+            "La Belleza",
+            "Jesús María",
+            "Sucre",
+            "Landázuri",
+            "Cimitarra",
+        }.issubset(seeded_cities))
 
 
 if __name__ == "__main__":

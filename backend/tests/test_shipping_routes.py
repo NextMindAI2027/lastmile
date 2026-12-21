@@ -14,9 +14,11 @@ from app.auth.models import AccountType, AppUser
 from app.auth.schemas import AuthenticatedUser
 from app.auth.security import get_current_user
 from app.chat.models import ChatMessageRecord
+from app.commissions.models import CommissionAccount, CommissionSettlement, CommissionSettlementItem
 from app.db.session import get_db
 from app.locations.models import City, Country
 from app.main import app
+from app.rates.models import RateManagementSettings
 from app.shipments.models import (
     AddressRecord,
     ShipmentAddress,
@@ -99,6 +101,10 @@ class ShippingRouteEndpointTests(unittest.TestCase):
             ShippingRouteBidTrip.__table__,
             ShippingRouteBidDelivery.__table__,
             ChatMessageRecord.__table__,
+            RateManagementSettings.__table__,
+            CommissionAccount.__table__,
+            CommissionSettlement.__table__,
+            CommissionSettlementItem.__table__,
         ):
             table.create(self.engine)
         self.Session = sessionmaker(bind=self.engine, expire_on_commit=False)
@@ -320,6 +326,51 @@ class ShippingRouteEndpointTests(unittest.TestCase):
             for recipient in route["recipients"]
             for package in recipient["packages"]
         ]
+
+    def test_pickup_evidence_accepts_multiple_photos(self) -> None:
+        route = self._create_route()
+        self._accept(route)
+        shipment_id = route["recipients"][0]["packages"][0]["shipment_id"]
+        self._as(SENDER)
+        response = self.client.post(
+            f"/api/v1/shipments/{shipment_id}/evidencia-recogida",
+            json={
+                "photo_data_urls": [
+                    "data:image/png;base64,AAAA",
+                    "data:image/png;base64,BBBB",
+                    "data:image/png;base64,CCCC",
+                ],
+                "latitude": 4.6521,
+                "longitude": -74.0512,
+                "accuracy_m": 12,
+            },
+        )
+        self.assertEqual(200, response.status_code, response.text)
+        with self.Session() as db:
+            records = db.scalars(
+                select(ShipmentAttachment).where(
+                    ShipmentAttachment.shipment_id == UUID(shipment_id),
+                    ShipmentAttachment.kind == "foto_recogida",
+                )
+            ).all()
+            self.assertEqual(3, len(records))
+            self.assertEqual(3, len({record.stored_name for record in records}))
+            self.assertEqual(3, len({record.original_name for record in records}))
+
+    def test_pickup_evidence_requires_at_least_one_photo(self) -> None:
+        route = self._create_route()
+        self._accept(route)
+        shipment_id = route["recipients"][0]["packages"][0]["shipment_id"]
+        self._as(SENDER)
+        response = self.client.post(
+            f"/api/v1/shipments/{shipment_id}/evidencia-recogida",
+            json={
+                "photo_data_urls": [],
+                "latitude": 4.6521,
+                "longitude": -74.0512,
+            },
+        )
+        self.assertEqual(422, response.status_code)
 
     def test_create_route_requires_registered_recipient(self) -> None:
         self._as(SENDER)

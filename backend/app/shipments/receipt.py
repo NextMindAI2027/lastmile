@@ -27,6 +27,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.auth.models import AppUser
+from app.commissions.service import list_shipment_settlements
 from app.core.config import settings
 from app.core.timezone import to_local
 from app.ratings.models import ShipmentRatingRecord
@@ -170,6 +171,11 @@ def build_shipment_receipt(
     ).all()
     delivered = shipment.estado == "ENTREGADO"
     can_rate = delivered and participant
+    commission_settlements = [
+        settlement
+        for settlement in list_shipment_settlements(db, shipment.id)
+        if settlement.user_id == str(viewer_id)
+    ]
 
     sender = _actor(db, shipment.id, shipment.remitente_id, "remitente", viewer_id, can_rate)
     recipient = _actor(db, shipment.id, shipment.destinatario_id, "receptor", viewer_id, can_rate)
@@ -238,6 +244,7 @@ def build_shipment_receipt(
             )
             for record in attachments
         ],
+        commission_settlements=commission_settlements,
         blockchain_on=int(settings.blockchain_on),
     )
 
@@ -583,6 +590,89 @@ def build_receipt_pdf(receipt: ShipmentReceiptOut, db: Session) -> bytes:
     if observations:
         story.append(Paragraph("Observaciones", styles["section"]))
         story.append(Paragraph("<br/>".join(escape(item) for item in observations), styles["note"]))
+
+    if receipt.commission_settlements:
+        commission_rows = [["USUARIO", "EVENTO", "FLETE", "TARIFA APLICADA", "COMISIÓN", "CUENTA"]]
+        event_labels = {"pickup": "Recogida", "delivery": "Entrega", "vas": "Uso VAS"}
+        vas_service_labels = {
+            "tracking": "Tracking adicional",
+            "documents": "Documentos adjuntos",
+            "evidence": "Evidencia fotográfica",
+        }
+        account_status_labels = {"active": "Activa", "suspended": "Suspendida", "closed": "Cerrada"}
+        for settlement in receipt.commission_settlements:
+            applied_items = settlement.items or []
+            user_label = f"{settlement.user_name} ({ROLE_LABELS.get(settlement.user_role, settlement.user_role or 'Usuario')})"
+            is_vas = settlement.charge_kind == "vas"
+            event_label = (
+                f"VAS: {vas_service_labels.get(settlement.vas_service or '', 'Servicio adicional')}"
+                if is_vas
+                else event_labels.get(settlement.event, settlement.event)
+            )
+            freight_label = (
+                "Por demanda"
+                if is_vas
+                else _money(settlement.freight_amount, settlement.freight_currency)
+            )
+            if not applied_items:
+                commission_rows.append(
+                    [
+                        user_label,
+                        event_label,
+                        freight_label,
+                        "Sin detalle",
+                        _money(settlement.total_amount, settlement.currency),
+                        account_status_labels.get(settlement.account_status, settlement.account_status),
+                    ]
+                )
+                continue
+            for item in applied_items:
+                tariff_value = f"{item.tariff_value}"
+                if item.tariff_type == "porcentaje":
+                    tariff_value = f"{item.tariff_value}%"
+                elif item.tariff_type in {"fijo", "por_envio"}:
+                    tariff_value = _money(item.tariff_value, "USD")
+                commission_rows.append(
+                    [
+                        user_label,
+                        event_label,
+                        freight_label,
+                        f"{item.tariff_name} ({tariff_value})",
+                        _money(item.applied_amount, item.currency),
+                        account_status_labels.get(settlement.account_status, settlement.account_status),
+                    ]
+                )
+        commission_table = Table(
+            commission_rows,
+            colWidths=[30 * mm, 26 * mm, 22 * mm, 35 * mm, 26 * mm, 20 * mm],
+            hAlign="LEFT",
+        )
+        commission_table.setStyle(
+            TableStyle(
+                [
+                    ("BACKGROUND", (0, 0), (-1, 0), NAVY),
+                    ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+                    ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+                    ("FONTSIZE", (0, 0), (-1, -1), 7.2),
+                    ("GRID", (0, 0), (-1, -1), 0.4, BORDER),
+                    ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+                    ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, LIGHT]),
+                    ("LEFTPADDING", (0, 0), (-1, -1), 4),
+                    ("RIGHTPADDING", (0, 0), (-1, -1), 4),
+                    ("TOPPADDING", (0, 0), (-1, -1), 3),
+                    ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
+                ]
+            )
+        )
+        story.append(Paragraph("Liquidación de comisiones", styles["section"]))
+        story.append(commission_table)
+        story.append(
+            Paragraph(
+                "Las comisiones de flete se liquidan al confirmar la recogida o la entrega según el momento de pago; "
+                "los excedentes VAS se liquidan por demanda cuando superan el tope libre de cada tarifa.",
+                styles["note"],
+            )
+        )
 
     document_attachments = [
         attachment for attachment in receipt.attachments if attachment.kind in ATTACHMENT_KINDS

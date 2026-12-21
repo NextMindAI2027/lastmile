@@ -6,6 +6,7 @@ from sqlalchemy import engine_from_config, pool
 
 from app.auth import models as auth_models  # noqa: F401 - registra metadata de usuarios
 from app.chat import models as chat_models  # noqa: F401 - registra metadata de chat
+from app.commissions import models as commission_models  # noqa: F401 - registra cuentas y liquidaciones de comisiones
 from app.core.config import settings
 from app.db.session import Base
 from app.events import models  # noqa: F401 - registra metadata de eventos

@@ -17,6 +17,8 @@ from app.auth.models import AppUser
 from app.auth.schemas import AuthenticatedUser
 from app.auth.security import get_current_user
 from app.chat.models import ChatMessageRecord
+from app.commissions.schemas import TrackingQueryOut
+from app.commissions.service import list_shipment_settlements, record_vas_usage, settle_shipment_commissions
 from app.core.config import settings
 from app.core.storage import resolve_stored_path, stored_path_for
 from app.db.session import get_db
@@ -46,7 +48,7 @@ from app.shipments.durations import (
     pickup_to_delivery_seconds,
     record_carrier_delivery_delay,
 )
-from app.shipments.evidence import discard_pickup_evidence, ensure_pickup_evidence, store_pickup_evidence, store_reception_evidence
+from app.shipments.evidence import discard_pickup_evidence, ensure_pickup_evidence, store_pickup_evidence_photos, store_reception_evidence
 from app.shipments.models import (
     BidRecord,
     DeliveryValidation,
@@ -352,6 +354,7 @@ def complete_pickup(
     )
     shipment.hora_recogida_real = now
     shipment.updated_at = now
+    settle_shipment_commissions(db, shipment, "pickup", now)
     db.commit()
     db.refresh(shipment)
     return _shipment_response(db, shipment)
@@ -454,6 +457,7 @@ def complete_group_pickup(
         )
         shipment.hora_recogida_real = now
         shipment.updated_at = now
+        settle_shipment_commissions(db, shipment, "pickup", now)
 
     db.commit()
     for shipment in shipments:
@@ -488,7 +492,7 @@ def save_pickup_evidence(
         )
 
     now = datetime.now(timezone.utc)
-    store_pickup_evidence(db, shipment.id, command.photo_data_url)
+    store_pickup_evidence_photos(db, shipment.id, command.resolved_photo_urls())
     shipment.recogida_latitud = Decimal(str(command.latitude))
     shipment.recogida_longitud = Decimal(str(command.longitude))
     shipment.recogida_precision_m = (
@@ -664,7 +668,7 @@ def confirm_reception(
         raise HTTPException(status_code=403, detail="Solo el destinatario puede confirmar la recepción")
     if _find_transition_replay(db, shipment_id, "reception", idempotency_key) is not None:
         return _shipment_response(db, shipment)
-    if shipment.receptor_no_registrado:
+    if shipment.receptor_no_registrado and not user.is_admin:
         raise HTTPException(
             status_code=409,
             detail="El envío no tiene un receptor registrado; la entrega debe registrarla el transportador como EntregaTercero",
@@ -679,7 +683,13 @@ def confirm_reception(
             shipment.observacion_receptor = observacion
             _update_transition_observation(db, shipment.id, observacion, ("ENTREGADO",))
             changed = True
-        evidence = store_reception_evidence(db, shipment.id, signature_data_url, photo_data_urls)
+        evidence = store_reception_evidence(
+            db,
+            shipment.id,
+            signature_data_url,
+            photo_data_urls,
+            actor_id=user_id,
+        )
         if evidence:
             shipment.updated_at = now
             changed = True
@@ -706,12 +716,19 @@ def confirm_reception(
         operation="reception",
         idempotency_key=idempotency_key,
     )
-    store_reception_evidence(db, shipment.id, signature_data_url, photo_data_urls)
+    store_reception_evidence(
+        db,
+        shipment.id,
+        signature_data_url,
+        photo_data_urls,
+        actor_id=user_id,
+    )
     shipment.observacion_receptor = observacion
     shipment.hora_entrega_real = now
     record_carrier_delivery_delay(db, shipment, now)
     shipment.updated_at = now
     add_delivery_chat_message(db, shipment, user_id, now)
+    settle_shipment_commissions(db, shipment, "delivery", now)
     db.commit()
     db.refresh(shipment)
     return _shipment_response(db, shipment)
@@ -774,7 +791,7 @@ def confirm_group_reception(
                 status_code=403,
                 detail="Solo el destinatario de los paquetes puede confirmar la entrega",
             )
-        if shipment.receptor_no_registrado:
+        if shipment.receptor_no_registrado and not user.is_admin:
             raise HTTPException(
                 status_code=409,
                 detail="Uno o más paquetes no tienen un receptor registrado",
@@ -804,12 +821,14 @@ def confirm_group_reception(
             shipment.id,
             command.signature_data_url,
             command.photo_data_urls,
+            actor_id=user_id,
         )
         shipment.observacion_receptor = observacion
         shipment.hora_entrega_real = now
         record_carrier_delivery_delay(db, shipment, now)
         shipment.updated_at = now
         add_delivery_chat_message(db, shipment, user_id, now)
+        settle_shipment_commissions(db, shipment, "delivery", now)
 
     db.commit()
     for shipment in shipments:
@@ -1375,7 +1394,13 @@ def confirm_third_party_delivery(
         operation="third_party_delivery",
         idempotency_key=idempotency_key,
     )
-    store_reception_evidence(db, shipment.id, command.signature_data_url, command.photo_data_urls)
+    store_reception_evidence(
+        db,
+        shipment.id,
+        command.signature_data_url,
+        command.photo_data_urls,
+        actor_id=user_id,
+    )
     shipment.receptor_no_registrado = True
     shipment.tercero_nombre = recipient_name
     shipment.tercero_documento = recipient_document
@@ -1392,6 +1417,7 @@ def confirm_third_party_delivery(
     record_carrier_delivery_delay(db, shipment, now)
     shipment.updated_at = now
     add_delivery_chat_message(db, shipment, user_id, now)
+    settle_shipment_commissions(db, shipment, "delivery", now)
     db.commit()
     db.refresh(shipment)
     notify_shipment_transition(db, shipment, "EN_TRANSITO", "ENTREGADO")
@@ -1647,6 +1673,41 @@ def get_shipment_timeline(
     ]
 
 
+@router.post("/{shipment_id}/tracking-query", response_model=TrackingQueryOut)
+def record_tracking_query(
+    shipment_id: UUID,
+    db: Session = Depends(get_db),
+    user: AuthenticatedUser = Depends(get_current_user),
+):
+    """Registra una consulta de tracking y liquida el excedente VAS si aplica."""
+    try:
+        user_id = UUID(user.id)
+    except ValueError as exc:
+        raise HTTPException(status_code=401, detail="Sesión inválida") from exc
+
+    shipment = _locked_shipment(db, shipment_id)
+    if shipment is None:
+        raise HTTPException(status_code=404, detail="La solicitud de entrega no existe")
+    if not _can_access_shipment(
+        shipment, user, user_id, db=db, allow_carrier_discovery=True
+    ):
+        raise HTTPException(status_code=403, detail="No tienes acceso al seguimiento de este envío")
+
+    result = record_vas_usage(db, shipment, user_id, "tracking")
+    db.commit()
+    return TrackingQueryOut(
+        shipment_id=result.shipment_id,
+        query_number=result.sequence,
+        free_limit=result.free_limit,
+        billable=result.billable,
+        charged=result.charged,
+        settlement_id=result.settlement_id,
+        tariff_name=result.tariff_name,
+        total_amount=result.total_amount,
+        currency=result.currency,
+    )
+
+
 @router.post("/{shipment_id}/validacion-entrega", response_model=DeliveryValidationOut)
 def save_delivery_validation(
     shipment_id: UUID,
@@ -1855,7 +1916,7 @@ async def upload_shipment_attachment(
     except ValueError as exc:
         raise HTTPException(status_code=401, detail="Sesión inválida") from exc
 
-    shipment = db.get(ShipmentRecord, shipment_id)
+    shipment = _locked_shipment(db, shipment_id)
     if shipment is None:
         raise HTTPException(status_code=404, detail="La solicitud de entrega no existe")
     if not user.is_admin and shipment.remitente_id != user_id:
@@ -1931,6 +1992,13 @@ async def upload_shipment_attachment(
     )
     try:
         db.add(record)
+        record_vas_usage(
+            db,
+            shipment,
+            user_id,
+            "documents",
+            reference_id=str(record.id),
+        )
         db.commit()
         db.refresh(record)
     except IntegrityError as exc:
@@ -2270,8 +2338,9 @@ def create_bid(
             status_code=409,
             detail=f"La solicitud ya no está disponible para pujar (estado: {shipment.estado})",
         )
-    if shipment.remitente_id == transportista_id or shares_email_with_user(
-        db, shipment.remitente_id, user.email
+    if not user.is_admin and (
+        shipment.remitente_id == transportista_id
+        or shares_email_with_user(db, shipment.remitente_id, user.email)
     ):
         raise HTTPException(status_code=400, detail="No puedes pujar por tu propia solicitud de entrega")
 
@@ -2358,7 +2427,9 @@ def accept_bid(
         raise HTTPException(status_code=404, detail="La solicitud de entrega no existe")
     if not user.is_admin and shipment.remitente_id != user_id:
         raise HTTPException(status_code=403, detail="Solo el remitente puede aceptar pujas de su solicitud")
-    if user_ids_share_email(db, bid.transportista_id, shipment.remitente_id):
+    if not user.is_admin and user_ids_share_email(
+        db, bid.transportista_id, shipment.remitente_id
+    ):
         raise HTTPException(status_code=409, detail="No puedes transportar tu propia solicitud de entrega")
     replayed = _find_transition_replay(
         db,

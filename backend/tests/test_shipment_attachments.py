@@ -52,7 +52,7 @@ class ShipmentAttachmentHelperTests(unittest.TestCase):
         self.assertEqual(name, "A1B2C3D4_OTR_SIN_NUMERO_17-11-2026.docx")
 
     def test_document_limits_and_suffixes(self) -> None:
-        self.assertEqual(MAX_DOCUMENTS_PER_SHIPMENT, 2)
+        self.assertEqual(MAX_DOCUMENTS_PER_SHIPMENT, 50)
         self.assertTrue({".pdf", ".jpg", ".jpeg", ".png", ".doc", ".docx", ".xls", ".xlsx"} <= ATTACHMENT_SUFFIXES)
 
     def test_sender_recipient_or_admin_can_download_documents(self) -> None:

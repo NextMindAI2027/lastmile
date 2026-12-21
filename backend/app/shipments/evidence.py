@@ -9,6 +9,7 @@ from fastapi import HTTPException
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.commissions.service import record_vas_usage
 from app.core.config import settings
 from app.core.storage import resolve_stored_path, stored_path_for
 from app.shipments.models import ShipmentAttachment, ShipmentRecord
@@ -101,20 +102,36 @@ def _store_evidence_file(
     return record
 
 
+def store_pickup_evidence_photos(
+    db: Session,
+    shipment_id: UUID,
+    photo_data_urls: list[str],
+) -> list[ShipmentAttachment]:
+    records: list[ShipmentAttachment] = []
+    total = len(photo_data_urls)
+    for index, photo_data_url in enumerate(photo_data_urls, start=1):
+        original_name = "foto_recogida.jpg" if total == 1 else f"foto_recogida_{index}.jpg"
+        records.append(
+            _store_evidence_file(
+                db,
+                shipment_id,
+                "foto_recogida",
+                "fotografía de recogida",
+                photo_data_url,
+                original_name,
+                "REC",
+                index=index,
+            )
+        )
+    return records
+
+
 def store_pickup_evidence(
     db: Session,
     shipment_id: UUID,
     photo_data_url: str,
 ) -> ShipmentAttachment:
-    return _store_evidence_file(
-        db,
-        shipment_id,
-        "foto_recogida",
-        "fotografía de recogida",
-        photo_data_url,
-        "foto_recogida.jpg",
-        "REC",
-    )
+    return store_pickup_evidence_photos(db, shipment_id, [photo_data_url])[0]
 
 
 def ensure_pickup_evidence(db: Session, shipment: ShipmentRecord) -> None:
@@ -179,6 +196,8 @@ def store_reception_evidence(
     shipment_id: UUID,
     signature_data_url: str | None,
     photo_data_urls: list[str],
+    *,
+    actor_id: UUID | None = None,
 ) -> list[ShipmentAttachment]:
     if not signature_data_url and not photo_data_urls:
         return []
@@ -215,17 +234,25 @@ def store_reception_evidence(
         )
         or 0
     )
+    shipment = db.get(ShipmentRecord, shipment_id) if photo_data_urls and actor_id is not None else None
     for index, data_url in enumerate(photo_data_urls[:5], start=existing_photos + 1):
-        records.append(
-            _store_evidence_file(
-                db,
-                shipment_id,
-                "foto",
-                "fotografía",
-                data_url,
-                f"foto_receptor_{index}.jpg",
-                "FOT",
-                index=index,
-            )
+        record = _store_evidence_file(
+            db,
+            shipment_id,
+            "foto",
+            "fotografía",
+            data_url,
+            f"foto_receptor_{index}.jpg",
+            "FOT",
+            index=index,
         )
+        records.append(record)
+        if shipment is not None and actor_id is not None:
+            record_vas_usage(
+                db,
+                shipment,
+                actor_id,
+                "evidence",
+                reference_id=str(record.id),
+            )
     return records

@@ -17,6 +17,7 @@ from app.auth.email_verification import (
     send_registration_confirmation_email,
 )
 from app.auth.models import AppUser, UserRegistrationLocation
+from app.commissions.service import ensure_commission_account
 from app.auth.photos import remove_user_photo, store_user_photo, user_photo_file
 from app.auth.schemas import (
     AuthenticatedUser,
@@ -333,6 +334,7 @@ def register(command: RegisterCommand, db: Session = Depends(get_db)):
     )
     try:
         db.add(user)
+        ensure_commission_account(db, user.id)
         registration_location = command.registration_location
         db.add(UserRegistrationLocation(
             id=uuid4(),

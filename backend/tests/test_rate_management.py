@@ -175,6 +175,40 @@ class RateManagementPersistenceTests(unittest.TestCase):
             self.client.put("/api/v1/admin/rates", json=make_state()).status_code,
         )
 
+    def test_saves_and_reads_free_usage_limits_per_tariff(self) -> None:
+        state = make_state()
+        state["data"]["personal"]["premium"]["vas"] = [
+            {
+                "id": "vas-tracking",
+                "name": "Tracking del envío",
+                "value": 0.5,
+                "type": "fijo",
+                "desc": "Seguimiento",
+                "active": True,
+                "freeLimit": 4,
+            },
+            {
+                "id": "vas-docs",
+                "name": "Gestión de documentos adjuntos",
+                "value": 0.75,
+                "type": "fijo",
+                "desc": "Documentos",
+                "active": True,
+                "freeLimit": 0,
+            },
+        ]
+        state["assignments"] = {"user-1": ["vas|vas-tracking"]}
+
+        saved = self.client.put("/api/v1/admin/rates", json=state)
+        self.assertEqual(200, saved.status_code, saved.text)
+        tariffs = saved.json()["state"]["data"]["personal"]["premium"]["vas"]
+        self.assertEqual(4, tariffs[0]["freeLimit"])
+        self.assertEqual(0, tariffs[1]["freeLimit"])
+
+        loaded = self.client.get("/api/v1/admin/rates")
+        self.assertEqual(200, loaded.status_code, loaded.text)
+        self.assertEqual(4, loaded.json()["state"]["data"]["personal"]["premium"]["vas"][0]["freeLimit"])
+
     def test_rejects_invalid_state(self) -> None:
         state = make_state()
         state["currency"]["trm"] = 0

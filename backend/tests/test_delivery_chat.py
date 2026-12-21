@@ -13,8 +13,10 @@ from app.auth.models import AppUser
 from app.auth.schemas import AuthenticatedUser
 from app.auth.security import get_current_user
 from app.chat.models import ChatMessageRecord
+from app.commissions.models import CommissionAccount, CommissionSettlement, CommissionSettlementItem
 from app.db.session import get_db
 from app.main import app
+from app.rates.models import RateManagementSettings
 from app.shipments.models import ShipmentContact, ShipmentRecord, ShipmentStatusHistory
 from app.shipping_routes.models import (
     ShippingRoute,
@@ -74,6 +76,10 @@ class DeliveryChatTests(unittest.TestCase):
             ShippingRoute.__table__,
             ShippingRouteRecipient.__table__,
             ShippingRoutePackage.__table__,
+            RateManagementSettings.__table__,
+            CommissionAccount.__table__,
+            CommissionSettlement.__table__,
+            CommissionSettlementItem.__table__,
         ):
             table.create(self.engine)
         self.Session = sessionmaker(bind=self.engine, expire_on_commit=False)
@@ -188,6 +194,37 @@ class DeliveryChatTests(unittest.TestCase):
             shipment = db.get(ShipmentRecord, shipment_id)
         self.assertIsNotNone(shipment)
         self.assertEqual(shipment.hora_entrega_real, messages[0].created_at)
+
+    def test_reception_accepts_checklist_without_security_seals(self) -> None:
+        shipment_id = self._create_shipment()
+        response = self.client.post(
+            f"/api/v1/shipments/{shipment_id}/entregar",
+            json={
+                "checklist": {
+                    "packaging_intact": True,
+                    "declared_weight_matches": True,
+                    "contents_match_request": True,
+                },
+                "signature_data_url": RECEPTION_SIGNATURE,
+            },
+        )
+        self.assertEqual(200, response.status_code, response.text)
+        self.assertEqual("ENTREGADO", response.json()["status"])
+
+    def test_reception_requires_remaining_checklist_items(self) -> None:
+        shipment_id = self._create_shipment()
+        response = self.client.post(
+            f"/api/v1/shipments/{shipment_id}/entregar",
+            json={
+                "checklist": {
+                    "packaging_intact": True,
+                    "declared_weight_matches": False,
+                    "contents_match_request": True,
+                },
+                "signature_data_url": RECEPTION_SIGNATURE,
+            },
+        )
+        self.assertEqual(422, response.status_code)
 
     def test_reception_requires_checklist_and_signature(self) -> None:
         shipment_id = self._create_shipment()
