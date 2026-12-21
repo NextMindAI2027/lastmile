@@ -609,6 +609,15 @@ export function QrStandardModal({
                   <HelpIcon />
                 </button>
               )}
+              <button
+                className="qr-standard-close"
+                type="button"
+                aria-label="Cerrar"
+                title="Cerrar"
+                onClick={onClose}
+              >
+                ×
+              </button>
             </div>
           </header>
 

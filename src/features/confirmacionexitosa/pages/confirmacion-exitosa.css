@@ -360,6 +360,109 @@
   color: #dce7f8;
 }
 
+.receipt-commissions {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--receipt-border);
+}
+
+.receipt-commissions-header h3 {
+  margin: 4px 0 0;
+  color: var(--receipt-text);
+  font-size: 1rem;
+}
+
+.receipt-commissions-header p:not(.receipt-eyebrow) {
+  margin: 4px 0 12px;
+  color: var(--receipt-muted);
+  font-size: 0.78rem;
+}
+
+.receipt-commission-list {
+  display: grid;
+  gap: 10px;
+}
+
+.receipt-commission-item {
+  padding: 12px;
+  border: 1px solid var(--receipt-border);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.receipt-commission-header,
+.receipt-commission-total {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.receipt-commission-header > div {
+  display: grid;
+  gap: 2px;
+}
+
+.receipt-commission-header strong {
+  color: var(--receipt-text);
+  font-size: 0.86rem;
+}
+
+.receipt-commission-header span,
+.receipt-commission-meta,
+.receipt-commission-row small {
+  color: var(--receipt-muted);
+  font-size: 0.72rem;
+}
+
+.receipt-commission-status {
+  padding: 4px 8px;
+  border: 1px solid var(--receipt-border);
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.receipt-commission-meta {
+  margin: 8px 0;
+}
+
+.receipt-commission-rows {
+  display: grid;
+  gap: 6px;
+  padding: 8px 0;
+  border-top: 1px solid var(--receipt-border);
+  border-bottom: 1px solid var(--receipt-border);
+}
+
+.receipt-commission-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  color: var(--receipt-text);
+  font-size: 0.8rem;
+}
+
+.receipt-commission-row > div {
+  display: grid;
+  gap: 2px;
+}
+
+.receipt-commission-row strong:last-child {
+  color: var(--receipt-green);
+  white-space: nowrap;
+}
+
+.receipt-commission-total {
+  padding-top: 8px;
+  color: var(--receipt-muted);
+  font-size: 0.78rem;
+}
+
+.receipt-commission-total strong {
+  color: var(--receipt-text);
+}
+
 .receipt-actor-list {
   display: grid;
   gap: 10px;

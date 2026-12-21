@@ -159,9 +159,10 @@ export default function DashBoardReceptorPage({ embedded = false }: Props) {
     try {
       const rows = await dashboardreceptorService.getVisible(session);
       const recipientId = String(session.user?.id || '');
+      const canOperateAsReceptor = Boolean(session.user?.is_admin) || session.user?.role === 'administrador';
       const next = (Array.isArray(rows) ? rows : []).filter(shipment =>
         RECEPTOR_VISIBLE_STATUSES.has(shipment.status) &&
-        String(shipment.recipient_id || '') === recipientId
+        (canOperateAsReceptor || String(shipment.recipient_id || '') === recipientId)
       );
       setShipments(next);
       setLoaded(true);

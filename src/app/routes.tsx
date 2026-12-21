@@ -26,6 +26,8 @@ const DashBoardReceptorPage = lazy(() => import('../features/dashboardreceptor/p
 const DashBoardRemitentePage = lazy(() => import('../features/dashboardremitente/pages/DashBoardRemitentePage'));
 const DashBoardTransportistaPage = lazy(() => import('../features/dashboardtransportista/pages/DashBoardTransportistaPage'));
 const GuestRegistrationPage = lazy(() => import('../features/guestregistration/pages/GuestRegistrationPage'));
+const HvPage = lazy(() => import('../features/hv/pages/HvPage'));
+const InvestorPage = lazy(() => import('../features/investor/pages/InvestorPage'));
 import LoginPage from '../features/login/pages/LoginPage';
 const MetricsPage = lazy(() => import('../features/metricas/pages/MetricsPage'));
 const MetricasEstandarPage = lazy(() => import('../features/metricas/pages/MetricasEstandarPage'));
@@ -53,8 +55,9 @@ function LegacyReceiptRedirect() {
 function StartRedirect() {
   const session = getSession();
   if (!session) return <Navigate to="/login" replace />;
-  const isAdmin = Boolean(session.user.is_admin) || session.user.role === 'administrador';
-  return <Navigate to={isAdmin ? '/paneladmin' : '/app/home'} replace />;
+  const role = String(session.user.role || '').trim().toLowerCase();
+  const isAdminProfile = role === 'administrador' || (!role && Boolean(session.user.is_admin));
+  return <Navigate to={isAdminProfile ? '/paneladmin' : '/app/home'} replace />;
 }
 
 function privateRoute(element: ReactElement, allowedRoles?: string[]) {
@@ -81,6 +84,8 @@ export const router = createBrowserRouter([
   { path: '/dashboardtransportista', element: privateRoute(<DashBoardTransportistaPage />, CARRIER_ROLES) },
   { path: '/creacionsolicitudentrega', element: privateRoute(<CreacionSolicitudEntregaPage />, SENDER_ROLES) },
   { path: '/guestregistration', element: <GuestRegistrationPage /> },
+  { path: '/hv', element: <HvPage /> },
+  { path: '/investor', element: <InvestorPage /> },
   { path: '/login', element: <LoginPage /> },
   { path: '/monitor-copia', element: privateRoute(<MonitorCopiaPage />, ADMIN_ROLES) },
   { path: '/monitor', element: privateRoute(<MonitorPage />, ADMIN_ROLES) },

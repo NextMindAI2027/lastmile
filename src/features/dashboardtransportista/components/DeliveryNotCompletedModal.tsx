@@ -1,3 +1,5 @@
+import { useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { CloseIcon } from './icons';
 
 type Props = {
@@ -14,7 +16,23 @@ export default function DeliveryNotCompletedModal({
   message = DEFAULT_MESSAGE,
   onClose,
 }: Props) {
-  return (
+  const closeRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    closeRef.current?.focus();
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [onClose]);
+
+  return createPortal(
     <div
       className="modal-overlay active"
       id="deliveryNotCompletedOverlay"
@@ -42,11 +60,12 @@ export default function DeliveryNotCompletedModal({
           <p className="delivery-warning-message" id="deliveryNotCompletedMessage">{message}</p>
         </div>
         <div className="delivery-warning-footer">
-          <button className="primary-cta" id="deliveryNotCompletedAccept" type="button" onClick={onClose}>
+          <button ref={closeRef} className="primary-cta" id="deliveryNotCompletedAccept" type="button" onClick={onClose}>
             Entendido
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

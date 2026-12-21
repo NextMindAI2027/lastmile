@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import type { FormEvent } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import type { FormEvent, ReactNode } from 'react';
 import BidConfirmationModal from '../components/BidConfirmationModal';
 import ServicesModal from '../components/ServicesModal';
 import { PujarFleteToast, usePujarFleteToast } from '../components/PujarFleteToast';
@@ -13,8 +13,8 @@ import {
   formatAverageBid,
   formatCurrencyInput,
   formatDeliveryAt,
+  formatDistanceKm,
   getDeliveryCountdown,
-  getDeliveryParts,
   getEstimatedDelivery,
   selectedServiceLabels,
 } from '../utils/pujarflete.utils';
@@ -36,11 +36,45 @@ const DEFAULT_SERVICES: PujarFleteServices = {
   expressDelivery: false,
 };
 
+type FloatingFieldProps = {
+  htmlFor: string;
+  label: ReactNode;
+  children: ReactNode;
+  alwaysFloat?: boolean;
+  multiline?: boolean;
+  hasValue?: boolean;
+  className?: string;
+};
+
+function FloatingField({
+  htmlFor,
+  label,
+  children,
+  alwaysFloat = false,
+  multiline = false,
+  hasValue = false,
+  className = '',
+}: FloatingFieldProps) {
+  const classes = [
+    'floating-field',
+    alwaysFloat ? 'is-always-floating' : '',
+    multiline ? 'is-multiline' : '',
+    hasValue ? 'has-value' : '',
+    className,
+  ].filter(Boolean).join(' ');
+
+  return (
+    <div className={classes}>
+      <label className="form-label floating-label" htmlFor={htmlFor}>{label}</label>
+      {children}
+    </div>
+  );
+}
+
 export default function PujarFletePage({ embedded = false, shipment, onSubmit }: PujarFletePageProps) {
   // En modo embedded el contenedor siempre entrega un contexto (aunque venga vacío).
   const context = embedded ? shipment ?? {} : undefined;
   const deliveryAt = context?.deliveryAt ?? null;
-  const deliveryParts = useMemo(() => getDeliveryParts(deliveryAt), [deliveryAt]);
   const desiredDeliveryText = context ? formatDeliveryAt(deliveryAt) : '---';
   const routeOrigin = context ? context.origin || 'Origen' : 'Bogotá';
   const routeDestination = context ? context.destination || 'Destino' : 'Bucaramanga';
@@ -144,7 +178,6 @@ export default function PujarFletePage({ embedded = false, shipment, onSubmit }:
   );
 
   const priceInvalid = priceTouched && priceDigits.length === 0;
-  const selectedCount = Object.values(services).filter(Boolean).length;
   const countdown = getDeliveryCountdown(deliveryAt, now);
 
   const handlePriceChange = (value: string) => {
@@ -257,15 +290,18 @@ export default function PujarFletePage({ embedded = false, shipment, onSubmit }:
         <div className="glass-card package-card">
           <div className="package-header">
             <span className="icon">📦</span>
-            <h3>DETALLES DE LA CARGA</h3>
+            <h3>
+              ID Envío:{' '}
+              <span className="package-id" id="shipmentCode">
+                {context ? context.code || '#000' : '---'}
+              </span>
+            </h3>
           </div>
 
           <div className="package-details">
             <div className="detail-row detail-row-full">
-              <span className="detail-label">Número del Envío</span>
-              <span className="package-id detail-value" id="shipmentCode">
-                {context ? context.code || '#000' : '---'}
-              </span>
+              <span className="detail-label">Descripción del paquete</span>
+              <span className="detail-value">{context?.description || 'Sin descripción'}</span>
             </div>
             <div className="detail-row detail-row-full">
               <span className="detail-label">Fecha Entrega Deseada</span>
@@ -297,22 +333,20 @@ export default function PujarFletePage({ embedded = false, shipment, onSubmit }:
                 </span>
               </span>
             </div>
-            <div className="detail-row detail-row-full">
-              <span className="detail-label">Descripción</span>
-              <span className="detail-value">{context?.description || 'Caja mediana con repuestos'}</span>
-            </div>
             <div className="detail-triple">
               <div className="detail-row">
                 <span className="detail-label">Distancia</span>
-                <span className="detail-value">395 km</span>
+                <span className="detail-value" id="shipmentDistance">
+                  {formatDistanceKm(context?.distanceKm)}
+                </span>
               </div>
               <div className="detail-row">
                 <span className="detail-label">Peso</span>
-                <span className="detail-value">{context?.weight ? `${context.weight} kg` : '8.2 kg'}</span>
+                <span className="detail-value">{context?.weight ? `${context.weight} kg` : '---'}</span>
               </div>
               <div className="detail-row">
                 <span className="detail-label">Valor</span>
-                <span className="detail-value success">{context?.declaredValue || '$ 800.000'}</span>
+                <span className="detail-value success">{context?.declaredValue || '---'}</span>
               </div>
             </div>
           </div>
@@ -349,90 +383,93 @@ export default function PujarFletePage({ embedded = false, shipment, onSubmit }:
 
             <div className="form-pair">
               <div className="form-group">
-                <label className="form-label" htmlFor="freightValue">
-                  Valor del flete <span className="required">*</span>
-                </label>
-                <div className="input-wrapper">
-                  <svg
-                    className="input-icon"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <line x1="12" y1="1" x2="12" y2="23" />
-                    <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
-                  </svg>
-                  <input
-                    type="text"
-                    id="freightValue"
-                    className={`form-input input-with-icon${priceInvalid ? ' error' : ''}`}
-                    placeholder="$ 32.000"
-                    required
-                    value={formatCurrencyInput(priceDigits)}
-                    onChange={event => handlePriceChange(event.target.value)}
-                  />
-                </div>
+                <FloatingField
+                  htmlFor="freightValue"
+                  label={<>Valor del flete <span className="required">*</span></>}
+                  hasValue={priceDigits.length > 0}
+                  className="has-icon"
+                >
+                  <div className="input-wrapper">
+                    <svg
+                      className="input-icon"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <line x1="12" y1="1" x2="12" y2="23" />
+                      <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
+                    </svg>
+                    <input
+                      type="text"
+                      id="freightValue"
+                      className={`form-input input-with-icon${priceInvalid ? ' error' : ''}`}
+                      required
+                      value={formatCurrencyInput(priceDigits)}
+                      onChange={event => handlePriceChange(event.target.value)}
+                    />
+                  </div>
+                </FloatingField>
                 <div className={`error-message${priceInvalid ? ' visible' : ''}`} id="freightValueError">
                   Ingresa un valor válido
                 </div>
               </div>
 
               <div className="form-group">
-                <label className="form-label">
+                <span className="form-label form-group-label">
                   Tiempo estimado de entrega <span className="required">*</span>
-                </label>
+                </span>
                 <div className="duration-grid" role="group" aria-label="Tiempo estimado de entrega">
                   <div className="duration-field">
-                    <input
-                      type="text"
-                      id="deliveryDays"
-                      className={`form-input duration-input${durationError ? ' error' : ''}`}
-                      inputMode="numeric"
-                      autoComplete="off"
-                      maxLength={3}
-                      placeholder="0"
-                      aria-label="Días"
-                      value={days}
-                      onChange={event => updateDurationField(event.target.value, setDays, 3)}
-                      onBlur={validateDuration}
-                    />
-                    <span className="duration-unit">Días</span>
+                    <FloatingField htmlFor="deliveryDays" label="Días" hasValue={days.length > 0}>
+                      <input
+                        type="text"
+                        id="deliveryDays"
+                        className={`form-input duration-input${durationError ? ' error' : ''}`}
+                        inputMode="numeric"
+                        autoComplete="off"
+                        maxLength={3}
+                        placeholder="0"
+                        value={days}
+                        onChange={event => updateDurationField(event.target.value, setDays, 3)}
+                        onBlur={validateDuration}
+                      />
+                    </FloatingField>
                   </div>
                   <div className="duration-field">
-                    <input
-                      type="text"
-                      id="deliveryHours"
-                      className={`form-input duration-input${durationError ? ' error' : ''}`}
-                      inputMode="numeric"
-                      autoComplete="off"
-                      maxLength={2}
-                      placeholder="0"
-                      aria-label="Horas"
-                      value={hours}
-                      onChange={event => updateDurationField(event.target.value, setHours, 2)}
-                      onBlur={validateDuration}
-                    />
-                    <span className="duration-unit">Horas</span>
+                    <FloatingField htmlFor="deliveryHours" label="Horas" hasValue={hours.length > 0}>
+                      <input
+                        type="text"
+                        id="deliveryHours"
+                        className={`form-input duration-input${durationError ? ' error' : ''}`}
+                        inputMode="numeric"
+                        autoComplete="off"
+                        maxLength={2}
+                        placeholder="0"
+                        value={hours}
+                        onChange={event => updateDurationField(event.target.value, setHours, 2)}
+                        onBlur={validateDuration}
+                      />
+                    </FloatingField>
                   </div>
                   <div className="duration-field">
-                    <input
-                      type="text"
-                      id="deliveryMinutes"
-                      className={`form-input duration-input${durationError ? ' error' : ''}`}
-                      inputMode="numeric"
-                      autoComplete="off"
-                      maxLength={2}
-                      placeholder="00"
-                      aria-label="Minutos"
-                      required
-                      value={minutes}
-                      onChange={event => updateDurationField(event.target.value, setMinutes, 2)}
-                      onBlur={validateDuration}
-                    />
-                    <span className="duration-unit">Minutos</span>
+                    <FloatingField htmlFor="deliveryMinutes" label="Minutos" hasValue={minutes.length > 0}>
+                      <input
+                        type="text"
+                        id="deliveryMinutes"
+                        className={`form-input duration-input${durationError ? ' error' : ''}`}
+                        inputMode="numeric"
+                        autoComplete="off"
+                        maxLength={2}
+                        placeholder="00"
+                        required
+                        value={minutes}
+                        onChange={event => updateDurationField(event.target.value, setMinutes, 2)}
+                        onBlur={validateDuration}
+                      />
+                    </FloatingField>
                   </div>
                 </div>
                 <div className={`error-message${durationError ? ' visible' : ''}`} id="deliveryTimeError">
@@ -447,87 +484,15 @@ export default function PujarFletePage({ embedded = false, shipment, onSubmit }:
             </div>
 
             <div className="form-group">
-              <label className="form-label" htmlFor="deliveryDate">
-                Fecha estimada de entrega
-              </label>
-              <div className="delivery-datetime-grid">
-                <div className="delivery-datetime-field">
-                  <label className="delivery-datetime-label" htmlFor="deliveryDate">
-                    Fecha
-                  </label>
-                  <input
-                    type="date"
-                    id="deliveryDate"
-                    className="form-input"
-                    readOnly
-                    aria-describedby="deliveryDateHint"
-                    value={deliveryParts?.dateValue ?? ''}
-                  />
-                </div>
-                <div className="delivery-datetime-field">
-                  <label className="delivery-datetime-label" htmlFor="deliveryHour">
-                    Hora
-                  </label>
-                  <input
-                    type="text"
-                    id="deliveryHour"
-                    className="form-input delivery-time-entry"
-                    readOnly
-                    aria-label="Hora de entrega"
-                    value={deliveryParts?.hour ?? ''}
-                  />
-                </div>
-                <div className="delivery-datetime-field">
-                  <label className="delivery-datetime-label" htmlFor="deliveryMinute">
-                    Minutos
-                  </label>
-                  <input
-                    type="text"
-                    id="deliveryMinute"
-                    className="form-input delivery-time-entry"
-                    readOnly
-                    aria-label="Minutos de entrega"
-                    value={deliveryParts?.minute ?? ''}
-                  />
-                </div>
-                <div className="delivery-datetime-field">
-                  <label className="delivery-datetime-label" htmlFor="deliveryMeridiem">
-                    Meridiano
-                  </label>
-                  <select
-                    id="deliveryMeridiem"
-                    className="form-input"
-                    disabled
-                    aria-label="Meridiano de entrega"
-                    value={deliveryParts?.meridiemValue ?? ''}
-                    onChange={() => undefined}
-                  >
-                    <option value="" disabled>
-                      —
-                    </option>
-                    <option value="am">a.m.</option>
-                    <option value="pm">p.m.</option>
-                  </select>
-                </div>
-              </div>
-              <div className="form-hint" id="deliveryDateHint">
-                {context && !deliveryParts
-                  ? 'El remitente no definió una fecha de entrega.'
-                  : 'Fecha y hora de entrega deseada por el remitente.'}
-              </div>
-            </div>
-
-            <div className="form-group">
-              <label className="form-label" htmlFor="message">
-                Mensaje al remitente (opcional)
-              </label>
-              <textarea
-                id="message"
-                className="form-textarea"
-                placeholder="Disponible para recoger hoy mismo"
-                value={message}
-                onChange={event => setMessage(event.target.value)}
-              />
+              <FloatingField htmlFor="message" label="Mensaje al remitente (opcional)" multiline hasValue={message.length > 0}>
+                <textarea
+                  id="message"
+                  className="form-textarea"
+                  placeholder="Disponible para recoger hoy mismo"
+                  value={message}
+                  onChange={event => setMessage(event.target.value)}
+                />
+              </FloatingField>
             </div>
 
             <div className="form-actions">
@@ -544,29 +509,6 @@ export default function PujarFletePage({ embedded = false, shipment, onSubmit }:
                   <polyline points="12 19 5 12 12 5" />
                 </svg>
                 <span>Cancelar</span>
-              </button>
-              <button
-                type="button"
-                className="btn btn-secondary services-btn"
-                id="servicesBtn"
-                aria-haspopup="dialog"
-                aria-expanded={servicesOpen}
-                onClick={() => setServicesOpen(true)}
-              >
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4-6.2-4.6-6.2 4.6 2.4-7.4L2 9.4h7.6z" />
-                </svg>
-                <span>Servicios Adicionales</span>
-                <span className="services-badge" id="servicesBadge" hidden={selectedCount === 0}>
-                  {selectedCount}
-                </span>
               </button>
               <button type="submit" className="btn btn-primary" id="submitBtn" disabled={submitting}>
                 <span>{submitting ? 'Enviando...' : 'Enviar Puja'}</span>

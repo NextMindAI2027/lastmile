@@ -765,9 +765,9 @@ body.delivery-qr-open .views-container {
     animation: none;
 }
 
-/* Aviso de recepción no confirmada */
+/* Aviso de recepción no confirmada: debe quedar por encima del modal QR (z-index 1500). */
 #deliveryNotCompletedOverlay {
-    z-index: 360;
+    z-index: 1700;
 }
 
 .delivery-warning-modal .delivery-warning-body {

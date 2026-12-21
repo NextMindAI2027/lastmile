@@ -6,6 +6,7 @@ import type {
   CarrierVehicleType,
 } from '../../../services/auth';
 import { PHONE_VALIDATION_MESSAGE, isValidPhone, sanitizePhoneInput } from '../../../utils/phone';
+import FloatingField from '../../../shared/components/FloatingField';
 import './registro-vehiculos.css';
 
 interface RegistroVehiculosTransportadorProps {
@@ -507,9 +508,14 @@ export default function RegistroVehiculosTransportador({
           >
             <div className="rv-modal-body">
               <div className="rv-field-grid">
-                <label className="rv-field">
-                  <span>Tipo <b>*</b></span>
+                <FloatingField
+                  className="rv-field"
+                  htmlFor="rv-vehicle-type"
+                  label={<>Tipo <b>*</b></>}
+                  alwaysFloat
+                >
                   <select
+                    id="rv-vehicle-type"
                     value={vehicleDraft.type}
                     onChange={event =>
                       setVehicleDraft(draft => ({
@@ -525,10 +531,15 @@ export default function RegistroVehiculosTransportador({
                       <option key={value} value={value}>{label}</option>
                     ))}
                   </select>
-                </label>
-                <label className="rv-field">
-                  <span>Placa <b>*</b></span>
+                </FloatingField>
+                <FloatingField
+                  className="rv-field"
+                  htmlFor="rv-vehicle-plate"
+                  label={<>Placa <b>*</b></>}
+                  hasValue={vehicleDraft.plate.length > 0}
+                >
                   <input
+                    id="rv-vehicle-plate"
                     type="text"
                     value={vehicleDraft.plate}
                     onChange={event =>
@@ -540,10 +551,15 @@ export default function RegistroVehiculosTransportador({
                     spellCheck={false}
                     required
                   />
-                </label>
-                <label className="rv-field">
-                  <span>Capacidad (kg) <b>*</b></span>
+                </FloatingField>
+                <FloatingField
+                  className="rv-field"
+                  htmlFor="rv-vehicle-capacity"
+                  label={<>Capacidad (kg) <b>*</b></>}
+                  hasValue={vehicleDraft.capacity.length > 0}
+                >
                   <input
+                    id="rv-vehicle-capacity"
                     type="number"
                     value={vehicleDraft.capacity}
                     onChange={event =>
@@ -555,10 +571,15 @@ export default function RegistroVehiculosTransportador({
                     step={1}
                     required
                   />
-                </label>
-                <label className="rv-field">
-                  <span>Modelo <b>*</b></span>
+                </FloatingField>
+                <FloatingField
+                  className="rv-field"
+                  htmlFor="rv-vehicle-model"
+                  label={<>Modelo <b>*</b></>}
+                  hasValue={vehicleDraft.model.length > 0}
+                >
                   <input
+                    id="rv-vehicle-model"
                     type="text"
                     value={vehicleDraft.model}
                     onChange={event =>
@@ -568,7 +589,7 @@ export default function RegistroVehiculosTransportador({
                     maxLength={80}
                     required
                   />
-                </label>
+                </FloatingField>
               </div>
               {vehicleError && <p className="rv-form-error" role="alert">{vehicleError}</p>}
               <p className="rv-form-hint">{plateHint(vehicleDraft.type)}</p>
@@ -606,9 +627,14 @@ export default function RegistroVehiculosTransportador({
                 <strong>{activeCrewVehicle.plate}</strong>
               </div>
               <div className="rv-field-stack">
-                <label className="rv-field">
-                  <span>Nombre <b>*</b></span>
+                <FloatingField
+                  className="rv-field"
+                  htmlFor="rv-crew-name"
+                  label={<>Nombre <b>*</b></>}
+                  hasValue={crewDraft.name.length > 0}
+                >
                   <input
+                    id="rv-crew-name"
                     type="text"
                     value={crewDraft.name}
                     onChange={event =>
@@ -619,10 +645,15 @@ export default function RegistroVehiculosTransportador({
                     autoFocus
                     required
                   />
-                </label>
-                <label className="rv-field">
-                  <span>Documento <b>*</b></span>
+                </FloatingField>
+                <FloatingField
+                  className="rv-field"
+                  htmlFor="rv-crew-document"
+                  label={<>Documento <b>*</b></>}
+                  hasValue={crewDraft.document.length > 0}
+                >
                   <input
+                    id="rv-crew-document"
                     type="text"
                     value={crewDraft.document}
                     onChange={event =>
@@ -632,10 +663,15 @@ export default function RegistroVehiculosTransportador({
                     maxLength={40}
                     required
                   />
-                </label>
-                <label className="rv-field">
-                  <span>Teléfono <b>*</b></span>
+                </FloatingField>
+                <FloatingField
+                  className="rv-field"
+                  htmlFor="rv-crew-phone"
+                  label={<>Teléfono <b>*</b></>}
+                  hasValue={crewDraft.phone.length > 0}
+                >
                   <input
+                    id="rv-crew-phone"
                     type="tel"
                     inputMode="numeric"
                     value={crewDraft.phone}
@@ -646,12 +682,15 @@ export default function RegistroVehiculosTransportador({
                     maxLength={10}
                     required
                   />
-                </label>
-                <label className="rv-field">
-                  <span>
-                    Licencia {crewModal.kind === 'driver' ? <b>*</b> : <em>(opcional)</em>}
-                  </span>
+                </FloatingField>
+                <FloatingField
+                  className="rv-field"
+                  htmlFor="rv-crew-license"
+                  label={<>Licencia {crewModal.kind === 'driver' ? <b>*</b> : <em>(opcional)</em>}</>}
+                  hasValue={crewDraft.license.length > 0}
+                >
                   <input
+                    id="rv-crew-license"
                     type="text"
                     value={crewDraft.license}
                     onChange={event =>
@@ -661,7 +700,7 @@ export default function RegistroVehiculosTransportador({
                     maxLength={40}
                     required={crewModal.kind === 'driver'}
                   />
-                </label>
+                </FloatingField>
               </div>
               {crewError && <p className="rv-form-error" role="alert">{crewError}</p>}
             </div>

@@ -36,11 +36,37 @@ const ROLE_LABELS: Record<ReceiptActor['role'], string> = {
 const PAYMENT_TIMING_LABELS: Record<string, string> = {
   contra_entrega: 'Contra entrega',
   pago_recogida: 'Pago en recogida',
+  por_demanda: 'Por demanda',
 };
 
 const PAYMENT_METHOD_LABELS: Record<string, string> = {
   efectivo: 'Efectivo',
   transferencia: 'Transferencia',
+};
+
+const COMMISSION_EVENT_LABELS: Record<string, string> = {
+  pickup: 'Recogida',
+  delivery: 'Entrega',
+  vas: 'Uso VAS',
+};
+
+const VAS_SERVICE_LABELS: Record<string, string> = {
+  tracking: 'Tracking del envío',
+  documents: 'Gestión de documentos adjuntos',
+  evidence: 'Evidencia de envío',
+};
+
+const COMMISSION_ACCOUNT_STATUS_LABELS: Record<string, string> = {
+  active: 'Cuenta activa',
+  suspended: 'Cuenta suspendida',
+  closed: 'Cuenta cerrada',
+};
+
+const COMMISSION_TARIFF_TYPE_LABELS: Record<string, string> = {
+  fijo: 'Tarifa fija',
+  porcentaje: 'Porcentaje del flete',
+  por_envio: 'Tarifa por envío',
+  mensual: 'Tarifa mensual',
 };
 
 const DOCUMENT_KIND_LABELS: Record<string, string> = {
@@ -589,6 +615,62 @@ export default function ConfirmacionExitosaPage({ embedded = false }: Props) {
                   <div className="receipt-observations">
                     {receipt.pickup_note && <p><strong>Observación de recogida:</strong> {receipt.pickup_note}</p>}
                     {receipt.reception_observation && <p><strong>Observación de recepción:</strong> {receipt.reception_observation}</p>}
+                  </div>
+                )}
+
+                {receipt.commission_settlements && receipt.commission_settlements.length > 0 && (
+                  <div className="receipt-commissions">
+                    <div className="receipt-commissions-header">
+                      <p className="receipt-eyebrow">Liquidación</p>
+                      <h3>Comisiones del envío</h3>
+                      <p>Tarifas aplicadas según el momento de pago del flete.</p>
+                    </div>
+                    <div className="receipt-commission-list">
+                      {receipt.commission_settlements.map(settlement => (
+                        <article className="receipt-commission-item" key={settlement.id}>
+                          <header className="receipt-commission-header">
+                            <div>
+                              <strong>{settlement.user_name}</strong>
+                              <span>{ROLE_LABELS[settlement.user_role as keyof typeof ROLE_LABELS] || settlement.user_role || 'Usuario'}</span>
+                            </div>
+                            <span className="receipt-commission-status">
+                              {COMMISSION_ACCOUNT_STATUS_LABELS[settlement.account_status] || settlement.account_status}
+                            </span>
+                          </header>
+                          <p className="receipt-commission-meta">
+                            {settlement.charge_kind === 'vas'
+                              ? `VAS · ${VAS_SERVICE_LABELS[settlement.vas_service || ''] || 'Servicio adicional'}`
+                              : COMMISSION_EVENT_LABELS[settlement.event] || settlement.event}
+                            {' · '}
+                            {PAYMENT_TIMING_LABELS[settlement.payment_timing] || settlement.payment_timing}
+                            {settlement.charge_kind === 'vas'
+                              ? ' · Excedente del tope libre'
+                              : ` · Base flete: ${formatMoney(settlement.freight_amount, settlement.freight_currency)}`}
+                          </p>
+                          <div className="receipt-commission-rows">
+                            {settlement.items.map(item => (
+                              <div className="receipt-commission-row" key={item.id}>
+                                <div>
+                                  <strong>{item.tariff_name}</strong>
+                                  <small>
+                                    {COMMISSION_TARIFF_TYPE_LABELS[item.tariff_type] || item.tariff_type}
+                                    {' · '}
+                                    {item.tariff_type === 'porcentaje'
+                                      ? `${Number(item.tariff_value).toLocaleString('es-CO')}%`
+                                      : `USD ${Number(item.tariff_value).toLocaleString('es-CO', { maximumFractionDigits: 2 })}`}
+                                  </small>
+                                </div>
+                                <strong>{formatMoney(item.applied_amount, item.currency)}</strong>
+                              </div>
+                            ))}
+                          </div>
+                          <footer className="receipt-commission-total">
+                            <span>Total liquidado</span>
+                            <strong>{formatMoney(settlement.total_amount, settlement.currency)}</strong>
+                          </footer>
+                        </article>
+                      ))}
+                    </div>
                   </div>
                 )}
               </section>

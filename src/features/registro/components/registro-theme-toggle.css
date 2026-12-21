@@ -1,8 +1,15 @@
-.registro-theme-toggle {
+.registro-top-actions {
   position: fixed;
   top: 18px;
   right: 18px;
   z-index: 25000;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.registro-theme-toggle,
+.registro-exit-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -18,22 +25,26 @@
   transition: border-color .2s, background .2s, color .2s, transform .2s;
 }
 
-.registro-theme-toggle:hover {
+.registro-theme-toggle:hover,
+.registro-exit-button:hover {
   border-color: var(--ec-primary, #6366f1);
   transform: translateY(-1px);
 }
 
-.registro-theme-toggle:focus-visible {
+.registro-theme-toggle:focus-visible,
+.registro-exit-button:focus-visible {
   outline: 2px solid var(--ec-primary-light, #818cf8);
   outline-offset: 2px;
 }
 
-.registro-theme-toggle svg {
+.registro-theme-toggle svg,
+.registro-exit-button svg {
   width: 20px;
   height: 20px;
 }
 
-html[data-theme="light"] .registro-theme-toggle {
+html[data-theme="light"] .registro-theme-toggle,
+html[data-theme="light"] .registro-exit-button {
   background: var(--ec-surface-strong, #fff);
   color: var(--ec-text, #172033);
   border-color: var(--ec-border, rgba(15, 23, 42, .14));
@@ -41,15 +52,20 @@ html[data-theme="light"] .registro-theme-toggle {
 }
 
 @media (max-width: 480px) {
-  .registro-theme-toggle {
+  .registro-top-actions {
     top: 12px;
     right: 12px;
+    gap: 6px;
+  }
+
+  .registro-theme-toggle,
+  .registro-exit-button {
     width: 40px;
     height: 40px;
   }
 }
 
-/* Reserva espacio para que el boton de tema no tape las acciones del gate. */
+/* Reserva espacio para que los botones superiores no tapen las acciones del gate. */
 @media (min-width: 641px) {
-  .registro-gate-header-actions { margin-right: 40px; }
+  .registro-gate-header-actions { margin-right: 96px; }
 }

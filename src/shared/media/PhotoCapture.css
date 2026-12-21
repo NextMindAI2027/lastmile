@@ -1,0 +1,182 @@
+.photo-capture {
+  position: relative;
+  border: 2px dashed rgba(255, 255, 255, 0.15);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.02);
+  transition: border-color 0.25s ease, background 0.25s ease;
+}
+
+.photo-capture:hover {
+  border-color: var(--rp-primary-light, #f9a8d4);
+  background: rgba(236, 72, 153, 0.04);
+}
+
+.photo-capture.has-photo {
+  padding: 10px;
+  border-style: solid;
+  border-color: var(--rp-success, #10b981);
+  background: rgba(16, 185, 129, 0.05);
+}
+
+.photo-capture.is-camera {
+  padding: 10px;
+  border-style: solid;
+  border-color: var(--rp-primary-light, #f9a8d4);
+  background: rgba(236, 72, 153, 0.04);
+}
+
+.photo-capture-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.photo-capture-thumb {
+  position: relative;
+  overflow: hidden;
+  border-radius: 10px;
+}
+
+.photo-capture-preview {
+  display: block;
+  width: 100%;
+  height: 112px;
+  max-height: none;
+  border-radius: 10px;
+  object-fit: cover;
+}
+
+.photo-capture-remove {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: flex;
+  width: 26px;
+  height: 26px;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(239, 68, 68, 0.9);
+  color: #fff;
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.photo-capture-remove:hover {
+  background: var(--rp-danger, #ef4444);
+  transform: scale(1.08);
+}
+
+.photo-capture-remove:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.photo-capture-remove svg {
+  width: 14px;
+  height: 14px;
+}
+
+.photo-capture-camera-wrap {
+  display: grid;
+  gap: 8px;
+}
+
+.photo-capture-camera-wrap[hidden] {
+  display: none !important;
+}
+
+.photo-capture-camera {
+  display: block;
+  width: 100%;
+  max-height: 280px;
+  aspect-ratio: 4 / 3;
+  border-radius: 10px;
+  background: #020617;
+  object-fit: cover;
+}
+
+.photo-capture-actions,
+.photo-capture-camera-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.photo-capture-actions {
+  padding: 12px;
+}
+
+.photo-capture-actions.has-photos {
+  padding: 8px 0 0;
+}
+
+.photo-capture-camera-btn,
+.photo-capture-upload-btn,
+.photo-capture-camera-capture,
+.photo-capture-camera-cancel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  padding: 11px 10px;
+  border-radius: 10px;
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  cursor: pointer;
+  transition: transform 0.15s ease, filter 0.15s ease, background 0.2s ease, border-color 0.2s ease;
+}
+
+.photo-capture-camera-btn,
+.photo-capture-camera-capture {
+  border: 0;
+  background: linear-gradient(135deg, var(--rp-primary, #ec4899), var(--rp-accent, #8b5cf6));
+  color: #ffffff;
+  box-shadow: 0 8px 20px rgba(236, 72, 153, 0.22);
+}
+
+.photo-capture-upload-btn,
+.photo-capture-camera-cancel {
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--rp-text, #f1f5f9);
+}
+
+.photo-capture-camera-btn:hover:not(:disabled),
+.photo-capture-camera-capture:hover:not(:disabled),
+.photo-capture-upload-btn:hover:not(:disabled),
+.photo-capture-camera-cancel:hover:not(:disabled) {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+
+.photo-capture-camera-btn:disabled,
+.photo-capture-camera-capture:disabled,
+.photo-capture-upload-btn:disabled,
+.photo-capture-camera-cancel:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.photo-capture-error {
+  margin: 8px 0 0;
+  padding: 9px 11px;
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  border-radius: 9px;
+  background: rgba(239, 68, 68, 0.1);
+  color: #fca5a5;
+  font-size: 0.74rem;
+  line-height: 1.4;
+}
+
+@media (max-width: 520px) {
+  .photo-capture-actions,
+  .photo-capture-camera-actions {
+    grid-template-columns: 1fr;
+  }
+}

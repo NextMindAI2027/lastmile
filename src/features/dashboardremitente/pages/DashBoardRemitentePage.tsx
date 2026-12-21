@@ -49,6 +49,19 @@ interface ShipmentNavigationDetail {
 
 const TRACKING_ROUTE_TOOLTIP = 'Haz clic para abrir el seguimiento del envío';
 
+function readInitialSenderViewMode(): SenderViewMode {
+  try {
+    const stored = sessionStorage.getItem(SENDER_VIEW_MODE_STORAGE_KEY);
+    if (stored === 'grid' || stored === 'list') return stored;
+  } catch {
+    // sessionStorage puede no estar disponible en navegación privada.
+  }
+  if (typeof window !== 'undefined' && window.matchMedia('(max-width: 1023px)').matches) {
+    return 'grid';
+  }
+  return 'list';
+}
+
 function formatDate(value: string | null | undefined): string {
   if (!value) return '---';
   const date = new Date(value);
@@ -191,13 +204,7 @@ export default function DashBoardRemitentePage({ embedded = false }: Props) {
   const [recipientFilter, setRecipientFilter] = useState('all');
   const [sortKey, setSortKey] = useState<SenderSortKey>('created');
   const [sortAsc, setSortAsc] = useState(false);
-  const [viewMode, setViewModeState] = useState<SenderViewMode>(() => {
-    try {
-      return sessionStorage.getItem(SENDER_VIEW_MODE_STORAGE_KEY) === 'grid' ? 'grid' : 'list';
-    } catch {
-      return 'list';
-    }
-  });
+  const [viewMode, setViewModeState] = useState<SenderViewMode>(readInitialSenderViewMode);
   const [searchQuery, setSearchQuery] = useState('');
   const [toast, setToast] = useState<ToastState>(null);
 

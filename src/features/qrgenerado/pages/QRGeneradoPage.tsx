@@ -10,7 +10,8 @@ import {
   savePickupObservation,
   validatePickup,
 } from '../../../services/auth';
-import { stopMediaStream } from '../../../shared/qr/client';
+import PhotoCapture from '../../../shared/media/PhotoCapture';
+import { preparePhotoDataUrl, type LocalPhoto } from '../../../shared/media/photoCaptureUtils';
 import { buildPickupPayload, formatPickupLocation, locationFromShipment } from '../../../shared/qr/payload';
 import type { PickupLocation } from '../../../shared/qr/payload';
 import { QrStandardCard } from '../../../shared/qr/QrStandard';
@@ -47,37 +48,6 @@ function errorMessage(error: unknown, fallback: string): string {
   return fallback;
 }
 
-function readPickupPhoto(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    if (!file.type.startsWith('image/')) {
-      reject(new Error('Selecciona un archivo de imagen válido.'));
-      return;
-    }
-    const objectUrl = URL.createObjectURL(file);
-    const image = new Image();
-    image.onload = () => {
-      const maxSide = 1280;
-      const scale = Math.min(1, maxSide / Math.max(image.width || 1, image.height || 1));
-      const canvas = document.createElement('canvas');
-      canvas.width = Math.max(1, Math.round((image.width || 1) * scale));
-      canvas.height = Math.max(1, Math.round((image.height || 1) * scale));
-      const context = canvas.getContext('2d');
-      URL.revokeObjectURL(objectUrl);
-      if (!context) {
-        reject(new Error('No fue posible procesar la imagen.'));
-        return;
-      }
-      context.drawImage(image, 0, 0, canvas.width, canvas.height);
-      resolve(canvas.toDataURL('image/jpeg', 0.82));
-    };
-    image.onerror = () => {
-      URL.revokeObjectURL(objectUrl);
-      reject(new Error('No fue posible leer la imagen seleccionada.'));
-    };
-    image.src = objectUrl;
-  });
-}
-
 type ShipmentContext = {
   shipmentId?: string;
   code?: string;
@@ -111,9 +81,8 @@ export default function QRGeneradoPage({
   evidenceRef.current = onSavePickupEvidence;
 
   const [currentShipment, setCurrentShipment] = useState<VisibleShipment | null>(null);
-  const [photo, setPhoto] = useState('');
+  const [photos, setPhotos] = useState<LocalPhoto[]>([]);
   const [location, setLocation] = useState<PickupLocation | null>(null);
-  const [photoError, setPhotoError] = useState('');
   const [locationError, setLocationError] = useState('');
   const [savingEvidence, setSavingEvidence] = useState(false);
   const [evidenceVisible, setEvidenceVisible] = useState(false);
@@ -126,14 +95,8 @@ export default function QRGeneradoPage({
   const [savingNote, setSavingNote] = useState(false);
   const [checkingPickup, setCheckingPickup] = useState(false);
   const [locationBusy, setLocationBusy] = useState(false);
-  const [cameraActive, setCameraActive] = useState(false);
 
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const photoInputRef = useRef<HTMLInputElement>(null);
   const noteInputRef = useRef<HTMLTextAreaElement>(null);
-  const streamRef = useRef<MediaStream | null>(null);
-  const cameraRequestRef = useRef(0);
-  const cameraStartingRef = useRef(false);
   const noteShipmentIdRef = useRef<string | null>(null);
   const qrVisibleRef = useRef(false);
   const pickupValidatedRef = useRef(false);
@@ -168,15 +131,6 @@ export default function QRGeneradoPage({
     return () => document.body.classList.remove('qr-generado-standalone');
   }, [embedded]);
 
-  useEffect(
-    () => () => {
-      cameraRequestRef.current += 1;
-      stopMediaStream(streamRef.current);
-      streamRef.current = null;
-    },
-    [],
-  );
-
   const revealQr = useCallback((
     target: VisibleShipment,
     targetLocation: PickupLocation | null,
@@ -198,9 +152,8 @@ export default function QRGeneradoPage({
     pickupValidatedRef.current = false;
     qrVisibleRef.current = false;
     setCurrentShipment(null);
-    setPhoto('');
+    setPhotos([]);
     setLocation(null);
-    setPhotoError('');
     setLocationError('');
     setSavingEvidence(false);
     setEvidenceVisible(false);
@@ -273,108 +226,6 @@ export default function QRGeneradoPage({
     return () => window.clearTimeout(focusTimer);
   }, [pickupDoneOpen]);
 
-  const stopPickupCamera = useCallback(() => {
-    cameraRequestRef.current += 1;
-    cameraStartingRef.current = false;
-    stopMediaStream(streamRef.current);
-    streamRef.current = null;
-    const video = videoRef.current;
-    if (video) {
-      try {
-        video.pause();
-      } catch {
-        // El navegador pudo haber detenido la reproducción.
-      }
-      video.srcObject = null;
-    }
-    setCameraActive(false);
-  }, []);
-
-  const startPickupCamera = async () => {
-    if (photo || cameraStartingRef.current) return;
-    if (!navigator.mediaDevices?.getUserMedia) {
-      setPhotoError('La cámara no está disponible. Usa “Subir foto” para adjuntar la imagen.');
-      photoInputRef.current?.click();
-      return;
-    }
-
-    cameraStartingRef.current = true;
-    setPhotoError('');
-    const requestId = cameraRequestRef.current + 1;
-    cameraRequestRef.current = requestId;
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 960 } },
-        audio: false,
-      });
-      if (cameraRequestRef.current !== requestId) {
-        stopMediaStream(stream);
-        return;
-      }
-      const video = videoRef.current;
-      if (!video) {
-        stopMediaStream(stream);
-        return;
-      }
-      streamRef.current = stream;
-      video.srcObject = stream;
-      setCameraActive(true);
-      await video.play().catch(() => undefined);
-    } catch (error) {
-      stopPickupCamera();
-      const name = error instanceof DOMException ? error.name : '';
-      setPhotoError(
-        name === 'NotAllowedError'
-          ? 'Permiso de cámara denegado. Puedes subir una foto desde el dispositivo.'
-          : 'No fue posible iniciar la cámara. Usa “Subir foto”.',
-      );
-    } finally {
-      cameraStartingRef.current = false;
-    }
-  };
-
-  const capturePickupPhoto = () => {
-    const video = videoRef.current;
-    if (!video || !video.videoWidth || !video.videoHeight) {
-      setPhotoError('La cámara todavía no está lista.');
-      return;
-    }
-    const maxSide = 1280;
-    const scale = Math.min(1, maxSide / Math.max(video.videoWidth, video.videoHeight));
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.max(1, Math.round(video.videoWidth * scale));
-    canvas.height = Math.max(1, Math.round(video.videoHeight * scale));
-    const context = canvas.getContext('2d');
-    if (!context) {
-      setPhotoError('No fue posible capturar la fotografía.');
-      return;
-    }
-    context.drawImage(video, 0, 0, canvas.width, canvas.height);
-    const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
-    stopPickupCamera();
-    setPhoto(dataUrl);
-    setPhotoError('');
-    showToast('Fotografía de recogida capturada', 'success');
-  };
-
-  const handlePhotoFile = async (file: File) => {
-    try {
-      const dataUrl = await readPickupPhoto(file);
-      stopPickupCamera();
-      setPhoto(dataUrl);
-      setPhotoError('');
-      showToast('Fotografía de recogida cargada', 'success');
-    } catch (error) {
-      setPhotoError(errorMessage(error, 'No fue posible cargar la foto'));
-    }
-  };
-
-  const changePhoto = () => {
-    setPhoto('');
-    setPhotoError('');
-    stopPickupCamera();
-  };
-
   const requestLocation = async () => {
     if (!navigator.geolocation) {
       setLocationError('Este navegador no permite obtener la ubicación.');
@@ -413,24 +264,24 @@ export default function QRGeneradoPage({
   };
 
   const locationText = formatPickupLocation(location);
-  const hasPhoto = Boolean(photo);
+  const hasPhoto = photos.length > 0;
   const hasLocation = Boolean(locationText);
   const canContinue = hasPhoto && hasLocation && !savingEvidence;
 
   const evidenceStatus = savingEvidence
-    ? 'Guardando la foto y la ubicación…'
+    ? 'Guardando las fotografías y la ubicación…'
     : hasPhoto && hasLocation
       ? 'Todo listo. El QR incluirá la ubicación registrada.'
       : !hasPhoto && !hasLocation
-        ? 'Completa la foto y la ubicación para continuar.'
+        ? 'Completa las fotografías y la ubicación para continuar.'
         : !hasPhoto
           ? 'Falta tomar la fotografía del paquete.'
           : 'Falta registrar la ubicación de recogida.';
 
   const saveAndRevealQr = async () => {
     if (savingEvidence) return;
-    if (!photo) {
-      setPhotoError('Debes tomar o subir una fotografía del paquete.');
+    if (photos.length === 0) {
+      showToast('Debes tomar o subir al menos una fotografía del paquete.', 'warning');
       return;
     }
     if (!location) {
@@ -449,9 +300,12 @@ export default function QRGeneradoPage({
 
     setSavingEvidence(true);
     try {
+      const photoDataUrls = await Promise.all(
+        photos.map(photo => preparePhotoDataUrl(photo.file)),
+      );
       const saveEvidence = evidenceRef.current ?? defaultSavePickupEvidence;
       const updated = await saveEvidence(shipmentId, {
-        photoDataUrl: photo,
+        photoDataUrls,
         latitude: location.lat,
         longitude: location.lng,
         accuracyM: location.accuracy,
@@ -599,8 +453,8 @@ export default function QRGeneradoPage({
               <h3>FOTO Y UBICACIÓN DE RECOGIDA</h3>
             </div>
             <p className="pickup-evidence-copy">
-              Antes de mostrar el código de recogida debes fotografiar el paquete y registrar la ubicación.
-              Las coordenadas se incluirán en el QR que leerá el transportador.
+              Antes de mostrar el código de recogida debes fotografiar el paquete (puedes tomar varias fotografías)
+              y registrar la ubicación. Las coordenadas se incluirán en el QR que leerá el transportador.
             </p>
 
             <div className="pickup-evidence-grid">
@@ -608,86 +462,16 @@ export default function QRGeneradoPage({
                 <div className="pickup-evidence-step-head">
                   <span className="pickup-evidence-step-number">1</span>
                   <div>
-                    <h4 id="pickupPhotoTitle">Fotografía del paquete</h4>
-                    <p>Toma la foto en el lugar de recogida, con el paquete completo y visible.</p>
+                    <h4 id="pickupPhotoTitle">Fotografías del paquete</h4>
+                    <p>Toma una o varias fotos en el lugar de recogida, con el paquete completo y visible.</p>
                   </div>
                 </div>
 
-                {photo ? (
-                  <div className="pickup-photo-preview" id="pickupPhotoPreviewWrap">
-                    <img id="pickupPhotoPreview" src={photo} alt="Fotografía del paquete para la recogida" />
-                    <button className="pickup-evidence-link" id="pickupPhotoChange" type="button" onClick={changePhoto}>
-                      Cambiar foto
-                    </button>
-                  </div>
-                ) : (
-                  <div className="pickup-camera-stage" id="pickupCameraStage">
-                    <video
-                      id="pickupCameraVideo"
-                      ref={videoRef}
-                      playsInline
-                      muted
-                      autoPlay
-                      hidden={!cameraActive}
-                      aria-label="Cámara para fotografiar el paquete"
-                    />
-                    {!cameraActive && (
-                      <div className="pickup-camera-placeholder" id="pickupCameraPlaceholder">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                          <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
-                          <circle cx="12" cy="13" r="4" />
-                        </svg>
-                        <span>Inicia la cámara o sube una foto del paquete.</span>
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                <div className="pickup-evidence-actions">
-                  {!photo && !cameraActive && (
-                    <button
-                      className="btn btn-secondary pickup-evidence-action"
-                      id="pickupCameraStart"
-                      type="button"
-                      onClick={() => {
-                        void startPickupCamera();
-                      }}
-                    >
-                      Iniciar cámara
-                    </button>
-                  )}
-                  {!photo && cameraActive && (
-                    <button
-                      className="btn btn-secondary pickup-evidence-action"
-                      id="pickupCameraCapture"
-                      type="button"
-                      onClick={capturePickupPhoto}
-                    >
-                      Capturar foto
-                    </button>
-                  )}
-                  <label className="pickup-evidence-upload" htmlFor="pickupPhotoInput">
-                    Subir foto
-                  </label>
-                  <input
-                    ref={photoInputRef}
-                    id="pickupPhotoInput"
-                    type="file"
-                    accept="image/*"
-                    capture="environment"
-                    hidden
-                    onChange={event => {
-                      const file = event.target.files?.[0];
-                      event.target.value = '';
-                      if (file) void handlePhotoFile(file);
-                    }}
-                  />
-                </div>
-                {photoError && (
-                  <p className="pickup-evidence-error" id="pickupPhotoError">
-                    {photoError}
-                  </p>
-                )}
+                <PhotoCapture
+                  photos={photos}
+                  onChange={setPhotos}
+                  onNotify={showToast}
+                />
               </section>
 
               <section className="pickup-evidence-step" aria-labelledby="pickupLocationTitle">

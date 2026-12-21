@@ -26,6 +26,7 @@ import DeliveryDate, {
   type DeliveryDateError,
   type DeliveryDateValue,
 } from '../components/deliveryDate';
+import FloatingField from '../components/FloatingField';
 import { creacionsolicitudentregaService } from '../services/creacionsolicitudentrega.service';
 import {
   clearSession,
@@ -98,8 +99,8 @@ const TOTAL_STEPS = 5;
 const STEP_NUMBERS: Step[] = [1, 2, 3, 4, 5];
 
 const STEP_FIELDS: Record<Step, FieldKey[]> = {
-  1: ['description', 'weight', 'declaredValue'],
-  2: ['originAddress', 'senderName', 'senderPhone'],
+  1: ['originAddress', 'senderName', 'senderPhone'],
+  2: ['description', 'weight', 'declaredValue'],
   3: [
     'destinationAddress',
     'recipientName',
@@ -304,11 +305,11 @@ function DollarIcon() {
   );
 }
 
-function SectionHeader({ icon, title }: { icon: ReactNode; title: ReactNode }) {
+function SectionHeader({ title, action }: { title: ReactNode; action?: ReactNode }) {
   return (
     <div className="section-header">
-      <div className="section-icon">{icon}</div>
       <div className="section-title">{title}</div>
+      {action}
     </div>
   );
 }
@@ -363,6 +364,7 @@ export default function CreacionSolicitudEntregaPage({
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [warningOpen, setWarningOpen] = useState(false);
   const [warningLabels, setWarningLabels] = useState<string[]>([]);
+  const [weightLimitOpen, setWeightLimitOpen] = useState(false);
   const [addressTarget, setAddressTarget] = useState<AddressTarget | null>(null);
   const [addressStandardWarningTarget, setAddressStandardWarningTarget] = useState<AddressTarget | null>(null);
 
@@ -382,8 +384,8 @@ export default function CreacionSolicitudEntregaPage({
   const packageSingular = isCargo ? 'la carga' : 'el paquete';
   const packageInformationTitle = isCargo ? '[Información de la Carga]' : '[Información del Paquete]';
   const stepLabels: ReactNode[] = [
-    isCargo ? <>Datos de la<br />Carga</> : <>Datos del<br />Paquete</>,
     <>Datos del<br />Remitente</>,
+    isCargo ? <>Datos de la<br />Carga</> : <>Datos del<br />Paquete</>,
     <>Datos del<br />Destinatario</>,
     <>Adjuntos<br />Envío</>,
     <>Pago<br />Flete</>,
@@ -568,7 +570,7 @@ export default function CreacionSolicitudEntregaPage({
 
   const invalidAddressForStep = (step: Step): AddressTarget | null => {
     if (
-      step === 2
+      step === 1
       && originAddress.trim()
       && (!structuredAddressMatches(originAddress, originAddressData) || !validateAddress(originAddress).isValid)
     ) {
@@ -646,13 +648,13 @@ export default function CreacionSolicitudEntregaPage({
       if (!result.focusSelector) result.focusSelector = focusSelectorForField(key);
     };
 
-    if (step === 1) {
+    if (step === 2) {
       if (!description.trim()) fail('description', 'Descripción');
       if (!weight.trim() || !Number.isFinite(Number(weight))) fail('weight', 'Peso (kg)');
       if (!declaredValue.trim()) fail('declaredValue', 'Valor Declarado');
     }
 
-    if (step === 2) {
+    if (step === 1) {
       if (!originAddress.trim()) {
         fail('originAddress', 'Dirección de Origen');
       } else if (!structuredAddressMatches(originAddress, originAddressData) || !validateAddress(originAddress).isValid) {
@@ -724,6 +726,10 @@ export default function CreacionSolicitudEntregaPage({
   };
 
   const handleNext = () => {
+    if (currentStep === 2 && !isCargo && Number(weight) > 32) {
+      setWeightLimitOpen(true);
+      return;
+    }
     const result = validateStep(currentStep);
     applyStepValidation(currentStep, result);
     if (!result.valid) {
@@ -820,6 +826,12 @@ export default function CreacionSolicitudEntregaPage({
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (isSubmitting) return;
+
+    if (!isCargo && Number(weight) > 32) {
+      setCurrentStep(2);
+      setWeightLimitOpen(true);
+      return;
+    }
 
     for (const step of STEP_NUMBERS) {
       const result = validateStep(step);
@@ -1087,6 +1099,41 @@ export default function CreacionSolicitudEntregaPage({
       </div>
 
       <div
+        className={`modal-overlay${weightLimitOpen ? ' active' : ''}`}
+        id="weightLimitOverlay"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="weightLimitTitle"
+        aria-hidden={!weightLimitOpen}
+        onClick={event => {
+          if (event.target === event.currentTarget) setWeightLimitOpen(false);
+        }}
+      >
+        <div className="modal warning-modal weight-limit-modal">
+          <div className="modal-header">
+            <h3 id="weightLimitTitle">
+              <WarningIcon />
+              Límite de peso
+            </h3>
+            <button
+              type="button"
+              className="modal-close"
+              id="weightLimitClose"
+              aria-label="Cerrar aviso de peso"
+              onClick={() => setWeightLimitOpen(false)}
+            >
+              <CloseIcon />
+            </button>
+          </div>
+          <div className="modal-body">
+            <p id="weightLimitMessage">
+              Paquetes de más de 32 Kg, son considerados como carga, ya no se califican como paquetería, utilice la opción de carga para un viaje.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div
         className={`modal-overlay${confirmationOpen ? ' active' : ''}`}
         id="confirmationOverlay"
         role="dialog"
@@ -1112,6 +1159,13 @@ export default function CreacionSolicitudEntregaPage({
                   </button>
                 </div>
               </div>
+            </div>
+
+            <div className="confirmation-inline-action">
+              <button type="button" className="btn btn-secondary" id="acceptConfirmationInlineBtn" onClick={acceptConfirmation}>
+                <HomeIcon />
+                <span>Aceptar</span>
+              </button>
             </div>
 
             <div className="confirmation-summary">
@@ -1225,134 +1279,148 @@ export default function CreacionSolicitudEntregaPage({
 
         <div className="form-card">
           <form ref={formRef} id="shipmentForm" className="app-form" noValidate onSubmit={handleSubmit}>
-            <div className={`form-section${currentStep === 1 ? ' active' : ''}`} data-section="1">
-              <SectionHeader icon={<PackageIcon />} title={packageInformationTitle} />
+            <div className={`form-section${currentStep === 2 ? ' active' : ''}`} data-section="2">
+              <SectionHeader title={packageInformationTitle} />
 
               <div className="form-group">
-                <label className="form-label" htmlFor="description">Descripción <span className="required">*</span></label>
-                <textarea
-                  ref={descriptionRef}
-                  className={`form-textarea${fieldErrors.description ? ' error' : ''}`}
-                  id="description"
-                  name="description"
-                  rows={1}
-                  placeholder="Ej: Caja con documentos y equipos electrónicos"
-                  value={description}
-                  onChange={event => {
-                    setDescription(event.target.value);
-                    clearFieldErrors('description');
-                  }}
-                  required
-                />
+                <FloatingField htmlFor="description" label={<>Descripción <span className="required">*</span></>} multiline>
+                  <textarea
+                    ref={descriptionRef}
+                    className={`form-textarea${fieldErrors.description ? ' error' : ''}`}
+                    id="description"
+                    name="description"
+                    rows={1}
+                    placeholder="Ej: Caja con documentos y equipos electrónicos"
+                    value={description}
+                    onChange={event => {
+                      setDescription(event.target.value);
+                      clearFieldErrors('description');
+                    }}
+                    required
+                  />
+                </FloatingField>
               </div>
 
               <div className="form-row cols-4">
                 <div className="form-group">
-                  <label className="form-label" htmlFor="weight">Peso (kg) <span className="required">*</span></label>
-                  <input
-                    type="number"
-                    className={`form-input${fieldErrors.weight ? ' error' : ''}`}
-                    id="weight"
-                    name="weight"
-                    placeholder="15.5"
-                    step="0.1"
-                    value={weight}
-                    onChange={event => {
-                      setWeight(event.target.value);
-                      clearFieldErrors('weight');
-                    }}
-                    required
-                  />
+                  <FloatingField htmlFor="weight" label={<>Peso (kg) <span className="required">*</span></>}>
+                    <input
+                      type="number"
+                      className={`form-input${fieldErrors.weight ? ' error' : ''}`}
+                      id="weight"
+                      name="weight"
+                      placeholder="15.5"
+                      step="0.1"
+                      value={weight}
+                      onChange={event => {
+                        const nextWeight = event.target.value;
+                        setWeight(nextWeight);
+                        clearFieldErrors('weight');
+                        if (!isCargo && Number(nextWeight) > 32) {
+                          setWeightLimitOpen(true);
+                        }
+                      }}
+                      required
+                    />
+                  </FloatingField>
                 </div>
                 <div className="form-group">
-                  <label className="form-label" htmlFor="length">Largo (cm)</label>
-                  <input
-                    type="number"
-                    className="form-input"
-                    id="length"
-                    step="0.1"
-                    value={length}
-                    onChange={event => setLength(event.target.value)}
-                  />
+                  <FloatingField htmlFor="length" label="Largo (cm)">
+                    <input
+                      type="number"
+                      className="form-input"
+                      id="length"
+                      step="0.1"
+                      placeholder="Ej: 30"
+                      value={length}
+                      onChange={event => setLength(event.target.value)}
+                    />
+                  </FloatingField>
                 </div>
                 <div className="form-group">
-                  <label className="form-label" htmlFor="width">Ancho (cm)</label>
-                  <input
-                    type="number"
-                    className="form-input"
-                    id="width"
-                    step="0.1"
-                    value={width}
-                    onChange={event => setWidth(event.target.value)}
-                  />
+                  <FloatingField htmlFor="width" label="Ancho (cm)">
+                    <input
+                      type="number"
+                      className="form-input"
+                      id="width"
+                      step="0.1"
+                      placeholder="Ej: 20"
+                      value={width}
+                      onChange={event => setWidth(event.target.value)}
+                    />
+                  </FloatingField>
                 </div>
                 <div className="form-group">
-                  <label className="form-label" htmlFor="height">Alto (cm)</label>
-                  <input
-                    type="number"
-                    className="form-input"
-                    id="height"
-                    step="0.1"
-                    value={height}
-                    onChange={event => setHeight(event.target.value)}
-                  />
+                  <FloatingField htmlFor="height" label="Alto (cm)">
+                    <input
+                      type="number"
+                      className="form-input"
+                      id="height"
+                      step="0.1"
+                      placeholder="Ej: 15"
+                      value={height}
+                      onChange={event => setHeight(event.target.value)}
+                    />
+                  </FloatingField>
                 </div>
               </div>
 
               <div className="form-row cols-2">
                 <div className="form-group">
-                  <label className="form-label" htmlFor="declaredValue">Valor Declarado <span className="required">*</span></label>
-                  <input
-                    type="text"
-                    className={`form-input${fieldErrors.declaredValue ? ' error' : ''}`}
-                    id="declaredValue"
-                    name="declaredValue"
-                    placeholder="$ 2.500.000"
-                    value={declaredValue}
-                    onChange={event => {
-                      setDeclaredValue(formatDeclaredValue(event.target.value));
-                      clearFieldErrors('declaredValue');
-                    }}
-                    onBlur={() => setDeclaredValue(formatDeclaredValue(declaredValue))}
-                    required
-                  />
+                  <FloatingField htmlFor="declaredValue" label={<>Valor Declarado <span className="required">*</span></>}>
+                    <input
+                      type="text"
+                      className={`form-input${fieldErrors.declaredValue ? ' error' : ''}`}
+                      id="declaredValue"
+                      name="declaredValue"
+                      placeholder="$ 2.500.000"
+                      value={declaredValue}
+                      onChange={event => {
+                        setDeclaredValue(formatDeclaredValue(event.target.value));
+                        clearFieldErrors('declaredValue');
+                      }}
+                      onBlur={() => setDeclaredValue(formatDeclaredValue(declaredValue))}
+                      required
+                    />
+                  </FloatingField>
                 </div>
                 <div className="form-group">
-                  <label className="form-label" htmlFor="distanceKm">Distancia estimada (km)</label>
-                  <input
-                    type="number"
-                    className="form-input"
-                    id="distanceKm"
-                    name="distanceKm"
-                    placeholder="Ej: 395"
-                    step="0.1"
-                    min="0"
-                    value={distanceKm}
-                    onChange={event => setDistanceKm(event.target.value)}
-                  />
-                  <div className="form-hint">Ayuda a los transportistas a calcular su oferta.</div>
+                  <FloatingField htmlFor="distanceKm" label="Distancia estimada (km)">
+                    <input
+                      type="number"
+                      className="form-input"
+                      id="distanceKm"
+                      name="distanceKm"
+                      placeholder="Ej: 395"
+                      step="0.1"
+                      min="0"
+                      value={distanceKm}
+                      onChange={event => setDistanceKm(event.target.value)}
+                    />
+                  </FloatingField>
                 </div>
               </div>
 
               <div className="form-group">
-                <label className="form-label" htmlFor="preferredCarrier">Transportador preferente (opcional)</label>
-                <select
-                  className="form-input"
-                  id="preferredCarrier"
-                  name="preferredCarrier"
-                  value={preferredCarrierId}
-                  onChange={event => setPreferredCarrierId(event.target.value)}
-                  disabled={carrierStatus === 'loading'}
-                >
-                  <option value="">Sin preferencia: todos los transportistas pueden pujar</option>
-                  {carriers.map(carrier => (
-                    <option value={carrier.id} key={carrier.id}>
-                      {carrier.name}
-                      {carrier.company ? ` · ${carrier.company}` : ''}
-                      {carrier.rating_count > 0 ? ` · Calificación ${carrier.rating_avg.toFixed(1)}` : ''}
-                    </option>
-                  ))}
-                </select>
+                <FloatingField htmlFor="preferredCarrier" label="Transportador preferente (opcional)" alwaysFloat>
+                  <select
+                    className="form-input"
+                    id="preferredCarrier"
+                    name="preferredCarrier"
+                    value={preferredCarrierId}
+                    onChange={event => setPreferredCarrierId(event.target.value)}
+                    disabled={carrierStatus === 'loading'}
+                  >
+                    <option value="">Sin preferencia: todos los transportistas pueden pujar</option>
+                    {carriers.map(carrier => (
+                      <option value={carrier.id} key={carrier.id}>
+                        {carrier.name}
+                        {carrier.company ? ` · ${carrier.company}` : ''}
+                        {carrier.rating_count > 0 ? ` · Calificación ${carrier.rating_avg.toFixed(1)}` : ''}
+                      </option>
+                    ))}
+                  </select>
+                </FloatingField>
                 <div className="form-hint">
                   {carrierStatus === 'error'
                     ? 'No se pudo cargar la lista de transportadores; el envío quedará abierto a puja.'
@@ -1365,31 +1433,32 @@ export default function CreacionSolicitudEntregaPage({
               </div>
             </div>
 
-            <div className={`form-section${currentStep === 2 ? ' active' : ''}`} data-section="2">
-              <SectionHeader icon={<UserIcon />} title="Datos del Remitente" />
+            <div className={`form-section${currentStep === 1 ? ' active' : ''}`} data-section="1">
+              <SectionHeader title="Datos del Remitente" />
 
               <div className="form-group">
-                <label className="form-label" htmlFor="originAddress">Dirección de Origen <span className="required">*</span></label>
                 <div className="address-field-row">
-                  <input
-                    type="text"
-                    className={`form-input${fieldErrors.originAddress ? ' error' : ''}`}
-                    id="originAddress"
-                    name="originAddress"
-                    placeholder="KR 7 # 45-12, Bogotá D.C."
-                    value={originAddress}
-                    onChange={event => {
-                      setOriginAddress(event.target.value);
-                      setOriginAddressData(null);
-                      clearFieldErrors('originAddress');
-                    }}
-                    onBlur={event => {
-                      const next = event.relatedTarget as HTMLElement | null;
-                      if (next?.id === 'originAddressValidate') return;
-                      checkAddressStandard('originAddress');
-                    }}
-                    required
-                  />
+                  <FloatingField htmlFor="originAddress" label={<>Dirección de Origen <span className="required">*</span></>}>
+                    <input
+                      type="text"
+                      className={`form-input${fieldErrors.originAddress ? ' error' : ''}`}
+                      id="originAddress"
+                      name="originAddress"
+                      placeholder="KR 7 # 45-12, Bogotá D.C."
+                      value={originAddress}
+                      onChange={event => {
+                        setOriginAddress(event.target.value);
+                        setOriginAddressData(null);
+                        clearFieldErrors('originAddress');
+                      }}
+                      onBlur={event => {
+                        const next = event.relatedTarget as HTMLElement | null;
+                        if (next?.id === 'originAddressValidate') return;
+                        checkAddressStandard('originAddress');
+                      }}
+                      required
+                    />
+                  </FloatingField>
                   <button
                     type="button"
                     className="address-validate-btn"
@@ -1405,53 +1474,64 @@ export default function CreacionSolicitudEntregaPage({
 
               <div className="contact-row">
                 <div className="form-group">
-                  <label className="form-label" htmlFor="senderName">Contacto <span className="required">*</span></label>
-                  <input
-                    type="text"
-                    className={`form-input${fieldErrors.senderName ? ' error' : ''}`}
-                    id="senderName"
-                    name="senderName"
-                    placeholder="Juan Pérez"
-                    value={senderName}
-                    onChange={event => {
-                      setSenderName(event.target.value);
-                      clearFieldErrors('senderName');
-                    }}
-                    required
-                  />
+                  <FloatingField htmlFor="senderName" label={<>Contacto <span className="required">*</span></>}>
+                    <input
+                      type="text"
+                      className={`form-input${fieldErrors.senderName ? ' error' : ''}`}
+                      id="senderName"
+                      name="senderName"
+                      placeholder="Juan Pérez"
+                      value={senderName}
+                      onChange={event => {
+                        setSenderName(event.target.value);
+                        clearFieldErrors('senderName');
+                      }}
+                      required
+                    />
+                  </FloatingField>
                 </div>
                 <div className="form-group">
-                  <label className="form-label" htmlFor="senderPhone">Teléfono <span className="required">*</span></label>
-                  <input
-                    type="tel"
-                    className={`form-input${fieldErrors.senderPhone ? ' error' : ''}`}
-                    id="senderPhone"
-                    name="senderPhone"
-                    placeholder="3001234567"
-                    inputMode="numeric"
-                    autoComplete="tel-national"
-                    value={senderPhone}
-                    onChange={event => {
-                      const value = sanitizePhoneInput(event.target.value);
-                      setSenderPhone(value);
-                      if (isValidPhone(value)) clearFieldErrors('senderPhone');
-                    }}
-                    required
-                  />
+                  <FloatingField htmlFor="senderPhone" label={<>Teléfono <span className="required">*</span></>}>
+                    <input
+                      type="tel"
+                      className={`form-input${fieldErrors.senderPhone ? ' error' : ''}`}
+                      id="senderPhone"
+                      name="senderPhone"
+                      placeholder="3001234567"
+                      inputMode="numeric"
+                      autoComplete="tel-national"
+                      value={senderPhone}
+                      onChange={event => {
+                        const value = sanitizePhoneInput(event.target.value);
+                        setSenderPhone(value);
+                        if (isValidPhone(value)) clearFieldErrors('senderPhone');
+                      }}
+                      required
+                    />
+                  </FloatingField>
                 </div>
               </div>
             </div>
 
             <div className={`form-section${currentStep === 3 ? ' active' : ''}`} data-section="3">
-              <SectionHeader icon={<MapPinIcon />} title="Datos del Destinatario" />
+              <SectionHeader
+                title="Datos del Destinatario"
+                action={(
+                  <button
+                    type="button"
+                    className="prev-shipments-btn prev-shipments-icon-btn"
+                    id="prevShipmentsBtn"
+                    onClick={openPreviousShipments}
+                    aria-label="Envío Anterior"
+                    title="Envío Anterior"
+                  >
+                    <CopyIcon />
+                  </button>
+                )}
+              />
 
-              <div className="recipient-top-row">
-                <button type="button" className="prev-shipments-btn" id="prevShipmentsBtn" onClick={openPreviousShipments}>
-                  <FileTextIcon />
-                  Envío Anterior
-                </button>
-                <div className="form-group">
-                  <label className="form-label" htmlFor="recipientEmail">Correo del destinatario <span className="required">*</span></label>
+              <div className="form-group">
+                <FloatingField htmlFor="recipientEmail" label={<>Correo del destinatario <span className="required">*</span></>}>
                   <input
                     type="email"
                     className={`form-input${fieldErrors.recipientEmail ? ' error' : ''}`}
@@ -1467,7 +1547,7 @@ export default function CreacionSolicitudEntregaPage({
                     }}
                     required
                   />
-                </div>
+                </FloatingField>
               </div>
               <div
                 className="recipient-lookup-hint"
@@ -1480,27 +1560,28 @@ export default function CreacionSolicitudEntregaPage({
               </div>
 
               <div className="form-group">
-                <label className="form-label" htmlFor="destinationAddress">Dirección de Destino <span className="required">*</span></label>
                 <div className="address-field-row">
-                  <input
-                    type="text"
-                    className={`form-input${fieldErrors.destinationAddress ? ' error' : ''}`}
-                    id="destinationAddress"
-                    name="destinationAddress"
-                    placeholder="Cra 45 # 10-20, Medellín"
-                    value={destinationAddress}
-                    onChange={event => {
-                      setDestinationAddress(event.target.value);
-                      setDestinationAddressData(null);
-                      clearFieldErrors('destinationAddress');
-                    }}
-                    onBlur={event => {
-                      const next = event.relatedTarget as HTMLElement | null;
-                      if (next?.id === 'destinationAddressValidate') return;
-                      checkAddressStandard('destinationAddress');
-                    }}
-                    required
-                  />
+                  <FloatingField htmlFor="destinationAddress" label={<>Dirección de Destino <span className="required">*</span></>}>
+                    <input
+                      type="text"
+                      className={`form-input${fieldErrors.destinationAddress ? ' error' : ''}`}
+                      id="destinationAddress"
+                      name="destinationAddress"
+                      placeholder="Cra 45 # 10-20, Medellín"
+                      value={destinationAddress}
+                      onChange={event => {
+                        setDestinationAddress(event.target.value);
+                        setDestinationAddressData(null);
+                        clearFieldErrors('destinationAddress');
+                      }}
+                      onBlur={event => {
+                        const next = event.relatedTarget as HTMLElement | null;
+                        if (next?.id === 'destinationAddressValidate') return;
+                        checkAddressStandard('destinationAddress');
+                      }}
+                      required
+                    />
+                  </FloatingField>
                   <button
                     type="button"
                     className="address-validate-btn"
@@ -1509,46 +1590,48 @@ export default function CreacionSolicitudEntregaPage({
                     onClick={() => setAddressTarget('destinationAddress')}
                   >
                     <MapPinIcon />
-                    Validar
+                    <span className="address-validate-text">Validar</span>
                   </button>
                 </div>
               </div>
 
               <div className="contact-row">
                 <div className="form-group">
-                  <label className="form-label" htmlFor="recipientName">Contacto <span className="required">*</span></label>
-                  <input
-                    type="text"
-                    className={`form-input${fieldErrors.recipientName ? ' error' : ''}`}
-                    id="recipientName"
-                    name="recipientName"
-                    placeholder="María Gómez"
-                    value={recipientName}
-                    onChange={event => {
-                      setRecipientName(event.target.value);
-                      clearFieldErrors('recipientName');
-                    }}
-                    required
-                  />
+                  <FloatingField htmlFor="recipientName" label={<>Contacto <span className="required">*</span></>}>
+                    <input
+                      type="text"
+                      className={`form-input${fieldErrors.recipientName ? ' error' : ''}`}
+                      id="recipientName"
+                      name="recipientName"
+                      placeholder="María Gómez"
+                      value={recipientName}
+                      onChange={event => {
+                        setRecipientName(event.target.value);
+                        clearFieldErrors('recipientName');
+                      }}
+                      required
+                    />
+                  </FloatingField>
                 </div>
                 <div className="form-group">
-                  <label className="form-label" htmlFor="recipientPhone">Teléfono <span className="required">*</span></label>
-                  <input
-                    type="tel"
-                    className={`form-input${fieldErrors.recipientPhone ? ' error' : ''}`}
-                    id="recipientPhone"
-                    name="recipientPhone"
-                    placeholder="3109876543"
-                    inputMode="numeric"
-                    autoComplete="tel-national"
-                    value={recipientPhone}
-                    onChange={event => {
-                      const value = sanitizePhoneInput(event.target.value);
-                      setRecipientPhone(value);
-                      if (isValidPhone(value)) clearFieldErrors('recipientPhone');
-                    }}
-                    required
-                  />
+                  <FloatingField htmlFor="recipientPhone" label={<>Teléfono <span className="required">*</span></>}>
+                    <input
+                      type="tel"
+                      className={`form-input${fieldErrors.recipientPhone ? ' error' : ''}`}
+                      id="recipientPhone"
+                      name="recipientPhone"
+                      placeholder="3109876543"
+                      inputMode="numeric"
+                      autoComplete="tel-national"
+                      value={recipientPhone}
+                      onChange={event => {
+                        const value = sanitizePhoneInput(event.target.value);
+                        setRecipientPhone(value);
+                        if (isValidPhone(value)) clearFieldErrors('recipientPhone');
+                      }}
+                      required
+                    />
+                  </FloatingField>
                 </div>
               </div>
 
@@ -1559,12 +1642,12 @@ export default function CreacionSolicitudEntregaPage({
 
             <div className={`form-section${currentStep === 4 ? ' active' : ''}`} data-section="4">
               <div id="uploadFilesHost">
-                <UploadFiles ref={uploadFilesRef} />
+                <UploadFiles ref={uploadFilesRef} floatingLabels />
               </div>
             </div>
 
             <div className={`form-section${currentStep === 5 ? ' active' : ''}`} data-section="5">
-              <SectionHeader icon={<CardIcon />} title="Pago del Flete" />
+              <SectionHeader title="Pago del Flete" />
 
               <div className="form-group">
                 <label className="form-label">Momento del pago <span className="required">*</span></label>
@@ -1696,17 +1779,18 @@ export default function CreacionSolicitudEntregaPage({
               <div className="form-hint">Esta información se comparte con el transportista para coordinar el pago del flete.</div>
 
               <div className="form-group">
-                <label className="form-label" htmlFor="paymentObservation">Observación del pago</label>
-                <textarea
-                  className="form-textarea"
-                  id="paymentObservation"
-                  name="paymentObservation"
-                  rows={3}
-                  maxLength={1000}
-                  placeholder="Ej: Acordar el pago con el transportista al momento de la recogida"
-                  value={paymentObservation}
-                  onChange={event => setPaymentObservation(event.target.value)}
-                />
+                <FloatingField htmlFor="paymentObservation" label="Observación del pago" multiline>
+                  <textarea
+                    className="form-textarea"
+                    id="paymentObservation"
+                    name="paymentObservation"
+                    rows={3}
+                    maxLength={1000}
+                    placeholder="Ej: Acordar el pago con el transportista al momento de la recogida"
+                    value={paymentObservation}
+                    onChange={event => setPaymentObservation(event.target.value)}
+                  />
+                </FloatingField>
                 <div className="form-hint">Opcional. Se guardará en la transición de estado del envío.</div>
               </div>
             </div>

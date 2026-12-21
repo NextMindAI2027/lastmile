@@ -2301,11 +2301,29 @@ html[data-theme="light"] .shipping-route-bid-detail-list li { background: rgba(1
   background: #000;
 }
 
+.route-pickup-camera-wrap[hidden] {
+  display: none !important;
+}
+
 .route-pickup-camera {
   display: block;
   width: 100%;
   max-height: 240px;
   object-fit: cover;
+}
+
+.route-pickup-camera-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 8px;
+  background: rgba(6, 12, 28, 0.86);
+}
+
+.route-pickup-camera-actions .shipping-route-primary,
+.route-pickup-camera-actions .shipping-route-secondary {
+  width: 100%;
+  min-width: 0;
 }
 
 .route-pickup-actions {
@@ -2320,6 +2338,48 @@ html[data-theme="light"] .shipping-route-bid-detail-list li { background: rgba(1
 .route-pickup-photo-preview {
   display: grid;
   gap: 8px;
+}
+
+.route-pickup-photo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 8px;
+}
+
+.route-pickup-photo-item {
+  position: relative;
+  overflow: hidden;
+  border-radius: 10px;
+  border: 1px solid var(--ec-border);
+  background: rgba(0, 0, 0, 0.25);
+}
+
+.route-pickup-photo-item img {
+  display: block;
+  width: 100%;
+  height: 92px;
+  object-fit: cover;
+}
+
+.route-pickup-photo-remove {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  padding: 3px 7px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 7px;
+  background: rgba(10, 14, 39, 0.85);
+  color: #fff;
+  font: inherit;
+  font-size: 0.64rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.route-pickup-photo-count {
+  margin: 0;
+  color: var(--ec-muted);
+  font-size: 0.7rem;
 }
 
 .route-pickup-photo-preview img {

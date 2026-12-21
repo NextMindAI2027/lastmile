@@ -28,27 +28,29 @@ import {
   displayWeight,
   formatDeliveredAt,
 } from '../services/confirmacionrecepcion.service';
+import {
+  MAX_EVIDENCE_PHOTOS,
+  capturePhotoFileFromVideo,
+  preparePhotoDataUrl,
+  type LocalPhoto,
+} from '../../../shared/media/photoCaptureUtils';
 import './confirmacion-recepcion.css';
 
 const CHECKLIST_ITEMS: Array<{ key: ReceptionChecklistKey; label: string }> = [
   { key: 'packagingIntact', label: 'El empaque está en buen estado' },
   { key: 'declaredWeightMatches', label: 'El peso coincide con lo declarado' },
-  { key: 'securitySealsIntact', label: 'Los sellos de seguridad están intactos' },
   { key: 'contentsMatchRequest', label: 'El contenido corresponde a lo solicitado' },
 ];
 
 const EMPTY_CHECKLIST: DeliveryChecklist = {
   packagingIntact: false,
   declaredWeightMatches: false,
-  securitySealsIntact: false,
   contentsMatchRequest: false,
 };
 
-type PhotoPreview = {
-  url: string;
-  name: string;
-  file: File;
-};
+type PhotoPreview = LocalPhoto;
+
+const MAX_RECEPTION_PHOTOS = MAX_EVIDENCE_PHOTOS;
 
 type PendingCarrierRating = {
   session: AuthSession;
@@ -56,46 +58,6 @@ type PendingCarrierRating = {
   code: string;
   actor: ReceiptActor;
 };
-
-function readFileAsDataUrl(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result || ''));
-    reader.onerror = () => reject(new Error('No fue posible leer la fotografía'));
-    reader.readAsDataURL(file);
-  });
-}
-
-function loadImageElement(source: string): Promise<HTMLImageElement> {
-  return new Promise((resolve, reject) => {
-    const image = new Image();
-    image.onload = () => resolve(image);
-    image.onerror = () => reject(new Error('No fue posible procesar la fotografía'));
-    image.src = source;
-  });
-}
-
-async function preparePhotoDataUrl(file: File): Promise<string> {
-  const original = await readFileAsDataUrl(file);
-  try {
-    const image = await loadImageElement(original);
-    const maxSide = 1600;
-    const scale = Math.min(1, maxSide / Math.max(image.width, image.height));
-    if (scale === 1 && original.length <= 1_500_000) return original;
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.max(1, Math.round(image.width * scale));
-    canvas.height = Math.max(1, Math.round(image.height * scale));
-    const context = canvas.getContext('2d');
-    if (!context) return original;
-    context.drawImage(image, 0, 0, canvas.width, canvas.height);
-    return canvas.toDataURL('image/jpeg', 0.82);
-  } catch {
-    if (['image/png', 'image/jpeg', 'image/webp'].includes(file.type) && original.length <= 7_000_000) {
-      return original;
-    }
-    throw new Error('La fotografía debe estar en formato PNG, JPG o WEBP');
-  }
-}
 
 export default function ConfirmacionRecepcionPage() {
   const navigate = useNavigate();
@@ -105,7 +67,10 @@ export default function ConfirmacionRecepcionPage() {
   const isGroup = groupShipmentIds.length > 0;
   const [checks, setChecks] = useState<DeliveryChecklist>(EMPTY_CHECKLIST);
   const [observations, setObservations] = useState('');
-  const [photo, setPhoto] = useState<PhotoPreview | null>(null);
+  const [photos, setPhotos] = useState<PhotoPreview[]>([]);
+  const [cameraActive, setCameraActive] = useState(false);
+  const [cameraStarting, setCameraStarting] = useState(false);
+  const [cameraError, setCameraError] = useState('');
   const [hasSignature, setHasSignature] = useState(false);
   const [signatureDataUrl, setSignatureDataUrl] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -115,10 +80,11 @@ export default function ConfirmacionRecepcionPage() {
   const [toast, setToast] = useState<ToastState | null>(null);
   const [pendingCarrierRating, setPendingCarrierRating] = useState<PendingCarrierRating | null>(null);
 
-  const formRef = useRef<HTMLFormElement>(null);
   const photoInputRef = useRef<HTMLInputElement>(null);
+  const photosRef = useRef<PhotoPreview[]>([]);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const streamRef = useRef<MediaStream | null>(null);
   const toastTimerRef = useRef<number>();
-  const assistTimerRef = useRef<number>();
   const rejectTimerRef = useRef<number>();
 
   useLayoutEffect(() => {
@@ -135,7 +101,8 @@ export default function ConfirmacionRecepcionPage() {
   const allChecked = CHECKLIST_ITEMS.every(item => checks[item.key]);
   const uncheckedLabels = CHECKLIST_ITEMS.filter(item => !checks[item.key]).map(item => item.label);
   const canConfirm = Boolean(context.shipmentId || isGroup) && allChecked && hasSignature && Boolean(signatureDataUrl) && !isSubmitting;
-  const hasProgress = hasSignature || observations.trim().length > 0 || photo !== null || Object.values(checks).some(Boolean);
+  const hasProgress = hasSignature || observations.trim().length > 0 || photos.length > 0 || Object.values(checks).some(Boolean);
+  const photoLimitReached = photos.length >= MAX_RECEPTION_PHOTOS;
 
   const showToast = useCallback((message: string, type: ReceptionToastType = 'info') => {
     window.clearTimeout(toastTimerRef.current);
@@ -157,37 +124,127 @@ export default function ConfirmacionRecepcionPage() {
   useEffect(() => {
     return () => {
       window.clearTimeout(toastTimerRef.current);
-      window.clearTimeout(assistTimerRef.current);
       window.clearTimeout(rejectTimerRef.current);
     };
   }, []);
 
   useEffect(() => {
+    photosRef.current = photos;
+  }, [photos]);
+
+  useEffect(() => {
     return () => {
-      if (photo) URL.revokeObjectURL(photo.url);
+      photosRef.current.forEach(item => URL.revokeObjectURL(item.url));
+      disposeCamera();
     };
-  }, [photo]);
+  }, []);
+
+  function disposeCamera() {
+    streamRef.current?.getTracks().forEach(track => track.stop());
+    streamRef.current = null;
+    if (videoRef.current) videoRef.current.srcObject = null;
+  }
+
+  const stopCamera = () => {
+    disposeCamera();
+    setCameraActive(false);
+  };
+
+  const appendPhotoFiles = (files: File[]) => {
+    if (files.length === 0) return;
+    const current = photosRef.current;
+    const available = MAX_RECEPTION_PHOTOS - current.length;
+    if (available <= 0) {
+      showToast(`Máximo ${MAX_RECEPTION_PHOTOS} fotos por entrega`, 'warning');
+      return;
+    }
+    const accepted = files.slice(0, available);
+    const next = [
+      ...current,
+      ...accepted.map(file => ({ url: URL.createObjectURL(file), name: file.name, file })),
+    ];
+    photosRef.current = next;
+    setPhotos(next);
+    if (files.length > available) {
+      showToast(`Solo se agregaron ${available} foto(s) (máximo ${MAX_RECEPTION_PHOTOS})`, 'warning');
+    } else {
+      showToast(`${accepted.length} foto(s) cargada(s) exitosamente`, 'success');
+    }
+  };
+
+  const startCamera = async () => {
+    if (cameraStarting || cameraActive) return;
+    if (photoLimitReached) {
+      showToast(`Máximo ${MAX_RECEPTION_PHOTOS} fotos por entrega`, 'warning');
+      return;
+    }
+    setCameraError('');
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setCameraError('La cámara no está disponible. Usa “Subir foto” para adjuntar la imagen.');
+      return;
+    }
+    setCameraStarting(true);
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 960 } },
+        audio: false,
+      });
+      streamRef.current = stream;
+      const video = videoRef.current;
+      if (video) {
+        video.srcObject = stream;
+        setCameraActive(true);
+        await video.play().catch(() => {});
+      } else {
+        setCameraActive(true);
+      }
+    } catch (cause) {
+      stopCamera();
+      const name = (cause as { name?: string } | null)?.name;
+      setCameraError(
+        name === 'NotAllowedError'
+          ? 'Permiso de cámara denegado. Puedes subir una foto desde el dispositivo.'
+          : 'No fue posible iniciar la cámara. Usa “Subir foto”.',
+      );
+    } finally {
+      setCameraStarting(false);
+    }
+  };
+
+  const capturePhoto = () => {
+    const video = videoRef.current;
+    if (!video || !video.videoWidth || !video.videoHeight) {
+      setCameraError('La cámara todavía no está lista.');
+      return;
+    }
+    void capturePhotoFileFromVideo(video, 'foto-recepcion')
+      .then(file => {
+        stopCamera();
+        setCameraError('');
+        appendPhotoFiles([file]);
+      })
+      .catch(cause => {
+        setCameraError(cause instanceof Error ? cause.message : 'No fue posible capturar la fotografía.');
+      });
+  };
 
   const toggleCheck = (key: ReceptionChecklistKey) => {
     setChecks(current => ({ ...current, [key]: !current[key] }));
   };
 
   const handlePhotoChange = (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
+    const files = Array.from(event.target.files ?? []);
     event.target.value = '';
-    if (!file) return;
-
-    setPhoto(current => {
-      if (current) URL.revokeObjectURL(current.url);
-      return { url: URL.createObjectURL(file), name: file.name, file };
-    });
-    showToast('Foto cargada exitosamente', 'success');
+    appendPhotoFiles(files);
   };
 
-  const removePhoto = () => {
-    setPhoto(current => {
-      if (current) URL.revokeObjectURL(current.url);
-      return null;
+  const removePhoto = (index: number) => {
+    setPhotos(current => {
+      const target = current[index];
+      if (target) URL.revokeObjectURL(target.url);
+      const next = current.filter((_, position) => position !== index);
+      photosRef.current = next;
+      return next;
     });
     showToast('Foto eliminada', 'info');
   };
@@ -241,15 +298,11 @@ export default function ConfirmacionRecepcionPage() {
     const checklist = {
       packaging_intact: checks.packagingIntact,
       declared_weight_matches: checks.declaredWeightMatches,
-      security_seals_intact: checks.securitySealsIntact,
       contents_match_request: checks.contentsMatchRequest,
     };
 
     try {
-      const photoDataUrls: string[] = [];
-      if (photo) {
-        photoDataUrls.push(await preparePhotoDataUrl(photo.file));
-      }
+      const photoDataUrls = await Promise.all(photos.map(item => preparePhotoDataUrl(item.file)));
       if (isGroup) {
         if (!context.routeId || !context.recipientId) {
           throw new Error('El QR de entrega no incluye la ruta y la parada.');
@@ -383,21 +436,6 @@ export default function ConfirmacionRecepcionPage() {
     [checks, context.recipientId, context.routeId, context.shipmentId, groupShipmentIds, isGroup, navigate, showToast],
   );
 
-  const handleAssistedConfirmation = (method: 'fingerprint' | 'wallet') => {
-    if (!canConfirm) {
-      showToast('Completa la verificación y firma primero', 'warning');
-      return;
-    }
-    if (method === 'wallet' && typeof (window as Window & { ethereum?: unknown }).ethereum === 'undefined') {
-      showToast('Wallet no detectada', 'error');
-      return;
-    }
-
-    showToast(method === 'wallet' ? 'Conectando con Wallet...' : 'Autenticando con huella dactilar...', 'info');
-    window.clearTimeout(assistTimerRef.current);
-    assistTimerRef.current = window.setTimeout(() => formRef.current?.requestSubmit(), 1000);
-  };
-
   return (
     <div className="reception-page">
       <div className="reception-background" aria-hidden="true">
@@ -470,7 +508,7 @@ export default function ConfirmacionRecepcionPage() {
           </div>
         </section>
 
-        <form id="receptionForm" ref={formRef} noValidate onSubmit={handleSubmit} aria-busy={isSubmitting}>
+        <form id="receptionForm" noValidate onSubmit={handleSubmit} aria-busy={isSubmitting}>
           <section className="reception-card reception-verification-card" aria-labelledby="reception-verification-title">
             <div className="reception-card-header">
               <span aria-hidden="true">📋</span>
@@ -522,53 +560,88 @@ export default function ConfirmacionRecepcionPage() {
             <div className="reception-field">
               <span className="reception-label">
                 <span aria-hidden="true">📸</span>
-                <span>Foto del paquete recibido</span>
+                <span>Fotos del paquete recibido</span>
                 <span className="reception-optional">Opcional</span>
               </span>
-              <div className={`reception-photo${photo ? ' has-photo' : ''}`} id="photoUpload">
-                <button
-                  type="button"
-                  className="reception-photo-picker"
-                  onClick={() => photoInputRef.current?.click()}
-                  aria-label={photo ? 'Cambiar foto del paquete' : 'Tomar o subir foto del paquete'}
-                >
-                  {photo ? (
-                    <img id="photoPreview" className="reception-photo-preview" src={photo.url} alt={`Vista previa: ${photo.name}`} />
-                  ) : (
-                    <span className="reception-photo-placeholder">
-                      <span className="reception-photo-icon" aria-hidden="true">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                          <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
-                          <circle cx="12" cy="13" r="4" />
-                        </svg>
-                      </span>
-                      <span className="reception-photo-title">📷 Tomar foto</span>
-                      <span className="reception-photo-description">Toca para abrir la cámara o subir desde galería</span>
-                    </span>
-                  )}
-                </button>
-                <button
-                  type="button"
-                  className="reception-photo-remove"
-                  id="photoRemove"
-                  onClick={removePhoto}
-                  aria-label="Quitar foto"
-                >
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <line x1="18" y1="6" x2="6" y2="18" />
-                    <line x1="6" y1="6" x2="18" y2="18" />
-                  </svg>
-                </button>
+              <div className={`reception-photo${photos.length > 0 ? ' has-photo' : ''}${cameraActive ? ' is-camera' : ''}`} id="photoUpload">
+                {photos.length > 0 && (
+                  <div className="reception-photo-grid">
+                    {photos.map((item, index) => (
+                      <div className="reception-photo-thumb" key={item.url}>
+                        <img
+                          id={index === 0 ? 'photoPreview' : undefined}
+                          className="reception-photo-preview"
+                          src={item.url}
+                          alt={`Vista previa: ${item.name}`}
+                        />
+                        <button
+                          type="button"
+                          className="reception-photo-remove"
+                          onClick={() => removePhoto(index)}
+                          aria-label={`Quitar foto ${index + 1}`}
+                        >
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                            <line x1="18" y1="6" x2="6" y2="18" />
+                            <line x1="6" y1="6" x2="18" y2="18" />
+                          </svg>
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                <div className="reception-camera-wrap" hidden={!cameraActive}>
+                  <video
+                    ref={videoRef}
+                    className="reception-camera"
+                    autoPlay
+                    muted
+                    playsInline
+                    aria-label="Cámara para fotografiar el paquete recibido"
+                  />
+                  <div className="reception-camera-actions">
+                    <button type="button" className="reception-camera-capture" id="capturePhotoBtn" onClick={capturePhoto}>
+                      Capturar foto
+                    </button>
+                    <button type="button" className="reception-camera-cancel" id="cancelCameraBtn" onClick={stopCamera}>
+                      Cancelar cámara
+                    </button>
+                  </div>
+                </div>
+                {!cameraActive && !photoLimitReached && (
+                  <div className={`reception-photo-actions${photos.length > 0 ? ' has-photos' : ''}`}>
+                    <button
+                      type="button"
+                      className="reception-photo-camera-btn"
+                      id="takePhotoBtn"
+                      onClick={() => void startCamera()}
+                      disabled={cameraStarting}
+                    >
+                      {cameraStarting ? 'Abriendo cámara…' : photos.length > 0 ? '📷 Agregar otra foto' : '📷 Tomar foto'}
+                    </button>
+                    <button
+                      type="button"
+                      className="reception-photo-upload-btn"
+                      id="uploadPhotoBtn"
+                      onClick={() => photoInputRef.current?.click()}
+                    >
+                      {photos.length > 0 ? '🖼️ Subir otra foto' : '🖼️ Subir foto'}
+                    </button>
+                  </div>
+                )}
+                {cameraError && <p className="reception-photo-error" role="alert">{cameraError}</p>}
                 <input
                   ref={photoInputRef}
                   type="file"
                   id="photoInput"
                   accept="image/*"
-                  capture="environment"
+                  multiple
                   hidden
                   onChange={handlePhotoChange}
                 />
               </div>
+              <p className="reception-photo-hint">
+                “Tomar foto” abre la cámara del dispositivo y “Subir foto” adjunta desde galería. Hasta {MAX_RECEPTION_PHOTOS} fotos; las que superen el tope libre configurado para Evidencia de envío se liquidan como VAS.
+              </p>
             </div>
 
             <div className="reception-field">
@@ -635,40 +708,6 @@ export default function ConfirmacionRecepcionPage() {
               <span>{isSubmitting ? 'Confirmando…' : 'Confirmar'}</span>
             </button>
           </div>
-
-          <section className="reception-card reception-auth-card" aria-labelledby="reception-auth-title">
-            <div className="reception-card-header">
-              <span aria-hidden="true">🔐</span>
-              <h2 id="reception-auth-title">FIRMAR CON</h2>
-            </div>
-            <p className="reception-auth-description">
-              Selecciona el método de autenticación para firmar la transacción de forma segura
-            </p>
-            <div className="reception-auth-options">
-              <button type="button" className="reception-auth-button" id="fingerprintBtn" onClick={() => handleAssistedConfirmation('fingerprint')}>
-                <span className="reception-auth-icon" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M12 11c0 3.5-2.5 6-6 6" />
-                    <path d="M12 11c0 3.5 2.5 6 6 6" />
-                    <path d="M12 11V3" />
-                    <path d="M12 11c0-3.5 2.5-6 6-6" />
-                    <path d="M12 11c0-3.5-2.5-6-6-6" />
-                  </svg>
-                </span>
-                <span>👆 Huella dactilar</span>
-              </button>
-              <button type="button" className="reception-auth-button" id="walletBtn" onClick={() => handleAssistedConfirmation('wallet')}>
-                <span className="reception-auth-icon" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M20 12V8H6a2 2 0 0 1-2-2c0-1.1.9-2 2-2h12v4" />
-                    <path d="M4 6v12c0 1.1.9 2 2 2h14v-4" />
-                    <path d="M18 12a2 2 0 0 0 0 4h4v-4Z" />
-                  </svg>
-                </span>
-                <span>🔑 Wallet</span>
-              </button>
-            </div>
-          </section>
         </form>
       </main>
     </div>

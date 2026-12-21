@@ -33,6 +33,7 @@ type UploadFilesProps = {
   shipmentCode?: string;
   onDocumentsChange?: (documents: UploadDocumentDraft[]) => void;
   initialAttachments?: ShipmentAttachmentUpload[];
+  floatingLabels?: boolean;
 };
 
 type ToastState = {
@@ -129,7 +130,7 @@ function attachmentToDraft(attachment: ShipmentAttachmentUpload, index: number):
 }
 
 const UploadFiles = forwardRef<UploadFilesHandle, UploadFilesProps>(function UploadFiles(
-  { shipmentCode, onDocumentsChange, initialAttachments },
+  { shipmentCode, onDocumentsChange, initialAttachments, floatingLabels = false },
   ref,
 ) {
   const [docType, setDocType] = useState<UploadDocumentTypeId | ''>('');
@@ -311,45 +312,51 @@ const UploadFiles = forwardRef<UploadFilesHandle, UploadFilesProps>(function Upl
           <h2>Adjuntos del Envío</h2>
           <p>Adjunta facturas, remisiones y otros documentos del envío.</p>
         </div>
-        <div className="uf-shipment-badge" title={shipmentCode ? `Envío ${shipmentCode}` : 'El ID se asigna al crear la solicitud'}>
-          <span>ID Envío</span>
-          <strong>{shipmentCode || 'Pendiente'}</strong>
-        </div>
+        {shipmentCode ? (
+          <div className="uf-shipment-badge" title={`Envío ${shipmentCode}`}>
+            <span>ID Envío</span>
+            <strong>{shipmentCode}</strong>
+          </div>
+        ) : null}
       </div>
 
       <div className="uf-attach-row">
         <div className="uf-field">
-          <label className="uf-label" htmlFor={docTypeFieldId}>
-            Tipo de Documento <span className="uf-required">*</span>
-          </label>
-          <select
-            id={docTypeFieldId}
-            className={`uf-select${docType ? ' valid' : ''}`}
-            value={docType}
-            onChange={event => setDocType(event.target.value ? Number(event.target.value) as UploadDocumentTypeId : '')}
-          >
-            <option value="">-- Seleccione --</option>
-            {UPLOAD_DOCUMENT_TYPES.map(type => (
-              <option key={type.id} value={type.id}>{type.name}</option>
-            ))}
-          </select>
+          <div className={`floating-field${floatingLabels ? ' is-always-floating' : ''}`}>
+            <label className={`uf-label${floatingLabels ? ' floating-label' : ''}`} htmlFor={docTypeFieldId}>
+              Tipo de Documento <span className="uf-required">*</span>
+            </label>
+            <select
+              id={docTypeFieldId}
+              className={`uf-select${docType ? ' valid' : ''}`}
+              value={docType}
+              onChange={event => setDocType(event.target.value ? Number(event.target.value) as UploadDocumentTypeId : '')}
+            >
+              <option value="">-- Seleccione --</option>
+              {UPLOAD_DOCUMENT_TYPES.map(type => (
+                <option key={type.id} value={type.id}>{type.name}</option>
+              ))}
+            </select>
+          </div>
         </div>
 
         <div className="uf-field">
-          <label className="uf-label" htmlFor={docNumberFieldId}>
-            Número de Documento <span className="uf-required">*</span>
-          </label>
-          <input
-            id={docNumberFieldId}
-            className={`uf-input${trimmedNumber ? (trimmedNumber.length >= 3 ? ' valid' : ' invalid') : ''}`}
-            type="text"
-            value={docNumber}
-            placeholder="Mínimo 3 caracteres"
-            minLength={3}
-            maxLength={80}
-            onChange={event => setDocNumber(event.target.value)}
-            aria-describedby={showValidationHint ? validationHintId : undefined}
-          />
+          <div className="floating-field">
+            <label className={`uf-label${floatingLabels ? ' floating-label' : ''}`} htmlFor={docNumberFieldId}>
+              Número de Documento <span className="uf-required">*</span>
+            </label>
+            <input
+              id={docNumberFieldId}
+              className={`uf-input${trimmedNumber ? (trimmedNumber.length >= 3 ? ' valid' : ' invalid') : ''}`}
+              type="text"
+              value={docNumber}
+              placeholder="Mínimo 3 caracteres"
+              minLength={3}
+              maxLength={80}
+              onChange={event => setDocNumber(event.target.value)}
+              aria-describedby={showValidationHint ? validationHintId : undefined}
+            />
+          </div>
         </div>
 
         <div className="uf-field">
@@ -546,7 +553,7 @@ const UploadFiles = forwardRef<UploadFilesHandle, UploadFilesProps>(function Upl
               <div className="uf-limit-message">Se alcanzó el número máximo de archivos para adjuntar.</div>
               <div className="uf-limit-info">
                 <AlertIcon />
-                <span>Este envío permite <strong>{MAX_DOCUMENTS_PER_SHIPMENT}</strong> documentos. Elimina uno si necesitas agregar otro.</span>
+                <span>Este envío permite hasta <strong>{MAX_DOCUMENTS_PER_SHIPMENT}</strong> documentos. Los que superen el tope libre VAS generan cobro por archivo.</span>
               </div>
             </div>
             <div className="uf-modal-footer">

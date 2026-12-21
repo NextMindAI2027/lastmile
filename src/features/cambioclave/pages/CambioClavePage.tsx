@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { changePassword, clearSession, getSession } from '../../../services/auth';
+import FloatingField from '../../../shared/components/FloatingField';
 
 const REQUIREMENTS = {
   length: (value: string) => value.length >= 8,
@@ -152,30 +153,36 @@ export default function CambioClavePage() {
 
         <form id="passwordForm" noValidate onSubmit={submit}>
           <div className="form-group">
-            <label className="form-label" htmlFor="currentPassword">Contraseña actual <span className="required">*</span></label>
-            <div className="input-wrapper">
-              <svg className="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-              </svg>
-              <input
-                type={showCurrent ? 'text' : 'password'}
-                id="currentPassword"
-                className={`form-input${currentError ? ' error' : ''}`}
-                placeholder="Ingresa tu contraseña actual"
-                autoComplete="current-password"
-                required
-                value={currentPassword}
-                onChange={event => {
-                  setCurrentPassword(event.target.value);
-                  setCurrentError(false);
-                }}
-                onBlur={() => setCurrentError(currentPassword.length > 0 && currentPassword.length < 6)}
-              />
-              <button type="button" className="password-toggle" aria-label={showCurrent ? 'Ocultar contraseña' : 'Mostrar contraseña'} onClick={() => setShowCurrent(value => !value)}>
-                {toggleIcon(showCurrent)}
-              </button>
-            </div>
+            <FloatingField
+              htmlFor="currentPassword"
+              label={<>Contraseña actual <span className="required">*</span></>}
+              hasValue={currentPassword.length > 0}
+              hasIcon
+            >
+              <div className="input-wrapper">
+                <svg className="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                </svg>
+                <input
+                  type={showCurrent ? 'text' : 'password'}
+                  id="currentPassword"
+                  className={`form-input${currentError ? ' error' : ''}`}
+                  placeholder="Ingresa tu contraseña actual"
+                  autoComplete="current-password"
+                  required
+                  value={currentPassword}
+                  onChange={event => {
+                    setCurrentPassword(event.target.value);
+                    setCurrentError(false);
+                  }}
+                  onBlur={() => setCurrentError(currentPassword.length > 0 && currentPassword.length < 6)}
+                />
+                <button type="button" className="password-toggle" aria-label={showCurrent ? 'Ocultar contraseña' : 'Mostrar contraseña'} onClick={() => setShowCurrent(value => !value)}>
+                  {toggleIcon(showCurrent)}
+                </button>
+              </div>
+            </FloatingField>
             <div className={`error-message${currentError ? ' visible' : ''}`} id="currentPasswordError">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                 <circle cx="12" cy="12" r="10" />
@@ -187,29 +194,35 @@ export default function CambioClavePage() {
           </div>
 
           <div className="form-group">
-            <label className="form-label" htmlFor="newPassword">Nueva contraseña <span className="required">*</span></label>
-            <div className="input-wrapper">
-              <svg className="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-              </svg>
-              <input
-                type={showNew ? 'text' : 'password'}
-                id="newPassword"
-                className="form-input"
-                placeholder="Crea una nueva contraseña segura"
-                autoComplete="new-password"
-                required
-                value={newPassword}
-                onChange={event => {
-                  const value = event.target.value;
-                  setNewPassword(value);
-                  if (confirmPassword) setConfirmError(confirmPassword !== value);
-                }}
-              />
-              <button type="button" className="password-toggle" aria-label={showNew ? 'Ocultar contraseña' : 'Mostrar contraseña'} onClick={() => setShowNew(value => !value)}>
-                {toggleIcon(showNew)}
-              </button>
-            </div>
+            <FloatingField
+              htmlFor="newPassword"
+              label={<>Nueva contraseña <span className="required">*</span></>}
+              hasValue={newPassword.length > 0}
+              hasIcon
+            >
+              <div className="input-wrapper">
+                <svg className="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                </svg>
+                <input
+                  type={showNew ? 'text' : 'password'}
+                  id="newPassword"
+                  className="form-input"
+                  placeholder="Crea una nueva contraseña segura"
+                  autoComplete="new-password"
+                  required
+                  value={newPassword}
+                  onChange={event => {
+                    const value = event.target.value;
+                    setNewPassword(value);
+                    if (confirmPassword) setConfirmError(confirmPassword !== value);
+                  }}
+                />
+                <button type="button" className="password-toggle" aria-label={showNew ? 'Ocultar contraseña' : 'Mostrar contraseña'} onClick={() => setShowNew(value => !value)}>
+                  {toggleIcon(showNew)}
+                </button>
+              </div>
+            </FloatingField>
 
             <div className="password-strength" id="passwordStrength">
               {[0, 1, 2, 3].map(index => (
@@ -242,30 +255,36 @@ export default function CambioClavePage() {
           </div>
 
           <div className="form-group">
-            <label className="form-label" htmlFor="confirmPassword">Confirmar nueva contraseña <span className="required">*</span></label>
-            <div className="input-wrapper">
-              <svg className="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-                <polyline points="9 12 11 14 15 10" />
-              </svg>
-              <input
-                type={showConfirm ? 'text' : 'password'}
-                id="confirmPassword"
-                className={`form-input${confirmError ? ' error' : ''}${passwordsMatch ? ' success' : ''}`}
-                placeholder="Repite la nueva contraseña"
-                autoComplete="new-password"
-                required
-                value={confirmPassword}
-                onChange={event => {
-                  const value = event.target.value;
-                  setConfirmPassword(value);
-                  setConfirmError(value.length > 0 && value !== newPassword);
-                }}
-              />
-              <button type="button" className="password-toggle" aria-label={showConfirm ? 'Ocultar contraseña' : 'Mostrar contraseña'} onClick={() => setShowConfirm(value => !value)}>
-                {toggleIcon(showConfirm)}
-              </button>
-            </div>
+            <FloatingField
+              htmlFor="confirmPassword"
+              label={<>Confirmar nueva contraseña <span className="required">*</span></>}
+              hasValue={confirmPassword.length > 0}
+              hasIcon
+            >
+              <div className="input-wrapper">
+                <svg className="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                  <polyline points="9 12 11 14 15 10" />
+                </svg>
+                <input
+                  type={showConfirm ? 'text' : 'password'}
+                  id="confirmPassword"
+                  className={`form-input${confirmError ? ' error' : ''}${passwordsMatch ? ' success' : ''}`}
+                  placeholder="Repite la nueva contraseña"
+                  autoComplete="new-password"
+                  required
+                  value={confirmPassword}
+                  onChange={event => {
+                    const value = event.target.value;
+                    setConfirmPassword(value);
+                    setConfirmError(value.length > 0 && value !== newPassword);
+                  }}
+                />
+                <button type="button" className="password-toggle" aria-label={showConfirm ? 'Ocultar contraseña' : 'Mostrar contraseña'} onClick={() => setShowConfirm(value => !value)}>
+                  {toggleIcon(showConfirm)}
+                </button>
+              </div>
+            </FloatingField>
             <div className={`error-message${confirmError ? ' visible' : ''}`} id="confirmPasswordError">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                 <circle cx="12" cy="12" r="10" />

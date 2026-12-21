@@ -4,7 +4,7 @@
   z-index: 20000;
   display: flex;
   flex-direction: column;
-  overflow: auto;
+  overflow: hidden;
   min-height: 100dvh;
   padding: clamp(18px, 3vw, 34px);
   background:
@@ -37,6 +37,18 @@
   margin-bottom: clamp(24px, 4vh, 46px);
 }
 
+.registro-gate-main {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  width: min(1520px, 100%);
+  min-height: 0;
+  margin: 0 auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
 .registro-gate-brand {
   display: flex;
   align-items: center;
@@ -67,6 +79,14 @@
 .registro-gate-brand strong {
   font-size: 1rem;
   letter-spacing: -0.01em;
+}
+
+.registro-gate-brand-name .registro-brand-envio {
+  color: #3b82f6;
+}
+
+.registro-gate-brand-name .registro-brand-facil {
+  color: #ef4444;
 }
 
 .registro-gate-brand div span {
@@ -132,14 +152,6 @@
   border-color: rgba(129, 140, 248, 0.45);
   background: rgba(99, 102, 241, 0.08);
   color: #e0e7ff;
-}
-
-.registro-gate-main {
-  display: flex;
-  flex: 1 0 auto;
-  flex-direction: column;
-  width: min(1520px, 100%);
-  margin: 0 auto;
 }
 
 .registro-gate-intro {
@@ -247,8 +259,9 @@
 
 .registro-gate-panels {
   display: grid;
-  flex: 1;
+  flex: 1 0 auto;
   grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-content: start;
   gap: clamp(12px, 1.6vw, 22px);
   min-height: min(620px, 62vh);
 }
@@ -304,7 +317,7 @@
   z-index: 3;
   border-radius: inherit;
   pointer-events: none;
-  opacity: 0;
+  opacity: 1;
   transition: opacity 0.25s ease;
 }
 
@@ -331,23 +344,34 @@
   place-items: center;
   width: 28px;
   height: 28px;
+  border: 2px solid rgba(var(--gate-accent), 0.65);
   border-radius: 50%;
-  background: rgb(var(--gate-accent));
-  color: #070b16;
-  opacity: 0;
-  transform: scale(0.6);
-  box-shadow: 0 0 0 5px rgba(var(--gate-accent), 0.14);
-  transition: opacity 0.2s ease, transform 0.25s ease;
+  background: rgba(8, 12, 28, 0.55);
+  color: transparent;
+  opacity: 1;
+  transform: scale(1);
+  box-shadow: 0 0 0 4px rgba(var(--gate-accent), 0.12);
+  transition: opacity 0.2s ease, transform 0.25s ease, background 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .registro-gate-panel.selected .registro-gate-selection-check {
-  opacity: 1;
-  transform: scale(1);
+  border-color: transparent;
+  background: rgb(var(--gate-accent));
+  color: #070b16;
+  box-shadow: 0 0 0 5px rgba(var(--gate-accent), 0.14);
 }
 
 .registro-gate-selection-check svg {
   width: 16px;
   height: 16px;
+  opacity: 0;
+  transform: scale(0.6);
+  transition: opacity 0.2s ease, transform 0.25s ease;
+}
+
+.registro-gate-panel.selected .registro-gate-selection-check svg {
+  opacity: 1;
+  transform: scale(1);
 }
 
 .registro-gate-role-select {
@@ -375,7 +399,7 @@
 .registro-gate-role-number {
   position: absolute;
   top: clamp(18px, 2.4vw, 30px);
-  right: clamp(18px, 2.4vw, 30px);
+  right: calc(clamp(18px, 2.4vw, 30px) + 40px);
   color: rgba(148, 163, 184, 0.45);
   font-family: 'SF Mono', Monaco, monospace;
   font-size: 0.72rem;
@@ -396,7 +420,7 @@
   margin-bottom: 12px;
 }
 
-.registro-gate-role-icon {
+.registro-gate-role-symbol {
   display: grid;
   flex: 0 0 auto;
   place-items: center;
@@ -408,12 +432,73 @@
   color: #c7d2fe;
 }
 
-.accent-cyan .registro-gate-role-icon { color: #a5f3fc; }
-.accent-emerald .registro-gate-role-icon { color: #a7f3d0; }
+.accent-cyan .registro-gate-role-symbol { color: #a5f3fc; }
+.accent-emerald .registro-gate-role-symbol { color: #a7f3d0; }
 
-.registro-gate-role-icon svg {
+.registro-gate-role-symbol svg {
   width: 52%;
   height: 52%;
+}
+
+.registro-gate-role-symbol.role-icon-animate {
+  animation-duration: 0.68s;
+  animation-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1);
+  animation-fill-mode: both;
+  will-change: transform;
+}
+
+.registro-gate-role-symbol.role-icon-anim-pop { animation-name: gateRoleIconPop; }
+.registro-gate-role-symbol.role-icon-anim-bounce { animation-name: gateRoleIconBounce; }
+.registro-gate-role-symbol.role-icon-anim-spin { animation-name: gateRoleIconSpin; }
+.registro-gate-role-symbol.role-icon-anim-flip { animation-name: gateRoleIconFlip; }
+.registro-gate-role-symbol.role-icon-anim-wiggle { animation-name: gateRoleIconWiggle; }
+.registro-gate-role-symbol.role-icon-anim-pulse { animation-name: gateRoleIconPulse; }
+
+@keyframes gateRoleIconPop {
+  0% { transform: scale(0.7) rotate(-8deg); }
+  55% { transform: scale(1.18) rotate(4deg); }
+  100% { transform: scale(1) rotate(0); }
+}
+
+@keyframes gateRoleIconBounce {
+  0%, 100% { transform: translateY(0); }
+  25% { transform: translateY(-10px) scale(1.04); }
+  50% { transform: translateY(0); }
+  72% { transform: translateY(-4px); }
+  88% { transform: translateY(0); }
+}
+
+@keyframes gateRoleIconSpin {
+  0% { transform: rotate(0deg) scale(1); }
+  60% { transform: rotate(300deg) scale(1.08); }
+  100% { transform: rotate(360deg) scale(1); }
+}
+
+@keyframes gateRoleIconFlip {
+  0% { transform: rotateY(0deg) scale(1); }
+  55% { transform: rotateY(190deg) scale(1.06); }
+  100% { transform: rotateY(360deg) scale(1); }
+}
+
+@keyframes gateRoleIconWiggle {
+  0%, 100% { transform: rotate(0deg); }
+  20% { transform: rotate(-12deg) scale(1.05); }
+  40% { transform: rotate(10deg); }
+  60% { transform: rotate(-6deg); }
+  80% { transform: rotate(4deg); }
+}
+
+@keyframes gateRoleIconPulse {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.16); }
+  70% { transform: scale(0.96); }
+  100% { transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .registro-gate-role-symbol.role-icon-animate {
+    animation: none;
+  }
 }
 
 .registro-gate-role-title {
@@ -479,11 +564,13 @@
 
 .registro-gate-usage-block {
   display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
   padding: 0 clamp(16px, 2vw, 24px) clamp(18px, 2.4vw, 26px);
 }
 
 .registro-gate-usage-label {
+  grid-column: 1 / -1;
   padding: 0 4px 4px;
   color: rgba(148, 163, 184, 0.8);
   font-size: 0.66rem;
@@ -493,10 +580,15 @@
 }
 
 .registro-gate-usage {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'title arrow'
+    'copy arrow';
   align-items: center;
-  gap: 10px;
+  gap: 2px 8px;
   width: 100%;
+  min-width: 0;
   padding: 12px 13px;
   border: 1px solid rgba(148, 163, 184, 0.14);
   border-radius: 14px;
@@ -522,19 +614,22 @@
 }
 
 .registro-gate-usage-title {
-  flex: 0 0 auto;
+  grid-area: title;
+  min-width: 0;
   font-size: 0.9rem;
   font-weight: 800;
 }
 
 .registro-gate-usage-copy {
-  flex: 1;
+  grid-area: copy;
+  min-width: 0;
   color: var(--text-muted, #94a3b8);
   font-size: 0.7rem;
   line-height: 1.35;
 }
 
 .registro-gate-usage-arrow {
+  grid-area: arrow;
   display: grid;
   place-items: center;
   flex: 0 0 auto;
@@ -543,6 +638,48 @@
   border-radius: 8px;
   background: rgba(255, 255, 255, 0.05);
   color: #c7d2fe;
+}
+
+.registro-gate-usage-hint {
+  grid-column: 1 / -1;
+}
+
+.registro-gate-usage-dock {
+  position: relative;
+  z-index: 4;
+  flex: 0 0 auto;
+  width: min(860px, 100%);
+  margin: clamp(10px, 1.6vh, 16px) auto 0;
+  padding: 12px clamp(14px, 2vw, 20px) clamp(14px, 2vh, 18px);
+  border: 1px solid rgba(129, 140, 248, 0.3);
+  border-radius: 20px;
+  background: rgba(10, 14, 39, 0.88);
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  box-shadow: 0 18px 50px rgba(2, 6, 23, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.registro-gate-usage-dock-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.registro-gate-usage-dock .registro-gate-usage-label {
+  padding: 0 4px;
+}
+
+.registro-gate-usage-dock .registro-gate-usage-hint {
+  padding: 0 4px 0 0;
+  text-align: right;
+}
+
+.registro-gate-usage-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
 }
 
 .registro-gate-usage-arrow svg {
@@ -683,6 +820,14 @@ html[data-theme="light"] .registro-gate-usage-copy {
   color: #475569;
 }
 
+html[data-theme="light"] .registro-gate-brand-name .registro-brand-envio {
+  color: #1d4ed8;
+}
+
+html[data-theme="light"] .registro-gate-brand-name .registro-brand-facil {
+  color: #dc2626;
+}
+
 html[data-theme="light"] .registro-gate-premium {
   border-color: rgba(99, 102, 241, 0.25);
   background: rgba(99, 102, 241, 0.06);
@@ -748,7 +893,7 @@ html[data-theme="light"] .registro-gate-panel.selected {
   box-shadow: 0 20px 45px rgba(79, 70, 229, 0.15);
 }
 
-html[data-theme="light"] .registro-gate-role-icon {
+html[data-theme="light"] .registro-gate-role-symbol {
   border-color: rgba(15, 23, 42, 0.1);
   background: #ffffff;
   color: #4338ca;
@@ -760,8 +905,8 @@ html[data-theme="light"] .registro-gate-role-premium {
   color: #b45309;
 }
 
-html[data-theme="light"] .accent-cyan .registro-gate-role-icon { color: #0e7490; }
-html[data-theme="light"] .accent-emerald .registro-gate-role-icon { color: #047857; }
+html[data-theme="light"] .accent-cyan .registro-gate-role-symbol { color: #0e7490; }
+html[data-theme="light"] .accent-emerald .registro-gate-role-symbol { color: #047857; }
 html[data-theme="light"] .registro-gate-role-number { color: rgba(15, 23, 42, 0.35); }
 html[data-theme="light"] .registro-gate-role-state { color: #4338ca; }
 html[data-theme="light"] .registro-gate-usage-label { color: rgba(71, 85, 105, 0.8); }
@@ -783,4 +928,20 @@ html[data-theme="light"] .registro-gate-usage-arrow {
 }
 
 html[data-theme="light"] .registro-gate-usage-hint { color: rgba(71, 85, 105, 0.7); }
-html[data-theme="light"] .registro-gate-selection-check { color: #ffffff; }
+html[data-theme="light"] .registro-gate-usage-dock {
+  border-color: rgba(15, 23, 42, 0.12);
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: 0 18px 50px rgba(15, 23, 42, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+html[data-theme="light"] .registro-gate-selection-check {
+  border-color: rgba(var(--gate-accent), 0.7);
+  background: rgba(255, 255, 255, 0.92);
+  color: transparent;
+  box-shadow: 0 0 0 4px rgba(var(--gate-accent), 0.12);
+}
+html[data-theme="light"] .registro-gate-panel.selected .registro-gate-selection-check {
+  border-color: transparent;
+  background: rgb(var(--gate-accent));
+  color: #070b16;
+  box-shadow: 0 0 0 5px rgba(var(--gate-accent), 0.14);
+}

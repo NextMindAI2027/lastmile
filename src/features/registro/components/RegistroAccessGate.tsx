@@ -1,7 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { RegisterRequest, UsageType } from '../../../services/auth';
-import PresentacionPage from '../../presentacion/pages/PresentacionPage';
 import './registro-access-gate.css';
 
 type RegisterRole = RegisterRequest['role'];
@@ -14,7 +13,6 @@ export interface RegistrationContext {
 
 interface RegistroAccessGateProps {
   onContinue: (context: RegistrationContext) => void;
-  onBack: () => void;
 }
 
 const roles: Array<{
@@ -43,8 +41,11 @@ const roles: Array<{
   },
 ];
 
-function RoleIcon({ role }: { role: RegisterRole }) {
-  if (role === 'transportista') {
+const ROLE_ICON_ANIMATIONS = ['pop', 'bounce', 'spin', 'flip', 'wiggle', 'pulse'] as const;
+
+type RoleIconAnimation = (typeof ROLE_ICON_ANIMATIONS)[number];
+
+function RoleIcon({ role }: { role: RegisterRole }) {  if (role === 'transportista') {
     return (
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d="M3 6h11v11H3zM14 10h4l3 3v4h-7" />
@@ -69,34 +70,16 @@ function RoleIcon({ role }: { role: RegisterRole }) {
   );
 }
 
-export default function RegistroAccessGate({ onContinue, onBack }: RegistroAccessGateProps) {
+export default function RegistroAccessGate({ onContinue }: RegistroAccessGateProps) {
   const [selectedRole, setSelectedRole] = useState<RegisterRole | null>(null);
   const [premium, setPremium] = useState(false);
-  const [showPresentation, setShowPresentation] = useState(false);
-  const gateRef = useRef<HTMLDivElement>(null);
-  const closePresentationRef = useRef<HTMLButtonElement>(null);
+  const [iconAnimation, setIconAnimation] = useState<{ role: RegisterRole; name: RoleIconAnimation; id: number } | null>(null);
 
-  useEffect(() => {
-    if (!showPresentation) return;
-
-    const gate = gateRef.current;
-    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    gate?.setAttribute('inert', '');
-    closePresentationRef.current?.focus();
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
-      event.preventDefault();
-      setShowPresentation(false);
-    };
-
-    document.addEventListener('keydown', handleKeyDown);
-    return () => {
-      document.removeEventListener('keydown', handleKeyDown);
-      gate?.removeAttribute('inert');
-      previousFocus?.focus();
-    };
-  }, [showPresentation]);
+  const selectRole = (role: RegisterRole) => {
+    setSelectedRole(role);
+    const name = ROLE_ICON_ANIMATIONS[Math.floor(Math.random() * ROLE_ICON_ANIMATIONS.length)];
+    setIconAnimation(previous => ({ role, name, id: (previous?.id ?? 0) + 1 }));
+  };
 
   const chooseUsage = (role: RegisterRole, usageType: UsageType) => {
     onContinue({
@@ -107,48 +90,23 @@ export default function RegistroAccessGate({ onContinue, onBack }: RegistroAcces
   };
 
   return createPortal(
-    <div ref={gateRef} className="registro-gate">
+    <div className="registro-gate">
       <header className="registro-gate-header">
         <div className="registro-gate-brand">
           <span className="registro-gate-logo corporate-brand" aria-hidden="true">
             <img className="corporate-logo" src="/logo-logistica-pin-rojo.svg" width="32" height="32" alt="Logística Última Milla" />
           </span>
           <div>
-            <strong>Envío Fácil</strong>
-            <span>Configura tu nuevo perfil</span>
+            <strong className="registro-gate-brand-name">
+              <span className="registro-brand-envio">Envío</span>{' '}
+              <span className="registro-brand-facil">Fácil</span>
+            </strong>
+            <span>Círculo de Confianza</span>
           </div>
-        </div>
-        <div className="registro-gate-header-actions">
-          <button
-            type="button"
-            className="registro-gate-presentation"
-            onClick={() => setShowPresentation(true)}
-          >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <rect x="3" y="4" width="18" height="13" rx="2" />
-              <path d="M8 21h8M12 17v4" />
-            </svg>
-            Presentación
-          </button>
-          <button type="button" className="registro-gate-back" onClick={onBack}>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-              <path d="m15 18-6-6 6-6" />
-            </svg>
-            Volver al inicio de sesión
-          </button>
         </div>
       </header>
 
       <main className="registro-gate-main">
-        <div className="registro-gate-intro">
-          <span className="registro-gate-eyebrow">Paso 1 de 2</span>
-          <h1>Elige tu rol y cómo vas a usar la plataforma</h1>
-          <p>
-            Selecciona uno de los tres perfiles y luego el tipo de uso. El formulario de registro se
-            habilitará con esa configuración.
-          </p>
-        </div>
-
         <label className={`registro-gate-premium${premium ? ' selected' : ''}`}>
           <input
             type="checkbox"
@@ -181,83 +139,76 @@ export default function RegistroAccessGate({ onContinue, onBack }: RegistroAcces
                   type="button"
                   className="registro-gate-role-select"
                   aria-pressed={isSelected}
-                  onClick={() => setSelectedRole(item.role)}
+                  onClick={() => selectRole(item.role)}
                 >
                   <span className="registro-gate-role-number">0{roles.indexOf(item) + 1}</span>
                   <span className="registro-gate-role-heading">
+                    <span
+                      key={isSelected && iconAnimation ? `${item.role}-${iconAnimation.id}` : `${item.role}-idle`}
+                      className={`registro-gate-role-symbol${isSelected && iconAnimation ? ` role-icon-animate role-icon-anim-${iconAnimation.name}` : ''}`}
+                    >
+                      <RoleIcon role={item.role} />
+                    </span>
                     <span className="registro-gate-role-title-wrap">
                       <span className="registro-gate-role-title">{item.title}</span>
                       {premium && <span className="registro-gate-role-premium">Premium</span>}
                     </span>
-                    <span className="registro-gate-role-icon"><RoleIcon role={item.role} /></span>
                   </span>
                   <span className="registro-gate-role-description">{item.description}</span>
                   <span className="registro-gate-role-state">
                     {isSelected ? 'Rol seleccionado' : 'Seleccionar este rol'}
                   </span>
                 </button>
-
-                <div className="registro-gate-usage-block">
-                  <span className="registro-gate-usage-label">Tipo de uso</span>
-                  <button
-                    type="button"
-                    className="registro-gate-usage"
-                    disabled={!isSelected}
-                    onClick={() => chooseUsage(item.role, 'personal')}
-                  >
-                    <span className="registro-gate-usage-title">Personal</span>
-                    <span className="registro-gate-usage-copy">Gestiona envíos y entregas como persona natural.</span>
-                    <span className="registro-gate-usage-arrow" aria-hidden="true">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                        <path d="m9 18 6-6-6-6" />
-                      </svg>
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    className="registro-gate-usage"
-                    disabled={!isSelected}
-                    onClick={() => chooseUsage(item.role, 'empresarial')}
-                  >
-                    <span className="registro-gate-usage-title">Empresarial</span>
-                    <span className="registro-gate-usage-copy">Opera con los datos y procesos de tu empresa.</span>
-                    <span className="registro-gate-usage-arrow" aria-hidden="true">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                        <path d="m9 18 6-6-6-6" />
-                      </svg>
-                    </span>
-                  </button>
-                  {!isSelected && <span className="registro-gate-usage-hint">Primero selecciona el rol.</span>}
-                </div>
               </article>
             );
           })}
         </div>
       </main>
 
-      {showPresentation &&
-        createPortal(
-          <div
-            className="registro-gate-presentation-overlay"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Presentación de Envío Fácil"
+      <section className={`registro-gate-usage-dock${selectedRole ? ' has-role' : ''}`} aria-label="Tipo de uso">
+        <div className="registro-gate-usage-dock-header">
+          <span className="registro-gate-usage-label">Tipo de uso</span>
+          {!selectedRole && (
+            <span className="registro-gate-usage-hint" role="status" aria-live="polite">
+              Primero selecciona el rol.
+            </span>
+          )}
+        </div>
+        <div className="registro-gate-usage-options">
+          <button
+            type="button"
+            className="registro-gate-usage"
+            disabled={!selectedRole}
+            onClick={() => {
+              if (selectedRole) chooseUsage(selectedRole, 'personal');
+            }}
           >
-            <PresentacionPage />
-            <button
-              ref={closePresentationRef}
-              type="button"
-              className="registro-gate-presentation-close"
-              onClick={() => setShowPresentation(false)}
-            >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M18 6 6 18M6 6l12 12" />
+            <span className="registro-gate-usage-title">Personal</span>
+            <span className="registro-gate-usage-copy">Gestiona envíos y entregas como persona natural.</span>
+            <span className="registro-gate-usage-arrow" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="m9 18 6-6-6-6" />
               </svg>
-              Cerrar
-            </button>
-          </div>,
-          document.body,
-        )}
+            </span>
+          </button>
+          <button
+            type="button"
+            className="registro-gate-usage"
+            disabled={!selectedRole}
+            onClick={() => {
+              if (selectedRole) chooseUsage(selectedRole, 'empresarial');
+            }}
+          >
+            <span className="registro-gate-usage-title">Empresarial</span>
+            <span className="registro-gate-usage-copy">Opera con los datos y procesos de tu empresa.</span>
+            <span className="registro-gate-usage-arrow" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="m9 18 6-6-6-6" />
+              </svg>
+            </span>
+          </button>
+        </div>
+      </section>
     </div>,
     document.body,
   );

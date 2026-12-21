@@ -24,6 +24,7 @@ import RegistroVehiculosTransportador from '../components/RegistroVehiculosTrans
 import Terms from '../components/Terms';
 import { REGISTRATION_LOCATION_REQUIRED_MESSAGE } from '../models/registro.model';
 import { registroService } from '../services/registro.service';
+import FloatingField from '../../../shared/components/FloatingField';
 import './registro-address-validation.css';
 import './registro-page-theme.css';
 import './registro-stepper.css';
@@ -397,15 +398,15 @@ export default function RegistroPage() {
   if (!context) {
     return (
       <>
-        <RegistroThemeToggle />
-        <RegistroAccessGate onContinue={setContext} onBack={() => navigate('/login')} />
+        <RegistroThemeToggle onExit={() => navigate('/login')} />
+        <RegistroAccessGate onContinue={setContext} />
       </>
     );
   }
 
   return (
     <>
-      <RegistroThemeToggle />
+      <RegistroThemeToggle onExit={() => navigate('/login')} />
       <div className="bg-blob blob-1" />
       <div className="bg-blob blob-2" />
       <div className="bg-blob blob-3" />
@@ -462,102 +463,119 @@ export default function RegistroPage() {
           {showsStep('profile') && (
             <>
           <div className="form-group">
-            <label className="form-label" htmlFor="fullName">Nombre completo</label>
-            <div className="input-wrapper">
-              <svg className="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-                <circle cx="12" cy="7" r="4" />
-              </svg>
-              <input
-                type="text"
-                id="fullName"
-                className={`form-input${errors.fullName ? ' error' : ''}`}
-                placeholder="Juan Pérez"
-                autoComplete="name"
-                required
-                aria-invalid={errors.fullName}
-                value={fullName}
-                onChange={event => { setFullName(event.target.value); clearError('fullName'); }}
-              />
-            </div>
+            <FloatingField htmlFor="fullName" label="Nombre completo" hasValue={fullName.length > 0} hasIcon>
+              <div className="input-wrapper">
+                <svg className="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                  <circle cx="12" cy="7" r="4" />
+                </svg>
+                <input
+                  type="text"
+                  id="fullName"
+                  className={`form-input${errors.fullName ? ' error' : ''}`}
+                  placeholder="Juan Pérez"
+                  autoComplete="name"
+                  required
+                  aria-invalid={errors.fullName}
+                  value={fullName}
+                  onChange={event => { setFullName(event.target.value); clearError('fullName'); }}
+                />
+              </div>
+            </FloatingField>
             <div className={`error-message${errors.fullName ? ' visible' : ''}`} id="fullNameError">Ingresa tu nombre completo</div>
           </div>
 
           <div className="form-group">
-            <label className="form-label" htmlFor="email">Correo electrónico</label>
-            <div className="input-wrapper">
-              <svg className="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
-                <polyline points="22,6 12,13 2,6" />
-              </svg>
-              <input
-                type="email"
-                id="email"
-                className={`form-input${errors.email ? ' error' : ''}`}
-                placeholder="tu@correo.com"
-                autoComplete="email"
-                required
-                aria-invalid={errors.email}
-                value={email}
-                onChange={event => { setEmail(event.target.value); clearError('email'); }}
-              />
-            </div>
+            <FloatingField htmlFor="email" label="Correo electrónico" hasValue={email.length > 0} hasIcon>
+              <div className="input-wrapper">
+                <svg className="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
+                  <polyline points="22,6 12,13 2,6" />
+                </svg>
+                <input
+                  type="email"
+                  id="email"
+                  className={`form-input${errors.email ? ' error' : ''}`}
+                  placeholder="tu@correo.com"
+                  autoComplete="email"
+                  required
+                  aria-invalid={errors.email}
+                  value={email}
+                  onChange={event => { setEmail(event.target.value); clearError('email'); }}
+                />
+              </div>
+            </FloatingField>
             <div className={`error-message${errors.email ? ' visible' : ''}`} id="emailError">Ingresa un correo electrónico válido</div>
           </div>
 
           <div className="form-group">
-            <label className="form-label" htmlFor="company">
-              Empresa <span id="companyRequirement" style={{ color: 'var(--text-muted)', fontWeight: companyRequired ? 700 : 400 }}>
-                {companyRequired ? 'Obligatoria' : '(opcional)'}
-              </span>
-            </label>
-            <div className="input-wrapper">
-              <svg className="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <rect x="3" y="3" width="18" height="18" rx="2" />
-                <path d="M9 21V9h6v12M9 12h.01M12 12h.01M15 12h.01M9 15h.01M12 15h.01M15 15h.01" />
-              </svg>
-              <input
-                type="text"
-                id="company"
-                className={`form-input input-with-icon${errors.company ? ' error' : ''}`}
-                placeholder="Nombre de tu empresa"
-                autoComplete="organization"
-                maxLength={180}
-                aria-invalid={errors.company}
-                value={company}
-                onChange={event => { setCompany(event.target.value); clearError('company'); }}
-              />
-            </div>
+            <FloatingField
+              htmlFor="company"
+              label={(
+                <>
+                  Empresa{' '}
+                  <span id="companyRequirement" style={{ color: 'var(--text-muted)', fontWeight: companyRequired ? 700 : 400 }}>
+                    {companyRequired ? 'Obligatoria' : '(opcional)'}
+                  </span>
+                </>
+              )}
+              hasValue={company.length > 0}
+              hasIcon
+            >
+              <div className="input-wrapper">
+                <svg className="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <rect x="3" y="3" width="18" height="18" rx="2" />
+                  <path d="M9 21V9h6v12M9 12h.01M12 12h.01M15 12h.01M9 15h.01M12 15h.01M15 15h.01" />
+                </svg>
+                <input
+                  type="text"
+                  id="company"
+                  className={`form-input input-with-icon${errors.company ? ' error' : ''}`}
+                  placeholder="Nombre de tu empresa"
+                  autoComplete="organization"
+                  maxLength={180}
+                  aria-invalid={errors.company}
+                  value={company}
+                  onChange={event => { setCompany(event.target.value); clearError('company'); }}
+                />
+              </div>
+            </FloatingField>
             <div className={`error-message${errors.company ? ' visible' : ''}`} id="companyError">
               {isBusinessUsage ? 'Ingresa el nombre de la empresa para el uso empresarial' : 'Ingresa el nombre de la empresa'}
             </div>
           </div>
 
           <div className="form-group">
-            <label className="form-label" htmlFor="address">Dirección (incluye ciudad y departamento)</label>
             <div className="address-field-row">
-              <div className="input-wrapper">
-                <svg className="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
-                  <circle cx="12" cy="10" r="3" />
-                </svg>
-                <input
-                  type="text"
-                  id="address"
-                  className={`form-input${errors.address ? ' error' : ''}`}
-                  placeholder="Valida tu dirección con ciudad y departamento"
-                  autoComplete="street-address"
-                  maxLength={250}
-                  required
-                  aria-invalid={errors.address}
-                  value={address}
-                  onChange={event => { setAddress(event.target.value); setAddressData(null); clearError('address'); }}
-                  onBlur={event => {
-                    if (event.relatedTarget instanceof HTMLElement && event.relatedTarget.id === 'addressValidate') return;
-                    showAddressStandardWarning();
-                  }}
-                />
-              </div>
+              <FloatingField
+                htmlFor="address"
+                label="Dirección (incluye ciudad y departamento)"
+                hasValue={address.length > 0}
+                hasIcon
+              >
+                <div className="input-wrapper">
+                  <svg className="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+                    <circle cx="12" cy="10" r="3" />
+                  </svg>
+                  <input
+                    type="text"
+                    id="address"
+                    className={`form-input${errors.address ? ' error' : ''}`}
+                    placeholder="Valida tu dirección con ciudad y departamento"
+                    autoComplete="street-address"
+                    maxLength={250}
+                    required
+                    aria-invalid={errors.address}
+                    value={address}
+                    onChange={event => { setAddress(event.target.value); setAddressData(null); clearError('address'); }}
+                    onBlur={event => {
+                      if (event.relatedTarget instanceof HTMLElement && event.relatedTarget.id === 'addressValidate') return;
+                      showAddressStandardWarning();
+                    }}
+                  />
+                </div>
+              </FloatingField>
               <button type="button" className="address-validate-btn" id="addressValidate" aria-label="Validar dirección" onClick={openAddressValidationModal}>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
@@ -578,28 +596,37 @@ export default function RegistroPage() {
           </div>
 
           <div className="form-group">
-            <label className="form-label" htmlFor="phone">
-              Teléfono <span id="phoneRequirement" style={{ color: 'var(--text-muted)', fontWeight: phoneRequired ? 700 : 400 }}>
-                {phoneRequired ? 'Obligatorio' : '(opcional)'}
-              </span>
-            </label>
-            <div className="input-wrapper">
-              <svg className="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
-              </svg>
-              <input
-                type="tel"
-                id="phone"
-                className={`form-input${errors.phone ? ' error' : ''}`}
-                placeholder="3001234567"
-                inputMode="numeric"
-                autoComplete="tel-national"
-                maxLength={10}
-                aria-invalid={errors.phone}
-                value={phone}
-                onChange={event => { setPhone(sanitizePhoneInput(event.target.value)); clearError('phone'); setPhoneErrorMessage(phoneRequiredMessage); }}
-              />
-            </div>
+            <FloatingField
+              htmlFor="phone"
+              label={(
+                <>
+                  Teléfono{' '}
+                  <span id="phoneRequirement" style={{ color: 'var(--text-muted)', fontWeight: phoneRequired ? 700 : 400 }}>
+                    {phoneRequired ? 'Obligatorio' : '(opcional)'}
+                  </span>
+                </>
+              )}
+              hasValue={phone.length > 0}
+              hasIcon
+            >
+              <div className="input-wrapper">
+                <svg className="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
+                </svg>
+                <input
+                  type="tel"
+                  id="phone"
+                  className={`form-input${errors.phone ? ' error' : ''}`}
+                  placeholder="3001234567"
+                  inputMode="numeric"
+                  autoComplete="tel-national"
+                  maxLength={10}
+                  aria-invalid={errors.phone}
+                  value={phone}
+                  onChange={event => { setPhone(sanitizePhoneInput(event.target.value)); clearError('phone'); setPhoneErrorMessage(phoneRequiredMessage); }}
+                />
+              </div>
+            </FloatingField>
             <div className={`error-message${errors.phone ? ' visible' : ''}`} id="phoneError">{phoneErrorMessage}</div>
           </div>
 
@@ -618,45 +645,46 @@ export default function RegistroPage() {
           {showsStep('security') && (
             <>
           <div className="form-group">
-            <label className="form-label" htmlFor="password">Contraseña</label>
-            <div className="input-wrapper">
-              <svg className="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-              </svg>
-              <input
-                type={showPassword ? 'text' : 'password'}
-                id="password"
-                className={`form-input${errors.password ? ' error' : ''}`}
-                placeholder="Mínimo 8 caracteres"
-                autoComplete="new-password"
-                required
-                style={{ paddingRight: 44 }}
-                aria-invalid={errors.password}
-                value={password}
-                onChange={event => {
-                  const value = event.target.value;
-                  setPassword(value);
-                  clearError('password');
-                  if (confirmPassword) {
-                    setErrors(current => ({ ...current, confirmPassword: confirmPassword !== value }));
-                  }
-                }}
-              />
-              <button type="button" className="password-toggle" id="togglePassword" aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'} onClick={() => setShowPassword(value => !value)}>
-                {showPassword ? (
-                  <svg id="eyeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
-                    <line x1="1" y1="1" x2="23" y2="23" />
-                  </svg>
-                ) : (
-                  <svg id="eyeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-                    <circle cx="12" cy="12" r="3" />
-                  </svg>
-                )}
-              </button>
-            </div>
+            <FloatingField htmlFor="password" label="Contraseña" hasValue={password.length > 0} hasIcon>
+              <div className="input-wrapper">
+                <svg className="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                </svg>
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  id="password"
+                  className={`form-input${errors.password ? ' error' : ''}`}
+                  placeholder="Mínimo 8 caracteres"
+                  autoComplete="new-password"
+                  required
+                  style={{ paddingRight: 44 }}
+                  aria-invalid={errors.password}
+                  value={password}
+                  onChange={event => {
+                    const value = event.target.value;
+                    setPassword(value);
+                    clearError('password');
+                    if (confirmPassword) {
+                      setErrors(current => ({ ...current, confirmPassword: confirmPassword !== value }));
+                    }
+                  }}
+                />
+                <button type="button" className="password-toggle" id="togglePassword" aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'} onClick={() => setShowPassword(value => !value)}>
+                  {showPassword ? (
+                    <svg id="eyeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
+                      <line x1="1" y1="1" x2="23" y2="23" />
+                    </svg>
+                  ) : (
+                    <svg id="eyeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                      <circle cx="12" cy="12" r="3" />
+                    </svg>
+                  )}
+                </button>
+              </div>
+            </FloatingField>
             <div className="password-strength" id="passwordStrength">
               {[0, 1, 2, 3].map(index => (
                 <div
@@ -673,41 +701,42 @@ export default function RegistroPage() {
           </div>
 
           <div className="form-group">
-            <label className="form-label" htmlFor="confirmPassword">Confirmar contraseña</label>
-            <div className="input-wrapper">
-              <svg className="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-              </svg>
-              <input
-                type={showConfirmPassword ? 'text' : 'password'}
-                id="confirmPassword"
-                className={`form-input${errors.confirmPassword ? ' error' : ''}`}
-                placeholder="Repite tu contraseña"
-                autoComplete="new-password"
-                required
-                style={{ paddingRight: 44 }}
-                aria-invalid={errors.confirmPassword}
-                value={confirmPassword}
-                onChange={event => {
-                  const value = event.target.value;
-                  setConfirmPassword(value);
-                  setErrors(current => ({ ...current, confirmPassword: Boolean(value) && value !== password }));
-                }}
-              />
-              <button type="button" className="password-toggle" id="toggleConfirmPassword" aria-label={showConfirmPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'} onClick={() => setShowConfirmPassword(value => !value)}>
-                {showConfirmPassword ? (
-                  <svg id="eyeIconConfirm" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
-                    <line x1="1" y1="1" x2="23" y2="23" />
-                  </svg>
-                ) : (
-                  <svg id="eyeIconConfirm" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-                    <circle cx="12" cy="12" r="3" />
-                  </svg>
-                )}
-              </button>
-            </div>
+            <FloatingField htmlFor="confirmPassword" label="Confirmar contraseña" hasValue={confirmPassword.length > 0} hasIcon>
+              <div className="input-wrapper">
+                <svg className="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                </svg>
+                <input
+                  type={showConfirmPassword ? 'text' : 'password'}
+                  id="confirmPassword"
+                  className={`form-input${errors.confirmPassword ? ' error' : ''}`}
+                  placeholder="Repite tu contraseña"
+                  autoComplete="new-password"
+                  required
+                  style={{ paddingRight: 44 }}
+                  aria-invalid={errors.confirmPassword}
+                  value={confirmPassword}
+                  onChange={event => {
+                    const value = event.target.value;
+                    setConfirmPassword(value);
+                    setErrors(current => ({ ...current, confirmPassword: Boolean(value) && value !== password }));
+                  }}
+                />
+                <button type="button" className="password-toggle" id="toggleConfirmPassword" aria-label={showConfirmPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'} onClick={() => setShowConfirmPassword(value => !value)}>
+                  {showConfirmPassword ? (
+                    <svg id="eyeIconConfirm" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
+                      <line x1="1" y1="1" x2="23" y2="23" />
+                    </svg>
+                  ) : (
+                    <svg id="eyeIconConfirm" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                      <circle cx="12" cy="12" r="3" />
+                    </svg>
+                  )}
+                </button>
+              </div>
+            </FloatingField>
             <div className={`error-message${errors.confirmPassword ? ' visible' : ''}`} id="confirmPasswordError">Las contraseñas no coinciden</div>
           </div>
 

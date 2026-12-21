@@ -1,0 +1,892 @@
+/* Aislar la página de inversionistas de estilos globales de la SPA */
+.investor-page,
+.investor-page :not(svg):not(svg *) {
+  all: revert;
+}
+
+.investor-page :not(svg):not(svg *)::before,
+.investor-page :not(svg):not(svg *)::after {
+  all: revert;
+}
+
+.investor-page, .investor-page * { margin: 0; padding: 0; box-sizing: border-box; }
+
+.investor-page {
+            --nm-blue: #80d0ff;
+            --nm-blue-dark: #5ab8e6;
+            --primary: #6366f1;
+            --primary-light: #818cf8;
+            --accent: #06b6d4;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --text: #f1f5f9;
+            --text-muted: #94a3b8;
+            --bg: #0a0e27;
+            --glass-bg: rgba(255, 255, 255, 0.04);
+            --glass-border: rgba(255, 255, 255, 0.1);
+        }
+
+html.investor-page-html { scroll-behavior: smooth; }
+
+body.investor-page-body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+.investor-page .bg-blob {
+            animation: none;
+            position: fixed;
+            border-radius: 50%;
+            filter: blur(100px);
+            opacity: 0.3;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+.investor-page .blob-1 { width: 600px; height: 600px; background: #6366f1; top: -200px; left: -200px; }
+
+.investor-page .blob-2 { width: 500px; height: 500px; background: #06b6d4; bottom: -150px; right: -150px; }
+
+.investor-page .blob-3 { width: 400px; height: 400px; background: #80d0ff; top: 40%; left: 50%; opacity: 0.15; }
+
+.investor-page::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image: 
+                linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+            background-size: 50px 50px;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+.investor-page .nav-sidebar {
+            position: fixed;
+            left: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+.investor-page .nav-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.2);
+            border: 2px solid transparent;
+            cursor: pointer;
+            transition: all 0.3s;
+            position: relative;
+        }
+
+.investor-page .nav-dot:hover { background: rgba(255, 255, 255, 0.4); }
+
+.investor-page .nav-dot.active {
+            background: var(--nm-blue);
+            border-color: rgba(128, 208, 255, 0.3);
+            box-shadow: 0 0 12px rgba(128, 208, 255, 0.5);
+        }
+
+.investor-page .nav-dot::after {
+            content: attr(data-label);
+            position: absolute;
+            left: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: rgba(10, 14, 39, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 0.72rem;
+            font-weight: 600;
+            color: var(--text);
+            white-space: nowrap;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s;
+            border: 1px solid var(--glass-border);
+        }
+
+.investor-page .nav-dot:hover::after { opacity: 1; }
+
+@media (max-width: 1024px) {
+.investor-page .nav-sidebar { display: none; }
+}
+
+.investor-page .section {
+            min-height: 100vh;
+            padding: 80px 20px;
+            position: relative;
+            z-index: 2;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+.investor-page .section-content {
+            max-width: 1200px;
+            width: 100%;
+            margin: 0 auto;
+        }
+
+.investor-page .hero {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            position: relative;
+            padding: 40px 20px;
+        }
+
+.investor-page .hero-logo {
+            width: 196px;
+            max-width: 80%;
+            margin: 0 auto 40px;
+            color: var(--text);
+            animation: investorFadeInDown 1s ease;
+        }
+
+.investor-page .hero-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            background: rgba(128, 208, 255, 0.1);
+            border: 1px solid rgba(128, 208, 255, 0.3);
+            border-radius: 20px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            color: var(--nm-blue);
+            margin-bottom: 24px;
+            animation: investorFadeIn 1s ease 0.3s backwards;
+        }
+
+.investor-page .hero-badge .dot {
+            width: 6px; height: 6px;
+            border-radius: 50%;
+            background: var(--nm-blue);
+            animation: investorPulse 2s infinite;
+        }
+
+@keyframes investorPulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(1.3); }
+        }
+
+.investor-page .hero h1 {
+            font-size: clamp(2.5rem, 6vw, 5rem);
+            font-weight: 800;
+            letter-spacing: -2px;
+            line-height: 1.1;
+            margin-bottom: 20px;
+            animation: investorFadeInUp 1s ease 0.4s backwards;
+        }
+
+.investor-page .hero h1 .gradient-text {
+            background: linear-gradient(135deg, var(--nm-blue) 0%, var(--primary-light) 50%, var(--accent) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+.investor-page .hero-subtitle {
+            font-size: clamp(1rem, 2vw, 1.3rem);
+            color: var(--text-muted);
+            max-width: 700px;
+            margin: 0 auto 40px;
+            animation: investorFadeInUp 1s ease 0.6s backwards;
+        }
+
+.investor-page .hero-cta {
+            display: flex;
+            gap: 16px;
+            justify-content: center;
+            flex-wrap: wrap;
+            animation: investorFadeInUp 1s ease 0.8s backwards;
+        }
+
+.investor-page .btn {
+            padding: 14px 28px;
+            border-radius: 12px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            font-family: inherit;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.25s;
+            border: none;
+            text-decoration: none;
+        }
+
+.investor-page .btn svg { width: 18px; height: 18px; }
+
+.investor-page .btn-primary {
+            background: linear-gradient(135deg, var(--nm-blue) 0%, var(--primary) 100%);
+            color: white;
+            box-shadow: 0 8px 24px rgba(128, 208, 255, 0.3);
+        }
+
+.investor-page .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 12px 32px rgba(128, 208, 255, 0.5); }
+
+.investor-page .btn-secondary {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--glass-border);
+            color: var(--text);
+        }
+
+.investor-page .btn-secondary:hover { background: rgba(255, 255, 255, 0.1); }
+
+.investor-page .scroll-indicator {
+            position: absolute;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            color: var(--text-muted);
+            font-size: 0.75rem;
+            animation: investorBounce 2s infinite;
+        }
+
+@keyframes investorBounce {
+            0%, 100% { transform: translateX(-50%) translateY(0); }
+            50% { transform: translateX(-50%) translateY(10px); }
+        }
+
+.investor-page .section-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 14px;
+            background: rgba(128, 208, 255, 0.1);
+            border: 1px solid rgba(128, 208, 255, 0.25);
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: var(--nm-blue);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 16px;
+        }
+
+.investor-page .section-label .num {
+            width: 20px; height: 20px;
+            border-radius: 50%;
+            background: var(--nm-blue);
+            color: var(--bg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.7rem;
+            font-weight: 800;
+        }
+
+.investor-page .section-title {
+            font-size: clamp(2rem, 4vw, 3.2rem);
+            font-weight: 800;
+            letter-spacing: -1px;
+            margin-bottom: 16px;
+            line-height: 1.1;
+        }
+
+.investor-page .section-title .highlight {
+            background: linear-gradient(135deg, var(--nm-blue) 0%, var(--primary-light) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+.investor-page .section-subtitle {
+            font-size: 1.1rem;
+            color: var(--text-muted);
+            max-width: 700px;
+            margin-bottom: 40px;
+        }
+
+.investor-page .card-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 20px;
+        }
+
+@media (min-width: 768px) {
+.investor-page .card-grid.cols-2 { grid-template-columns: repeat(2, 1fr); }
+
+.investor-page .card-grid.cols-3 { grid-template-columns: repeat(3, 1fr); }
+
+.investor-page .card-grid.cols-4 { grid-template-columns: repeat(4, 1fr); }
+}
+
+.investor-page .card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            padding: 24px;
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+
+.investor-page .card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(128, 208, 255, 0.3), transparent);
+        }
+
+.investor-page .card:hover {
+            transform: translateY(-4px);
+            border-color: rgba(128, 208, 255, 0.3);
+            box-shadow: 0 12px 40px rgba(128, 208, 255, 0.1);
+        }
+
+.investor-page .card-icon {
+            width: 48px; height: 48px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 16px;
+            font-size: 1.5rem;
+        }
+
+.investor-page .card-icon.blue { background: linear-gradient(135deg, rgba(128, 208, 255, 0.2), rgba(99, 102, 241, 0.2)); }
+
+.investor-page .card-icon.green { background: linear-gradient(135deg, rgba(16, 185, 129, 0.2), rgba(6, 182, 212, 0.2)); }
+
+.investor-page .card-icon.orange { background: linear-gradient(135deg, rgba(245, 158, 11, 0.2), rgba(239, 68, 68, 0.2)); }
+
+.investor-page .card-icon.purple { background: linear-gradient(135deg, rgba(168, 85, 247, 0.2), rgba(99, 102, 241, 0.2)); }
+
+.investor-page .card h3 {
+            font-size: 1.15rem;
+            font-weight: 700;
+            margin-bottom: 8px;
+            color: var(--text);
+        }
+
+.investor-page .card p {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            line-height: 1.5;
+        }
+
+.investor-page .problem-stat {
+            text-align: center;
+            padding: 32px 20px;
+        }
+
+.investor-page .problem-stat .number {
+            font-size: clamp(3rem, 8vw, 5rem);
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--danger) 0%, var(--warning) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            line-height: 1;
+            margin-bottom: 8px;
+        }
+
+.investor-page .problem-stat .label {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+.investor-page .pillar-card {
+            padding: 32px 24px;
+            text-align: center;
+        }
+
+.investor-page .pillar-number {
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: var(--nm-blue);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 12px;
+        }
+
+.investor-page .pillar-icon {
+            width: 72px; height: 72px;
+            border-radius: 20px;
+            background: linear-gradient(135deg, var(--nm-blue) 0%, var(--primary) 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 20px;
+            box-shadow: 0 8px 24px rgba(128, 208, 255, 0.3);
+        }
+
+.investor-page .pillar-icon svg { width: 36px; height: 36px; color: white; }
+
+.investor-page .market-card {
+            padding: 32px 24px;
+            text-align: center;
+            border-top: 3px solid;
+        }
+
+.investor-page .market-card.tam { border-top-color: var(--nm-blue); }
+
+.investor-page .market-card.sam { border-top-color: var(--primary-light); }
+
+.investor-page .market-card.som { border-top-color: var(--accent); }
+
+.investor-page .market-label {
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 8px;
+        }
+
+.investor-page .market-value {
+            font-size: clamp(2rem, 5vw, 3rem);
+            font-weight: 800;
+            color: var(--text);
+            margin-bottom: 8px;
+        }
+
+.investor-page .market-desc {
+            font-size: 0.88rem;
+            color: var(--text-muted);
+        }
+
+.investor-page .revenue-stream {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            padding: 20px;
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 14px;
+            margin-bottom: 12px;
+            transition: all 0.3s;
+        }
+
+.investor-page .revenue-stream:hover {
+            background: rgba(128, 208, 255, 0.05);
+            border-color: rgba(128, 208, 255, 0.3);
+        }
+
+.investor-page .revenue-icon {
+            width: 56px; height: 56px;
+            border-radius: 14px;
+            background: linear-gradient(135deg, var(--nm-blue) 0%, var(--primary) 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+.investor-page .revenue-icon svg { width: 28px; height: 28px; color: white; }
+
+.investor-page .revenue-info { flex: 1; }
+
+.investor-page .revenue-info h4 { font-size: 1.05rem; font-weight: 700; margin-bottom: 4px; }
+
+.investor-page .revenue-info p { font-size: 0.85rem; color: var(--text-muted); }
+
+.investor-page .revenue-percent {
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: var(--nm-blue);
+            font-family: 'SF Mono', Monaco, monospace;
+        }
+
+.investor-page .phase-timeline {
+            position: relative;
+            padding-left: 30px;
+        }
+
+.investor-page .phase-timeline::before {
+            content: '';
+            position: absolute;
+            left: 8px;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: linear-gradient(180deg, var(--nm-blue) 0%, var(--primary) 50%, var(--accent) 100%);
+        }
+
+.investor-page .phase-item {
+            position: relative;
+            padding: 20px 24px;
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 14px;
+            margin-bottom: 16px;
+        }
+
+.investor-page .phase-item::before {
+            content: '';
+            position: absolute;
+            left: -26px;
+            top: 28px;
+            width: 14px; height: 14px;
+            border-radius: 50%;
+            background: var(--nm-blue);
+            border: 3px solid var(--bg);
+            box-shadow: 0 0 12px rgba(128, 208, 255, 0.5);
+        }
+
+.investor-page .phase-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 12px;
+            flex-wrap: wrap;
+        }
+
+.investor-page .phase-title {
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: var(--text);
+        }
+
+.investor-page .phase-days {
+            padding: 4px 12px;
+            background: rgba(128, 208, 255, 0.15);
+            border: 1px solid rgba(128, 208, 255, 0.3);
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: var(--nm-blue);
+        }
+
+.investor-page .phase-objective {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            margin-bottom: 12px;
+        }
+
+.investor-page .phase-metrics {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+.investor-page .phase-metric {
+            padding: 4px 10px;
+            background: rgba(255, 255, 255, 0.04);
+            border-radius: 6px;
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+.investor-page .metric-card {
+            text-align: center;
+            padding: 28px 20px;
+        }
+
+.investor-page .metric-value {
+            font-size: clamp(2rem, 5vw, 3rem);
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--nm-blue) 0%, var(--primary-light) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            line-height: 1;
+            margin-bottom: 8px;
+        }
+
+.investor-page .metric-label {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+.investor-page .cta-section {
+            text-align: center;
+            padding: 60px 40px;
+            background: linear-gradient(135deg, rgba(128, 208, 255, 0.08) 0%, rgba(99, 102, 241, 0.08) 100%);
+            border: 1px solid rgba(128, 208, 255, 0.2);
+            border-radius: 24px;
+            position: relative;
+            overflow: hidden;
+        }
+
+.investor-page .cta-section::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--nm-blue), transparent);
+        }
+
+.investor-page .cta-section h2 {
+            font-size: clamp(2rem, 4vw, 3rem);
+            font-weight: 800;
+            margin-bottom: 16px;
+            letter-spacing: -1px;
+        }
+
+.investor-page .cta-section p {
+            font-size: 1.1rem;
+            color: var(--text-muted);
+            max-width: 600px;
+            margin: 0 auto 32px;
+        }
+
+.investor-page .cta-amount {
+            display: inline-flex;
+            align-items: baseline;
+            gap: 8px;
+            padding: 16px 32px;
+            background: rgba(128, 208, 255, 0.1);
+            border: 1px solid rgba(128, 208, 255, 0.3);
+            border-radius: 14px;
+            margin-bottom: 32px;
+        }
+
+.investor-page .cta-amount .label {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+.investor-page .cta-amount .value {
+            font-size: 2rem;
+            font-weight: 800;
+            color: var(--nm-blue);
+            font-family: 'SF Mono', Monaco, monospace;
+        }
+
+.investor-page .footer {
+            padding: 40px 20px;
+            text-align: center;
+            border-top: 1px solid var(--glass-border);
+            position: relative;
+            z-index: 2;
+        }
+
+.investor-page .footer-logo {
+            width: 126px;
+            margin: 0 auto 16px;
+            color: var(--text);
+        }
+
+.investor-page .footer p {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-bottom: 4px;
+        }
+
+.investor-page .footer .contact {
+            margin-top: 16px;
+            display: flex;
+            justify-content: center;
+            gap: 24px;
+            flex-wrap: wrap;
+        }
+
+.investor-page .footer .contact a {
+            color: var(--nm-blue);
+            text-decoration: none;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+.investor-page .footer .contact a:hover { text-decoration: underline; }
+
+@keyframes investorFadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+@keyframes investorFadeInUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+@keyframes investorFadeInDown {
+            from { opacity: 0; transform: translateY(-30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+.investor-page .fade-in {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: opacity 0.8s ease, transform 0.8s ease;
+        }
+
+.investor-page .fade-in.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+@media print {
+.investor-page .nav-sidebar,
+.investor-page .scroll-indicator { display: none; }
+
+.investor-page .section { min-height: auto; page-break-inside: avoid; }
+
+body.investor-page-body { background: white; color: black; }
+}
+
+@media (max-width: 768px) {
+.investor-page .section { padding: 60px 16px; }
+
+.investor-page .revenue-stream { flex-direction: column; text-align: center; }
+}
+
+/* Scope base y utilidades para la página de inversionistas */
+html.investor-page-html {
+  height: auto;
+  min-height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scroll-behavior: smooth;
+}
+
+body.investor-page-body {
+  display: block;
+  height: auto;
+  min-height: 100vh;
+  margin: 0;
+  padding: 0;
+  overflow-x: hidden;
+  overflow-y: visible;
+  perspective: none;
+  background: #0a0e27;
+  color: #f1f5f9;
+}
+
+.investor-page {
+  position: relative;
+  min-height: 100vh;
+  overflow-x: clip;
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  line-height: 1.6;
+  isolation: isolate;
+}
+
+.investor-page::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+  background-size: 50px 50px;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.investor-page .nav-dot {
+  padding: 0;
+  font: inherit;
+}
+
+.investor-page .problem-grid { margin-bottom: 40px; }
+.investor-page .market-extra { margin-top: 30px; }
+.investor-page .market-stat-card { text-align: center; padding: 20px; }
+.investor-page .market-stat-label {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin-bottom: 8px;
+}
+.investor-page .market-stat-value { font-size: 2rem; font-weight: 800; color: var(--nm-blue); }
+.investor-page .metrics-secondary { margin-top: 20px; }
+.investor-page .cta-label { margin-bottom: 24px; }
+.investor-page .cta-highlight {
+  background: linear-gradient(135deg, var(--nm-blue) 0%, var(--primary-light) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.investor-page .cta-uses {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+  max-width: 700px;
+  margin: 0 auto 32px;
+  text-align: left;
+}
+.investor-page .cta-use {
+  padding: 16px;
+  background: rgba(255, 255, 255, 0.03);
+  border-radius: 10px;
+  border: 1px solid var(--glass-border);
+}
+.investor-page .cta-use-label {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin-bottom: 4px;
+}
+.investor-page .cta-use-value { font-weight: 700; color: var(--nm-blue); }
+.investor-page .footer-strong { color: var(--text); }
+.investor-page .footer-small { font-size: 0.78rem; }
+.investor-page .footer-legal { margin-top: 24px; font-size: 0.72rem; opacity: 0.5; }
+.investor-page .scroll-indicator svg { width: 20px; height: 20px; }
+.investor-page .card-svg { width: 24px; height: 24px; }
+
+@media print {
+  .investor-page { background: #fff; color: #000; }
+  .investor-page .bg-blob,
+  .investor-page::before { display: none; }
+}
+
+
+/* Evitar animaciones globales de otras vistas sobre clases genéricas */
+.investor-page .card,
+.investor-page .bg-blob {
+  animation: none;
+}
+
+/* El layout global de otras vistas oculta los hijos directos de .section-content */
+.investor-page .hero .section-content > * {
+  opacity: 1;
+  transform: none;
+  transition: none;
+}
+
+/* Nombre de marca Envío Fácil: azul y rojo corporativos con contraste AA sobre fondo oscuro */
+.investor-page .investor-brand-name {
+  display: inline;
+  background: none;
+  -webkit-background-clip: border-box;
+  background-clip: border-box;
+  -webkit-text-fill-color: currentColor;
+}
+
+.investor-page .investor-brand-name .investor-brand-envio {
+  color: #3b82f6;
+  -webkit-text-fill-color: #3b82f6;
+}
+
+.investor-page .investor-brand-name .investor-brand-facil {
+  color: #ef4444;
+  -webkit-text-fill-color: #ef4444;
+}
+
+/* Logo NextMindAI: viewBox ajustado al contenido y centrado horizontal */
+.investor-page .hero-logo,
+.investor-page .footer-logo {
+  display: block;
+  margin-left: auto;
+  margin-right: auto;
+}

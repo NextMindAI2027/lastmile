@@ -63,6 +63,7 @@ type ActiveDelivery = ThirdPartyDeliveryTarget & { session: AuthSession };
 const STATUS_POLL_MS = 15000;
 const MY_BIDS_VIEW_STORAGE_KEY = 'entrega-chain.carrier-bids-view';
 const AVAILABLE_VIEW_STORAGE_KEY = 'entrega-chain.carrier-available-view';
+const DELIVERY_RECEPTION_PENDING_MESSAGE = 'El envío no ha sido recibido por el destinatario';
 
 const NAV_FILTER_STATES: Record<Exclude<TransportistaNavFilter, 'all'>, string[]> = {
   puja: ['EN_PUJA'],
@@ -168,10 +169,15 @@ function readActiveNavFilter(): TransportistaNavFilter {
 
 function readStoredView(key: string): TransportistaViewMode {
   try {
-    return sessionStorage.getItem(key) === 'grid' ? 'grid' : 'list';
+    const stored = sessionStorage.getItem(key);
+    if (stored === 'grid' || stored === 'list') return stored;
   } catch {
-    return 'list';
+    // sessionStorage puede estar bloqueado; se usa el valor por defecto.
   }
+  if (typeof window !== 'undefined' && window.matchMedia('(max-width: 1023px)').matches) {
+    return 'grid';
+  }
+  return 'list';
 }
 
 function matchesNavShipmentFilter(status: string, filter: TransportistaNavFilter): boolean {
@@ -605,6 +611,7 @@ export default function DashBoardTransportistaPage({ embedded = false }: Props) 
             ? `${item.declared_value_currency || 'COP'} ${value.toLocaleString('es-CO')}`
             : undefined,
           currency: item.declared_value_currency || 'COP',
+          distanceKm: item.distancia_km ?? null,
           deliveryAt: item.actual_delivery_at || item.suggested_delivery_at || null,
         },
       }));
@@ -697,22 +704,11 @@ export default function DashBoardTransportistaPage({ embedded = false }: Props) 
       if (mountedRef.current) setQrValidating(false);
     }
 
-    if (status === 'DEVOLUCION') {
-      if (mountedRef.current) {
-        setDeliveryQr(null);
-        setDeliveryNotCompletedTitle('Devolución registrada');
-        setDeliveryNotCompletedMessage(
-          'El paquete fue rechazado por el destinatario, el envío queda en DEVOLUCIÓN',
-        );
-        setDeliveryNotCompleted(true);
-      }
-      return;
-    }
-
     if (status !== 'ENTREGADO') {
       if (mountedRef.current) {
-        setDeliveryNotCompletedTitle(undefined);
-        setDeliveryNotCompletedMessage(undefined);
+        setDeliveryQr(null);
+        setDeliveryNotCompletedTitle('Recepción pendiente');
+        setDeliveryNotCompletedMessage(DELIVERY_RECEPTION_PENDING_MESSAGE);
         setDeliveryNotCompleted(true);
       }
       return;

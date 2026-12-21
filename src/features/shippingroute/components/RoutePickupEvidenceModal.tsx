@@ -1,6 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { getSession, issueGroupPickupQr, savePickupEvidence } from '../../../services/auth';
+import PhotoCapture from '../../../shared/media/PhotoCapture';
+import { preparePhotoDataUrl, type LocalPhoto } from '../../../shared/media/photoCaptureUtils';
 import { QrStandardModal } from '../../../shared/qr/QrStandard';
 
 export type RoutePickupPackage = {
@@ -85,10 +87,7 @@ export default function RoutePickupEvidenceModal({
   onClose,
   onSaved,
 }: Props) {
-  const [photo, setPhoto] = useState('');
-  const [photoError, setPhotoError] = useState('');
-  const [cameraActive, setCameraActive] = useState(false);
-  const [cameraStarting, setCameraStarting] = useState(false);
+  const [photos, setPhotos] = useState<LocalPhoto[]>([]);
   const [location, setLocation] = useState<PickupLocation | null>(null);
   const [locationError, setLocationError] = useState('');
   const [locationLoading, setLocationLoading] = useState(false);
@@ -97,102 +96,14 @@ export default function RoutePickupEvidenceModal({
   const [saved, setSaved] = useState(false);
   const [savedAt, setSavedAt] = useState<string | null>(null);
   const [qrToken, setQrToken] = useState<string | null>(null);
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const streamRef = useRef<MediaStream | null>(null);
-  const fileRef = useRef<HTMLInputElement>(null);
-
-  function disposeCamera() {
-    streamRef.current?.getTracks().forEach(track => track.stop());
-    streamRef.current = null;
-    if (videoRef.current) videoRef.current.srcObject = null;
-  }
-
-  function stopCamera() {
-    disposeCamera();
-    setCameraActive(false);
-  }
 
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => {
-      disposeCamera();
       document.body.style.overflow = previousOverflow;
     };
   }, []);
-
-  const startCamera = async () => {
-    if (cameraStarting || cameraActive) return;
-    setPhotoError('');
-    if (!navigator.mediaDevices?.getUserMedia) {
-      setPhotoError('La cámara no está disponible. Usa “Subir foto” para adjuntar la imagen.');
-      return;
-    }
-    setCameraStarting(true);
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 960 } },
-        audio: false,
-      });
-      streamRef.current = stream;
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-        setCameraActive(true);
-        await videoRef.current.play().catch(() => {});
-      } else {
-        setCameraActive(true);
-      }
-    } catch (cause) {
-      stopCamera();
-      const name = (cause as { name?: string } | null)?.name;
-      setPhotoError(
-        name === 'NotAllowedError'
-          ? 'Permiso de cámara denegado. Puedes subir una foto desde el dispositivo.'
-          : 'No fue posible iniciar la cámara. Usa “Subir foto”.',
-      );
-    } finally {
-      setCameraStarting(false);
-    }
-  };
-
-  const capturePhoto = () => {
-    const video = videoRef.current;
-    if (!video || !video.videoWidth || !video.videoHeight) {
-      setPhotoError('La cámara todavía no está lista.');
-      return;
-    }
-    const maxSide = 1280;
-    const scale = Math.min(1, maxSide / Math.max(video.videoWidth, video.videoHeight));
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.max(1, Math.round(video.videoWidth * scale));
-    canvas.height = Math.max(1, Math.round(video.videoHeight * scale));
-    const context = canvas.getContext('2d');
-    if (!context) {
-      setPhotoError('No fue posible capturar la fotografía.');
-      return;
-    }
-    context.drawImage(video, 0, 0, canvas.width, canvas.height);
-    const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
-    stopCamera();
-    setPhoto(dataUrl);
-    setPhotoError('');
-  };
-
-  const handlePhotoFile = (file?: File) => {
-    if (!file) return;
-    if (!file.type.startsWith('image/')) {
-      setPhotoError('Selecciona un archivo de imagen válido.');
-      return;
-    }
-    const reader = new FileReader();
-    reader.onload = () => {
-      stopCamera();
-      setPhoto(String(reader.result || ''));
-      setPhotoError('');
-    };
-    reader.onerror = () => setPhotoError('No fue posible cargar la imagen.');
-    reader.readAsDataURL(file);
-  };
 
   const captureLocation = () => {
     if (!navigator.geolocation) {
@@ -228,7 +139,7 @@ export default function RoutePickupEvidenceModal({
   };
 
   const saveEvidence = async () => {
-    if (!photo || !location || saving) return;
+    if (photos.length === 0 || !location || saving) return;
     const session = getSession();
     if (!session) {
       setSaveError('Tu sesión expiró. Inicia sesión nuevamente.');
@@ -236,8 +147,18 @@ export default function RoutePickupEvidenceModal({
     }
     setSaving(true);
     setSaveError('');
+    let photoDataUrls: string[];
+    try {
+      photoDataUrls = await Promise.all(
+        photos.map(photo => preparePhotoDataUrl(photo.file)),
+      );
+    } catch (cause) {
+      setSaving(false);
+      setSaveError(cause instanceof Error ? cause.message : 'No fue posible preparar las fotografías.');
+      return;
+    }
     const payload = {
-      photoDataUrl: photo,
+      photoDataUrls,
       latitude: location.lat,
       longitude: location.lng,
       accuracyM: location.accuracy,
@@ -360,70 +281,8 @@ export default function RoutePickupEvidenceModal({
         </ul>
 
         <div className="route-pickup-section">
-          <h3>Fotografía de recogida</h3>
-          {photo ? (
-            <div className="route-pickup-photo-preview">
-              <img src={photo} alt="Fotografía de recogida" />
-              <button
-                type="button"
-                className="shipping-route-secondary"
-                onClick={() => {
-                  setPhoto('');
-                  setPhotoError('');
-                }}
-              >
-                Cambiar foto
-              </button>
-            </div>
-          ) : (
-            <>
-              <div className="route-pickup-camera-wrap" hidden={!cameraActive}>
-                <video ref={videoRef} className="route-pickup-camera" autoPlay muted playsInline />
-              </div>
-              <div className="route-pickup-actions">
-                {cameraActive ? (
-                  <>
-                    <button type="button" className="shipping-route-primary" onClick={capturePhoto}>
-                      Capturar foto
-                    </button>
-                    <button type="button" className="shipping-route-secondary" onClick={stopCamera}>
-                      Cancelar cámara
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    <button
-                      type="button"
-                      className="shipping-route-primary"
-                      onClick={() => void startCamera()}
-                      disabled={cameraStarting}
-                    >
-                      {cameraStarting ? 'Abriendo cámara…' : 'Tomar foto'}
-                    </button>
-                    <button
-                      type="button"
-                      className="shipping-route-secondary"
-                      onClick={() => fileRef.current?.click()}
-                    >
-                      Subir foto
-                    </button>
-                  </>
-                )}
-              </div>
-              <input
-                ref={fileRef}
-                type="file"
-                accept="image/*"
-                hidden
-                onChange={event => {
-                  const file = event.target.files?.[0];
-                  event.target.value = '';
-                  handlePhotoFile(file);
-                }}
-              />
-            </>
-          )}
-          {photoError && <p className="route-pickup-error" role="alert">{photoError}</p>}
+          <h3>Fotografías de recogida</h3>
+          <PhotoCapture photos={photos} onChange={setPhotos} />
         </div>
 
         <div className="route-pickup-section">
@@ -455,7 +314,7 @@ export default function RoutePickupEvidenceModal({
             type="button"
             className="shipping-route-primary"
             onClick={() => void saveEvidence()}
-            disabled={!photo || !location || saving}
+            disabled={photos.length === 0 || !location || saving}
           >
             {saving ? 'Guardando…' : 'Guardar evidencia'}
           </button>

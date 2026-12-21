@@ -20,6 +20,7 @@ export interface TariffFormPayload {
   type: ChargeType;
   desc: string;
   active: boolean;
+  freeLimit: number;
 }
 
 interface Props {
@@ -47,6 +48,7 @@ export default function TariffFormModal({ open, category, editingItem, currency,
   const [type, setType] = useState<ChargeType>('fijo');
   const [desc, setDesc] = useState('');
   const [active, setActive] = useState(true);
+  const [freeLimit, setFreeLimit] = useState('2');
 
   useEffect(() => {
     if (!open) return;
@@ -55,6 +57,7 @@ export default function TariffFormModal({ open, category, editingItem, currency,
       setType(editingItem.type);
       setDesc(editingItem.desc);
       setActive(editingItem.active);
+      setFreeLimit(String(editingItem.freeLimit ?? 2));
       setValue(
         String(
           editingItem.type === 'porcentaje'
@@ -68,6 +71,7 @@ export default function TariffFormModal({ open, category, editingItem, currency,
       setType('fijo');
       setDesc('');
       setActive(true);
+      setFreeLimit(category === 'vas' ? '2' : '0');
     }
   }, [open, editingItem, category, currency, trm]);
 
@@ -79,7 +83,9 @@ export default function TariffFormModal({ open, category, editingItem, currency,
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
     const parsed = Number.parseFloat(value);
+    const parsedFreeLimit = Number.parseInt(freeLimit, 10);
     if (!name.trim() || !Number.isFinite(parsed) || parsed < 0) return;
+    if (!Number.isInteger(parsedFreeLimit) || parsedFreeLimit < 0) return;
     onSubmit({
       id: editingItem?.id,
       category,
@@ -88,6 +94,7 @@ export default function TariffFormModal({ open, category, editingItem, currency,
       type,
       desc: desc.trim(),
       active,
+      freeLimit: Math.min(10000, parsedFreeLimit),
     });
   };
 
@@ -140,6 +147,21 @@ export default function TariffFormModal({ open, category, editingItem, currency,
                   <option key={option} value={option}>{CHARGE_TYPE_OPTIONS[option]}</option>
                 ))}
               </select>
+            </div>
+            <div className="rm-field">
+              <label htmlFor="rm-form-free-limit">Tope libre (usos sin cobro)</label>
+              <input
+                id="rm-form-free-limit"
+                type="number"
+                step="1"
+                min="0"
+                max="10000"
+                required
+                value={freeLimit}
+                onChange={event => setFreeLimit(event.target.value)}
+                placeholder="2"
+              />
+              <small>Consultas, archivos o fotos incluidas antes de liquidar la tarifa VAS.</small>
             </div>
           </div>
           <div className="rm-field">

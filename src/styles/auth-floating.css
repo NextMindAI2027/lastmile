@@ -1,0 +1,199 @@
+/* Floating labels para login, recuperación/cambio de contraseña, registro y modales de vehículos. */
+
+.login-card .floating-field,
+.password-card .floating-field,
+.register-card .floating-field,
+.rv-modal-form .floating-field {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+
+.login-card .floating-field > .floating-label,
+.password-card .floating-field > .floating-label,
+.register-card .floating-field > .floating-label {
+  position: absolute;
+  top: 50%;
+  left: 44px;
+  z-index: 2;
+  display: block;
+  max-width: calc(100% - 58px);
+  margin: 0;
+  padding: 0;
+  color: var(--text-muted, #94a3b8);
+  font-size: 0.9rem;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: normal;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: break-word;
+  pointer-events: none;
+  transform: translateY(-50%);
+  transition: top 0.18s ease, transform 0.18s ease, color 0.18s ease, font-size 0.18s ease, max-width 0.18s ease;
+}
+
+.login-card .floating-field:focus-within > .floating-label,
+.login-card .floating-field.is-always-floating > .floating-label,
+.login-card .floating-field.has-value > .floating-label,
+.password-card .floating-field:focus-within > .floating-label,
+.password-card .floating-field.is-always-floating > .floating-label,
+.password-card .floating-field.has-value > .floating-label,
+.register-card .floating-field:focus-within > .floating-label,
+.register-card .floating-field.is-always-floating > .floating-label,
+.register-card .floating-field.has-value > .floating-label {
+  top: 7px;
+  max-width: calc(100% - 64px);
+  color: var(--primary-light, #818cf8);
+  font-size: 0.66rem;
+  font-weight: 600;
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transform: none;
+}
+
+.login-card .floating-field:has(.form-input.error) > .floating-label,
+.password-card .floating-field:has(.form-input.error) > .floating-label,
+.register-card .floating-field:has(.form-input.error) > .floating-label {
+  color: #fca5a5;
+}
+
+.login-card .floating-field > .form-input,
+.login-card .floating-field > .input-wrapper > .form-input,
+.password-card .floating-field > .form-input,
+.password-card .floating-field > .input-wrapper > .form-input,
+.register-card .floating-field > .form-input,
+.register-card .floating-field > .input-wrapper > .form-input {
+  box-sizing: border-box;
+  height: 52px;
+  padding-top: 21px;
+  padding-bottom: 6px;
+  line-height: 1.3;
+}
+
+.login-card .floating-field > .form-input::placeholder,
+.login-card .floating-field > .input-wrapper > .form-input::placeholder,
+.password-card .floating-field > .form-input::placeholder,
+.password-card .floating-field > .input-wrapper > .form-input::placeholder,
+.register-card .floating-field > .form-input::placeholder,
+.register-card .floating-field > .input-wrapper > .form-input::placeholder {
+  color: transparent;
+}
+
+.login-card .floating-field:focus-within > .form-input::placeholder,
+.login-card .floating-field:focus-within > .input-wrapper > .form-input::placeholder,
+.password-card .floating-field:focus-within > .form-input::placeholder,
+.password-card .floating-field:focus-within > .input-wrapper > .form-input::placeholder,
+.register-card .floating-field:focus-within > .form-input::placeholder,
+.register-card .floating-field:focus-within > .input-wrapper > .form-input::placeholder {
+  color: rgba(148, 163, 184, 0.6);
+}
+
+.register-card .address-field-row > .floating-field {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* Modal de vehículos del registro */
+.rv-modal-form .floating-field > .floating-label {
+  position: absolute;
+  top: 50%;
+  left: 11px;
+  z-index: 2;
+  display: block;
+  max-width: calc(100% - 22px);
+  margin: 0;
+  padding: 0;
+  color: #94a3b8;
+  font-size: 0.76rem;
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: normal;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translateY(-50%);
+  transition: top 0.18s ease, transform 0.18s ease, color 0.18s ease, font-size 0.18s ease;
+}
+
+.rv-modal-form .floating-field:focus-within > .floating-label,
+.rv-modal-form .floating-field.has-value > .floating-label {
+  top: 5px;
+  color: #67e8f9;
+  font-size: 0.58rem;
+  font-weight: 700;
+  transform: none;
+}
+
+.rv-modal-form .floating-field > .floating-label b {
+  color: #fca5a5;
+  font-weight: 700;
+}
+
+.rv-modal-form .floating-field > .floating-label em {
+  color: #94a3b8;
+  font-size: 0.9em;
+  font-style: normal;
+  font-weight: 500;
+}
+
+.rv-modal-form .floating-field > input,
+.rv-modal-form .floating-field > select {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  padding: 17px 11px 4px;
+  line-height: 1.25;
+}
+
+.rv-modal-form .floating-field > input::placeholder {
+  color: transparent;
+}
+
+.rv-modal-form .floating-field:focus-within > input::placeholder {
+  color: rgba(148, 163, 184, 0.6);
+}
+
+/* Tema claro */
+html[data-theme="light"] .login-card .floating-field > .floating-label,
+html[data-theme="light"] .password-card .floating-field > .floating-label,
+html[data-theme="light"] .register-card .floating-field > .floating-label {
+  color: #64748b;
+}
+
+html[data-theme="light"] .login-card .floating-field:focus-within > .floating-label,
+html[data-theme="light"] .login-card .floating-field.is-always-floating > .floating-label,
+html[data-theme="light"] .login-card .floating-field.has-value > .floating-label,
+html[data-theme="light"] .password-card .floating-field:focus-within > .floating-label,
+html[data-theme="light"] .password-card .floating-field.is-always-floating > .floating-label,
+html[data-theme="light"] .password-card .floating-field.has-value > .floating-label,
+html[data-theme="light"] .register-card .floating-field:focus-within > .floating-label,
+html[data-theme="light"] .register-card .floating-field.is-always-floating > .floating-label,
+html[data-theme="light"] .register-card .floating-field.has-value > .floating-label {
+  color: var(--primary-dark, #4f46e5);
+}
+
+html[data-theme="light"] .login-card .floating-field:has(.form-input.error) > .floating-label,
+html[data-theme="light"] .password-card .floating-field:has(.form-input.error) > .floating-label,
+html[data-theme="light"] .register-card .floating-field:has(.form-input.error) > .floating-label {
+  color: #b91c1c;
+}
+
+html[data-theme="light"] .login-card .floating-field > .form-input::placeholder,
+html[data-theme="light"] .login-card .floating-field > .input-wrapper > .form-input::placeholder,
+html[data-theme="light"] .password-card .floating-field > .form-input::placeholder,
+html[data-theme="light"] .password-card .floating-field > .input-wrapper > .form-input::placeholder,
+html[data-theme="light"] .register-card .floating-field > .form-input::placeholder,
+html[data-theme="light"] .register-card .floating-field > .input-wrapper > .form-input::placeholder {
+  color: transparent;
+}
+
+html[data-theme="light"] .login-card .floating-field:focus-within > .form-input::placeholder,
+html[data-theme="light"] .login-card .floating-field:focus-within > .input-wrapper > .form-input::placeholder,
+html[data-theme="light"] .password-card .floating-field:focus-within > .form-input::placeholder,
+html[data-theme="light"] .password-card .floating-field:focus-within > .input-wrapper > .form-input::placeholder,
+html[data-theme="light"] .register-card .floating-field:focus-within > .form-input::placeholder,
+html[data-theme="light"] .register-card .floating-field:focus-within > .input-wrapper > .form-input::placeholder {
+  color: #7c8799;
+}

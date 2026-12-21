@@ -197,12 +197,46 @@ body.pujar-flete-page-standalone {
 }
 
 .pujar-flete-page .detail-triple > .detail-row {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
   min-width: 0;
+  padding: 10px 12px;
+}
+
+.pujar-flete-page .detail-triple > .detail-row .detail-label {
+  font-size: 0.72rem;
+}
+
+.pujar-flete-page .detail-triple > .detail-row .detail-value {
+  font-size: 0.86rem;
+  line-height: 1.25;
+  text-align: left;
 }
 
 @media (max-width: 560px) {
   .pujar-flete-page .detail-triple {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .pujar-flete-page .detail-triple > .detail-row {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 2px;
+    padding: 8px;
+  }
+
+  .pujar-flete-page .detail-triple > .detail-row .detail-label {
+    font-size: 0.68rem;
+  }
+
+  .pujar-flete-page .detail-triple > .detail-row .detail-value {
+    font-size: 0.72rem;
+    line-height: 1.25;
+    text-align: left;
   }
 }
 
@@ -661,4 +695,147 @@ html[data-theme="light"] .pujar-flete-page .checkbox-desc {
 html[data-theme="light"] .pujar-flete-page .bid-confirmation-icon {
   background: rgba(5, 150, 105, 0.12);
   color: #047857;
+}
+
+/* ===== Floating labels ===== */
+.pujar-flete-page .form-group-label {
+  display: block;
+  margin: 0 0 8px;
+}
+
+.pujar-flete-page .floating-field {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+
+.pujar-flete-page .floating-field > .floating-label {
+  position: absolute;
+  top: 50%;
+  left: 16px;
+  z-index: 2;
+  display: block;
+  max-width: calc(100% - 32px);
+  margin: 0;
+  padding: 0;
+  color: var(--text-muted);
+  font-size: 0.84rem;
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: normal;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: break-word;
+  pointer-events: none;
+  transform: translateY(-50%);
+  transition: top 0.18s ease, transform 0.18s ease, color 0.18s ease, font-size 0.18s ease, max-width 0.18s ease;
+}
+
+.pujar-flete-page .floating-field.is-multiline > .floating-label {
+  top: 25px;
+  transform: none;
+}
+
+.pujar-flete-page .floating-field:focus-within > .floating-label,
+.pujar-flete-page .floating-field.is-always-floating > .floating-label,
+.pujar-flete-page .floating-field.has-value > .floating-label {
+  top: 7px;
+  max-width: calc(100% - 28px);
+  color: var(--primary-light);
+  font-size: 0.64rem;
+  font-weight: 600;
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transform: none;
+}
+
+.pujar-flete-page .floating-field.has-icon > .floating-label {
+  left: 44px;
+  max-width: calc(100% - 58px);
+}
+
+.pujar-flete-page .floating-field:has(.form-input.error) > .floating-label,
+.pujar-flete-page .floating-field:has(.form-textarea.error) > .floating-label {
+  color: #fca5a5;
+}
+
+.pujar-flete-page .floating-field > .form-input,
+.pujar-flete-page .floating-field > .input-wrapper > .form-input {
+  box-sizing: border-box;
+  height: 48px;
+  padding-top: 20px;
+  padding-bottom: 6px;
+  line-height: 1.3;
+}
+
+.pujar-flete-page .floating-field > .form-textarea {
+  box-sizing: border-box;
+  min-height: 92px;
+  padding-top: 26px;
+  padding-bottom: 8px;
+  line-height: 1.4;
+}
+
+.pujar-flete-page .floating-field > .form-input::placeholder,
+.pujar-flete-page .floating-field > .form-textarea::placeholder {
+  color: transparent;
+}
+
+.pujar-flete-page .floating-field:focus-within > .form-input::placeholder,
+.pujar-flete-page .floating-field:focus-within > .form-textarea::placeholder {
+  color: rgba(148, 163, 184, 0.6);
+}
+
+.pujar-flete-page .duration-field .floating-field > .form-input {
+  padding-left: 6px;
+  padding-right: 6px;
+}
+
+.pujar-flete-page .duration-field .floating-field > .floating-label {
+  left: 50%;
+  max-width: calc(100% - 16px);
+  text-align: center;
+  transform: translate(-50%, -50%);
+}
+
+.pujar-flete-page .duration-field .floating-field:focus-within > .floating-label,
+.pujar-flete-page .duration-field .floating-field.is-always-floating > .floating-label,
+.pujar-flete-page .duration-field .floating-field.has-value > .floating-label {
+  top: 6px;
+  left: 6px;
+  max-width: calc(100% - 12px);
+  font-size: 0.58rem;
+  text-align: left;
+  transform: none;
+}
+
+html[data-theme="light"] .pujar-flete-page .floating-field > .floating-label {
+  color: #64748b;
+}
+
+html[data-theme="light"] .pujar-flete-page .floating-field:focus-within > .floating-label,
+html[data-theme="light"] .pujar-flete-page .floating-field.is-always-floating > .floating-label,
+html[data-theme="light"] .pujar-flete-page .floating-field.has-value > .floating-label {
+  color: var(--primary-dark);
+}
+
+html[data-theme="light"] .pujar-flete-page .floating-field > .form-input::placeholder,
+html[data-theme="light"] .pujar-flete-page .floating-field > .form-textarea::placeholder {
+  color: transparent;
+}
+
+html[data-theme="light"] .pujar-flete-page .floating-field:focus-within > .form-input::placeholder,
+html[data-theme="light"] .pujar-flete-page .floating-field:focus-within > .form-textarea::placeholder {
+  color: #64748b;
+}
+
+html[data-theme="light"] .pujar-flete-page .floating-field:has(.form-input.error) > .floating-label,
+html[data-theme="light"] .pujar-flete-page .floating-field:has(.form-textarea.error) > .floating-label {
+  color: #b91c1c;
+}
+
+.pujar-flete-page .glass-card.package-card {
+  padding-bottom: 5px;
 }

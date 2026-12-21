@@ -5,6 +5,7 @@ import {
   resetPassword,
   validatePasswordResetToken,
 } from '../../../services/auth';
+import FloatingField from '../../../shared/components/FloatingField';
 import './recover-password.css';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -219,29 +220,35 @@ export default function RecuperarPasswordPage() {
 
             <form id="resetPasswordForm" noValidate onSubmit={submitNewPassword}>
               <div className="form-group">
-                <label className="form-label" htmlFor="resetNewPassword">Nueva contraseña <span className="required">*</span></label>
-                <div className="input-wrapper">
-                  <svg className="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-                  </svg>
-                  <input
-                    type={showNew ? 'text' : 'password'}
-                    id="resetNewPassword"
-                    className="form-input"
-                    placeholder="Crea una nueva contraseña segura"
-                    autoComplete="new-password"
-                    required
-                    value={newPassword}
-                    onChange={event => {
-                      const value = event.target.value;
-                      setNewPassword(value);
-                      if (confirmPassword) setConfirmError(confirmPassword !== value);
-                    }}
-                  />
-                  <button type="button" className="password-toggle" aria-label={showNew ? 'Ocultar contraseña' : 'Mostrar contraseña'} onClick={() => setShowNew(value => !value)}>
-                    {toggleIcon(showNew)}
-                  </button>
-                </div>
+                <FloatingField
+                  htmlFor="resetNewPassword"
+                  label={<>Nueva contraseña <span className="required">*</span></>}
+                  hasValue={newPassword.length > 0}
+                  hasIcon
+                >
+                  <div className="input-wrapper">
+                    <svg className="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                    </svg>
+                    <input
+                      type={showNew ? 'text' : 'password'}
+                      id="resetNewPassword"
+                      className="form-input"
+                      placeholder="Crea una nueva contraseña segura"
+                      autoComplete="new-password"
+                      required
+                      value={newPassword}
+                      onChange={event => {
+                        const value = event.target.value;
+                        setNewPassword(value);
+                        if (confirmPassword) setConfirmError(confirmPassword !== value);
+                      }}
+                    />
+                    <button type="button" className="password-toggle" aria-label={showNew ? 'Ocultar contraseña' : 'Mostrar contraseña'} onClick={() => setShowNew(value => !value)}>
+                      {toggleIcon(showNew)}
+                    </button>
+                  </div>
+                </FloatingField>
 
                 <div className="password-strength" id="passwordStrength">
                   {[0, 1, 2, 3].map(index => (
@@ -274,30 +281,36 @@ export default function RecuperarPasswordPage() {
               </div>
 
               <div className="form-group">
-                <label className="form-label" htmlFor="resetConfirmPassword">Confirmar nueva contraseña <span className="required">*</span></label>
-                <div className="input-wrapper">
-                  <svg className="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-                    <polyline points="9 12 11 14 15 10" />
-                  </svg>
-                  <input
-                    type={showConfirm ? 'text' : 'password'}
-                    id="resetConfirmPassword"
-                    className={`form-input${confirmError ? ' error' : ''}${passwordsMatch ? ' success' : ''}`}
-                    placeholder="Repite la nueva contraseña"
-                    autoComplete="new-password"
-                    required
-                    value={confirmPassword}
-                    onChange={event => {
-                      const value = event.target.value;
-                      setConfirmPassword(value);
-                      setConfirmError(value.length > 0 && value !== newPassword);
-                    }}
-                  />
-                  <button type="button" className="password-toggle" aria-label={showConfirm ? 'Ocultar contraseña' : 'Mostrar contraseña'} onClick={() => setShowConfirm(value => !value)}>
-                    {toggleIcon(showConfirm)}
-                  </button>
-                </div>
+                <FloatingField
+                  htmlFor="resetConfirmPassword"
+                  label={<>Confirmar nueva contraseña <span className="required">*</span></>}
+                  hasValue={confirmPassword.length > 0}
+                  hasIcon
+                >
+                  <div className="input-wrapper">
+                    <svg className="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                      <polyline points="9 12 11 14 15 10" />
+                    </svg>
+                    <input
+                      type={showConfirm ? 'text' : 'password'}
+                      id="resetConfirmPassword"
+                      className={`form-input${confirmError ? ' error' : ''}${passwordsMatch ? ' success' : ''}`}
+                      placeholder="Repite la nueva contraseña"
+                      autoComplete="new-password"
+                      required
+                      value={confirmPassword}
+                      onChange={event => {
+                        const value = event.target.value;
+                        setConfirmPassword(value);
+                        setConfirmError(value.length > 0 && value !== newPassword);
+                      }}
+                    />
+                    <button type="button" className="password-toggle" aria-label={showConfirm ? 'Ocultar contraseña' : 'Mostrar contraseña'} onClick={() => setShowConfirm(value => !value)}>
+                      {toggleIcon(showConfirm)}
+                    </button>
+                  </div>
+                </FloatingField>
                 <div className={`error-message${confirmError ? ' visible' : ''}`} id="confirmPasswordError">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                     <circle cx="12" cy="12" r="10" />
@@ -328,26 +341,32 @@ export default function RecuperarPasswordPage() {
 
             <form id="forgotPasswordForm" noValidate onSubmit={submitResetRequest}>
               <div className="form-group">
-                <label className="form-label" htmlFor="forgotEmail">Correo electrónico <span className="required">*</span></label>
-                <div className="input-wrapper">
-                  <svg className="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
-                    <polyline points="22,6 12,13 2,6" />
-                  </svg>
-                  <input
-                    type="email"
-                    id="forgotEmail"
-                    className={`form-input input-with-icon${emailError ? ' error' : ''}`}
-                    placeholder="tu@correo.com"
-                    autoComplete="email"
-                    required
-                    value={email}
-                    onChange={event => {
-                      setEmail(event.target.value);
-                      setEmailError(false);
-                    }}
-                  />
-                </div>
+                <FloatingField
+                  htmlFor="forgotEmail"
+                  label={<>Correo electrónico <span className="required">*</span></>}
+                  hasValue={email.length > 0}
+                  hasIcon
+                >
+                  <div className="input-wrapper">
+                    <svg className="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
+                      <polyline points="22,6 12,13 2,6" />
+                    </svg>
+                    <input
+                      type="email"
+                      id="forgotEmail"
+                      className={`form-input input-with-icon${emailError ? ' error' : ''}`}
+                      placeholder="tu@correo.com"
+                      autoComplete="email"
+                      required
+                      value={email}
+                      onChange={event => {
+                        setEmail(event.target.value);
+                        setEmailError(false);
+                      }}
+                    />
+                  </div>
+                </FloatingField>
                 <div className={`error-message${emailError ? ' visible' : ''}`} id="forgotEmailError">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                     <circle cx="12" cy="12" r="10" />

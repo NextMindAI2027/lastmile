@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState, Fragment } from 'react';
-import { createPortal } from 'react-dom';
 import { useSearchParams } from 'react-router-dom';
 import {
   getSession,
@@ -37,13 +36,6 @@ type ChatShipment = {
   actualDeliveryAt: string | null;
 };
 
-type ChatAttachmentView = {
-  name: string;
-  type: string;
-  size: number;
-  previewUrl: string;
-};
-
 type ChatMessageView = {
   id: string;
   sender: ChatSender;
@@ -52,10 +44,7 @@ type ChatMessageView = {
   date: string;
   senderName: string;
   authorRole: string;
-  attachments: ChatAttachmentView[];
 };
-
-type AttachmentMode = 'file' | 'image';
 
 const initialsOf = (name: string | null | undefined) =>
   (String(name || '').trim().split(/\s+/).slice(0, 2).map(part => part[0]).join('') || 'SA').toUpperCase();
@@ -69,12 +58,6 @@ function dateLabel(date: Date) {
   yesterday.setDate(now.getDate() - 1);
   if (date.toDateString() === yesterday.toDateString()) return 'Ayer';
   return date.toLocaleDateString('es-CO', { day: '2-digit', month: 'short', year: 'numeric' });
-}
-
-function formatAttachmentSize(bytes: number) {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
 function metaForStatus(status: string | null | undefined) {
@@ -119,8 +102,8 @@ function mapShipment(raw: VisibleShipment): ChatShipment {
   };
 }
 
-function isRelatedToUser(shipment: ChatShipment, role: string, userId: string) {
-  if (role === 'administrador') return true;
+function isRelatedToUser(shipment: ChatShipment, role: string, userId: string, isAdmin = false) {
+  if (isAdmin || role === 'administrador') return true;
   if (!userId) return false;
   if (role === 'remitente') return String(shipment.senderId || '') === userId;
   if (role === 'receptor') return String(shipment.recipientId || '') === userId;
@@ -149,6 +132,7 @@ export default function ChatView() {
 
   const session = getSession();
   const currentUserId = String(session?.user?.id || '');
+  const currentIsAdmin = Boolean(session?.user?.is_admin);
   const currentRole = String(session?.user?.role || '').trim().toLowerCase();
   const currentUserFullName = String(session?.user?.name || '').trim();
 
@@ -161,11 +145,6 @@ export default function ChatView() {
   const [loadingMessages, setLoadingMessages] = useState(false);
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
-  const [attachmentMode, setAttachmentMode] = useState<AttachmentMode | null>(null);
-  const [pendingFiles, setPendingFiles] = useState<File[]>([]);
-  const [pendingPreviews, setPendingPreviews] = useState<string[]>([]);
-  const [attachmentError, setAttachmentError] = useState<string | null>(null);
-  const [attachmentSending, setAttachmentSending] = useState(false);
 
   const shipmentsRef = useRef<ChatShipment[]>([]);
   const selectedIdRef = useRef<string | null>(null);
@@ -173,11 +152,8 @@ export default function ChatView() {
   const appliedParamRef = useRef<string | null>(shipmentIdParam);
   const messageRequestRef = useRef(0);
   const pollBusyRef = useRef(false);
-  const previewMapRef = useRef<Map<string, string>>(new Map());
-  const objectUrlsRef = useRef<Set<string>>(new Set());
   const messagesRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     shipmentsRef.current = shipments;
@@ -217,12 +193,6 @@ export default function ChatView() {
           date: dateLabel(validDate),
           senderName: isOwn ? 'Tú' : (dto.author_name || 'Usuario'),
           authorRole: role,
-          attachments: (dto.attachments || []).map(attachment => ({
-            name: attachment.name,
-            type: attachment.mime_type || '',
-            size: Number(attachment.size_bytes) || 0,
-            previewUrl: previewMapRef.current.get(`${dto.id}:${attachment.name}`) || '',
-          })),
         };
       });
       setMessages(mapped);
@@ -274,14 +244,14 @@ export default function ChatView() {
         const rows = await getVisibleShipments(activeSession);
         let mapped = (Array.isArray(rows) ? rows : [])
           .map(mapShipment)
-          .filter(item => isRelatedToUser(item, currentRole, currentUserId));
+          .filter(item => isRelatedToUser(item, currentRole, currentUserId, currentIsAdmin));
         const pending = pendingSelectionRef.current;
         if (pending && !mapped.some(item => item.id === pending)) {
           try {
             const extraRows = await getVisibleShipments(activeSession, undefined, undefined, undefined, pending, true);
             const extra = (Array.isArray(extraRows) ? extraRows : [])
               .map(mapShipment)
-              .filter(item => isRelatedToUser(item, currentRole, currentUserId) && item.id === pending);
+              .filter(item => isRelatedToUser(item, currentRole, currentUserId, currentIsAdmin) && item.id === pending);
             mapped = [...mapped, ...extra];
           } catch (error) {
             console.warn('No fue posible resolver el envío solicitado para el chat:', error);
@@ -363,109 +333,6 @@ export default function ChatView() {
     if (element) element.scrollTop = element.scrollHeight;
   }, [messages, selectedId]);
 
-  useEffect(() => {
-    const onEscape = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || !attachmentMode) return;
-      setPendingPreviews(previous => {
-        previous.forEach(url => {
-          if (!url) return;
-          URL.revokeObjectURL(url);
-          objectUrlsRef.current.delete(url);
-        });
-        return [];
-      });
-      setPendingFiles([]);
-      setAttachmentError(null);
-      setAttachmentMode(null);
-    };
-    document.addEventListener('keydown', onEscape);
-    return () => document.removeEventListener('keydown', onEscape);
-  }, [attachmentMode]);
-
-  useEffect(() => () => {
-    objectUrlsRef.current.forEach(url => URL.revokeObjectURL(url));
-    objectUrlsRef.current.clear();
-    previewMapRef.current.clear();
-  }, []);
-
-  const revokePendingPreviews = (previews = pendingPreviews) => {
-    previews.forEach(url => {
-      if (!url) return;
-      URL.revokeObjectURL(url);
-      objectUrlsRef.current.delete(url);
-    });
-  };
-
-  const resetAttachmentDialog = (keepPreviews = false) => {
-    if (!keepPreviews) revokePendingPreviews();
-    setPendingFiles([]);
-    setPendingPreviews([]);
-    setAttachmentError(null);
-    setAttachmentMode(null);
-    setAttachmentSending(false);
-  };
-
-  const openAttachmentDialog = (mode: AttachmentMode) => {
-    if (!selectedIdRef.current) {
-      showToast('Selecciona un envío para adjuntar archivos', 'info');
-      return;
-    }
-    revokePendingPreviews();
-    setPendingFiles([]);
-    setPendingPreviews([]);
-    setAttachmentError(null);
-    setAttachmentSending(false);
-    setAttachmentMode(mode);
-  };
-
-  const handleFilesSelected = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(event.target.files || [])
-      .filter(file => attachmentMode !== 'image' || file.type.startsWith('image/'));
-    revokePendingPreviews(pendingPreviews);
-    const previews = files.map(file => {
-      if (!file.type.startsWith('image/')) return '';
-      const url = URL.createObjectURL(file);
-      objectUrlsRef.current.add(url);
-      return url;
-    });
-    setPendingFiles(files);
-    setPendingPreviews(previews);
-    setAttachmentError(null);
-    event.target.value = '';
-  };
-
-  const confirmAttachments = async () => {
-    const shipmentId = selectedIdRef.current;
-    if (!shipmentId || pendingFiles.length === 0) return;
-    const activeSession = getSession();
-    if (!activeSession) {
-      setAttachmentError('No hay una sesión activa.');
-      return;
-    }
-    setAttachmentSending(true);
-    setAttachmentError(null);
-    const files = pendingFiles.slice();
-    const previews = pendingPreviews.slice();
-    try {
-      const attachments = files.map(file => ({
-        name: file.name,
-        mime_type: file.type || 'application/octet-stream',
-        size_bytes: file.size,
-        kind: file.type.startsWith('image/') ? 'image' : 'file',
-      }));
-      const sent = await sendShipmentMessage(activeSession, shipmentId, '', attachments);
-      files.forEach((file, index) => {
-        if (previews[index]) previewMapRef.current.set(`${sent.id}:${file.name}`, previews[index]);
-      });
-      resetAttachmentDialog(true);
-      await loadMessages(shipmentId);
-    } catch (error) {
-      setAttachmentError(error instanceof Error ? error.message : 'No fue posible enviar los adjuntos');
-      showToast(`⚠️ ${error instanceof Error ? error.message : 'No fue posible enviar los adjuntos'}`, 'error');
-      setAttachmentSending(false);
-    }
-  };
-
   const resizeInput = () => {
     const element = textareaRef.current;
     if (!element) return;
@@ -489,7 +356,7 @@ export default function ChatView() {
     }
     setSending(true);
     try {
-      await sendShipmentMessage(activeSession, shipmentId, text, []);
+      await sendShipmentMessage(activeSession, shipmentId, text);
       await loadMessages(shipmentId, true);
     } catch (error) {
       setInput(previous => previous || text);
@@ -617,20 +484,6 @@ export default function ChatView() {
                         </div>
                         <div className="chat-msg-bubble">
                           {message.text && <ChatMessageText text={message.text} />}
-                          {message.attachments.length > 0 && (
-                            <div className="chat-attachments">
-                              {message.attachments.map(attachment => (
-                                <div className="chat-attachment-item" key={`${message.id}-${attachment.name}`}>
-                                  {attachment.type.startsWith('image/') && attachment.previewUrl ? (
-                                    <img src={attachment.previewUrl} alt={attachment.name} />
-                                  ) : (
-                                    <span className="chat-attachment-file-icon">📎</span>
-                                  )}
-                                  <span className="chat-attachment-name">{attachment.name}</span>
-                                </div>
-                              ))}
-                            </div>
-                          )}
                         </div>
                         <div className="chat-msg-time">{message.time}</div>
                       </div>
@@ -642,12 +495,6 @@ export default function ChatView() {
           </div>
 
           <div className="chat-input-area">
-            <button className="chat-tool-btn" id="attachFileBtn" type="button" title="Adjuntar archivo" aria-label="Adjuntar archivo" onClick={() => openAttachmentDialog('file')}>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" /></svg>
-            </button>
-            <button className="chat-tool-btn" id="attachImageBtn" type="button" title="Adjuntar imágenes" aria-label="Adjuntar imágenes" onClick={() => openAttachmentDialog('image')}>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="3" /><circle cx="8.5" cy="8.5" r="1.5" /><path d="m21 15-5-5L5 21" /></svg>
-            </button>
             <div className="chat-input-wrapper">
               <textarea
                 className="chat-input"
@@ -672,70 +519,6 @@ export default function ChatView() {
           </div>
         </div>
       </div>
-
-      {attachmentMode && createPortal(
-        <div
-          className="attachment-popup"
-          onClick={event => {
-            if (event.target === event.currentTarget) resetAttachmentDialog();
-          }}
-        >
-          <div className="attachment-dialog" role="dialog" aria-modal="true" aria-labelledby="attachmentPopupTitle">
-            <div className="attachment-dialog-header">
-              <h3 className="attachment-dialog-title" id="attachmentPopupTitle">
-                {attachmentMode === 'image' ? 'Adjuntar imágenes' : 'Adjuntar archivos'}
-              </h3>
-              <button className="attachment-dialog-close" type="button" aria-label="Cerrar" onClick={() => resetAttachmentDialog()}>×</button>
-            </div>
-            <div className="attachment-dialog-body">
-              <p className="attachment-hint" id="attachmentPopupHint">
-                {attachmentMode === 'image'
-                  ? 'Selecciona una o varias imágenes para compartir en este chat.'
-                  : 'Selecciona uno o varios archivos para compartir en este chat.'}
-              </p>
-              <input
-                ref={fileInputRef}
-                id="chatAttachmentInput"
-                type="file"
-                multiple
-                hidden
-                accept={attachmentMode === 'image' ? 'image/*' : undefined}
-                onChange={handleFilesSelected}
-              />
-              <button className="attachment-pick-btn" type="button" onClick={() => fileInputRef.current?.click()}>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="17 8 12 3 7 8" /><line x1="12" y1="3" x2="12" y2="15" /></svg>
-                <span>{attachmentMode === 'image' ? 'Elegir imágenes' : 'Elegir archivos'}</span>
-              </button>
-              <div className="attachment-selection" id="attachmentSelection">
-                {pendingFiles.map((file, index) => (
-                  <div className="attachment-selection-item" key={`${file.name}-${file.size}-${index}`}>
-                    {pendingPreviews[index] ? (
-                      <img src={pendingPreviews[index]} alt="" />
-                    ) : (
-                      <span className="chat-attachment-file-icon">📎</span>
-                    )}
-                    <span className="attachment-selection-name">{file.name}</span>
-                    <span className="attachment-selection-size">{formatAttachmentSize(file.size)}</span>
-                  </div>
-                ))}
-              </div>
-              {attachmentError && <p className="attachment-hint" role="alert" style={{ color: '#f87171', marginTop: 12 }}>{attachmentError}</p>}
-            </div>
-            <div className="attachment-dialog-footer">
-              <button className="attachment-dialog-action" type="button" onClick={() => resetAttachmentDialog()}>Cancelar</button>
-              <button
-                className="attachment-dialog-action primary"
-                type="button"
-                disabled={pendingFiles.length === 0 || attachmentSending}
-                onClick={() => { void confirmAttachments(); }}
-              >
-                {attachmentSending ? 'Adjuntando…' : 'Adjuntar'}
-              </button>
-            </div>
-          </div>
-        </div>,
-        document.body,
-      )}
 
       <MainNavigationToast toast={toast} id="chatViewToast" />
     </div>

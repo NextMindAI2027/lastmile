@@ -87,6 +87,17 @@ export default function PanelAdminSidebar({
             <span className="nav-badge" id="adminNavPackages">{formatNumber(packagesCount)}</span>
           </div>
           <div
+            className={navItemClass('charges')}
+            data-nav="charges"
+            role="button"
+            tabIndex={0}
+            onClick={() => onNavigate('charges')}
+            onKeyDown={activateOnKey(() => onNavigate('charges'))}
+          >
+            <PanelAdminIcon name="charges" />
+            <span className="nav-label">Cobros</span>
+          </div>
+          <div
             className={navItemClass('routes')}
             data-nav="routes"
             role="button"

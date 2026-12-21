@@ -434,6 +434,7 @@ export default function RateManagementPage() {
           type: payload.type,
           desc: payload.desc,
           active: payload.active,
+          freeLimit: payload.freeLimit,
         };
       }
     } else {
@@ -444,6 +445,7 @@ export default function RateManagementPage() {
         type: payload.type,
         desc: payload.desc,
         active: payload.active,
+        freeLimit: payload.freeLimit,
       });
     }
     setData(next);
@@ -589,6 +591,11 @@ export default function RateManagementPage() {
           <div>
             <strong>{item.name}</strong>
             {!item.active && <span className="rm-inactive-badge">Inactiva</span>}
+            {category === 'vas' && (
+              <span className="rm-inactive-badge" title="Usos incluidos sin cobro VAS">
+                Tope libre: {item.freeLimit ?? 2}
+              </span>
+            )}
           </div>
           <small>{item.desc || 'Sin descripción'}</small>
         </div>

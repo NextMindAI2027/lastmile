@@ -2,6 +2,8 @@ import {
   createAdminUser,
   deactivateAdminUser,
   getAdminBlockedCarriers,
+  getAdminChargeShipmentDetail,
+  getAdminChargeShipments,
   getAdminEvents,
   getAdminNodes,
   getAdminProfiles,
@@ -9,8 +11,12 @@ import {
   getAdminUser,
   getAdminUsers,
   getVisibleShipments,
+  sendAdminAccountStatement,
   unblockAdminCarrier,
   updateAdminUser,
+  type AccountStatementSendResult,
+  type AdminChargeShipmentDetail,
+  type AdminChargeShipmentSummary,
   type AdminEvent,
   type AdminNode,
   type AdminProfile,
@@ -63,5 +69,20 @@ export const paneladminService = {
   },
   getNodes(session: AuthSession): Promise<AdminNode[]> {
     return getAdminNodes(session, 100);
+  },
+  getChargeShipments(session: AuthSession, query = ''): Promise<AdminChargeShipmentSummary[]> {
+    return getAdminChargeShipments(session, query, 200);
+  },
+  getChargeShipmentDetail(
+    session: AuthSession,
+    shipmentId: string,
+  ): Promise<AdminChargeShipmentDetail> {
+    return getAdminChargeShipmentDetail(session, shipmentId);
+  },
+  sendAccountStatement(
+    session: AuthSession,
+    settlementId: string,
+  ): Promise<AccountStatementSendResult> {
+    return sendAdminAccountStatement(session, settlementId);
   },
 };

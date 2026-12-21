@@ -5,7 +5,6 @@ import {
   markShipmentMessagesRead,
   sendShipmentMessage,
   type AuthSession,
-  type ChatAttachmentMeta,
   type ChatMessageDto,
   type VisibleShipment,
 } from '../../../services/auth';
@@ -27,7 +26,6 @@ type AdminChatMessage = {
   text: string;
   time: string;
   date: string;
-  attachments: ChatAttachmentMeta[];
 };
 
 const pad = (value: number) => String(value).padStart(2, '0');
@@ -70,7 +68,6 @@ function mapMessage(dto: ChatMessageDto, currentUserId: string): AdminChatMessag
     text: dto.body || '',
     time: `${pad(validDate.getHours())}:${pad(validDate.getMinutes())}`,
     date: dateLabel(validDate),
-    attachments: dto.attachments || [],
   };
 }
 
@@ -264,16 +261,6 @@ export default function AdminShipmentChatModal({ session, shipment, onClose }: P
                     </div>
                     <div className="admin-chat-bubble">
                       {message.text && <ChatMessageText className="admin-chat-text" text={message.text} />}
-                      {message.attachments.length > 0 && (
-                        <div className="admin-chat-attachments">
-                          {message.attachments.map(attachment => (
-                            <span className="admin-chat-attachment" key={`${message.id}-${attachment.name}`}>
-                              <span aria-hidden="true">📎</span>
-                              <span className="admin-chat-attachment-name">{attachment.name}</span>
-                            </span>
-                          ))}
-                        </div>
-                      )}
                     </div>
                     <div className="admin-chat-msg-time">{message.time}</div>
                   </div>

@@ -10,6 +10,7 @@ export type PanelAdminView =
   | 'users'
   | 'blocked-carriers'
   | 'packages'
+  | 'charges'
   | 'routes'
   | 'metrics'
   | 'standard-metrics'

@@ -82,6 +82,11 @@ function sanitizeTariffItem(raw: unknown): TariffItem | null {
   const numericValue = Number(raw.value);
   const type: ChargeType =
     typeof raw.type === 'string' && CHARGE_TYPE_SET.has(raw.type) ? (raw.type as ChargeType) : 'fijo';
+  const rawFreeLimit = Number(raw.freeLimit ?? raw.free_limit);
+  const freeLimit =
+    Number.isFinite(rawFreeLimit) && rawFreeLimit >= 0
+      ? Math.min(10000, Math.floor(rawFreeLimit))
+      : 2;
   return {
     id: typeof raw.id === 'string' && raw.id.trim() ? raw.id.trim() : createId(),
     name,
@@ -89,6 +94,7 @@ function sanitizeTariffItem(raw: unknown): TariffItem | null {
     type,
     desc: typeof raw.desc === 'string' ? raw.desc : '',
     active: raw.active !== false,
+    freeLimit,
   };
 }
 

@@ -469,5 +469,6 @@ export async function updateMyProfile(
 
 export * from './shipments';
 export * from './admin';
+export * from './charges';
 export * from './adminSettings';
 export * from './shippingRoutes';

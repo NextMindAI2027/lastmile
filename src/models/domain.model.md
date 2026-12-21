@@ -164,7 +164,7 @@ Agrega `id: EntityId`, `shipmentId: EntityId`, `carrier: UserSummary`, `amount: 
 
 ### `DeliveryChecklist`
 
-Cuatro verificaciones (`boolean`): `packagingIntact`, `declaredWeightMatches`, `securitySealsIntact` y `contentsMatchRequest`.
+Tres verificaciones obligatorias (`boolean`): `packagingIntact`, `declaredWeightMatches` y `contentsMatchRequest`. El backend conserva `security_seals_intact` como campo opcional por compatibilidad, pero ya no lo valida.
 
 ### `DeliveryReceiptFormData`
 

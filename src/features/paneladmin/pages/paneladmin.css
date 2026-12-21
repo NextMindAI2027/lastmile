@@ -198,6 +198,245 @@ body.panel-admin-standalone-page {
     font-weight: 600;
 }
 
+.panel-admin-page .admin-charges {
+    display: grid;
+    gap: 18px;
+}
+
+.panel-admin-page .admin-charges-table {
+    min-width: 1080px;
+}
+
+.panel-admin-page .admin-charges-table tbody tr {
+    cursor: pointer;
+}
+
+.panel-admin-page .admin-charges-table tbody tr.is-selected {
+    background: rgba(99, 102, 241, 0.14);
+}
+
+.panel-admin-page .admin-charges-table tbody tr.is-selected:hover {
+    background: rgba(99, 102, 241, 0.2);
+}
+
+.panel-admin-page .admin-charge-select-btn {
+    padding: 6px 11px;
+    border: 1px solid rgba(129, 140, 248, 0.35);
+    border-radius: 8px;
+    background: rgba(99, 102, 241, 0.12);
+    color: #c7d2fe;
+    font-family: inherit;
+    font-size: 0.72rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.panel-admin-page .admin-charge-select-btn:hover,
+.panel-admin-page .admin-charge-select-btn.is-active {
+    border-color: rgba(129, 140, 248, 0.7);
+    background: rgba(99, 102, 241, 0.28);
+}
+
+.panel-admin-page .admin-charges-state {
+    padding: 30px 20px;
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 0.84rem;
+}
+
+.panel-admin-page .admin-charges-state-error {
+    color: #fca5a5;
+}
+
+.panel-admin-page .admin-charges-detail-body {
+    display: grid;
+    gap: 18px;
+}
+
+.panel-admin-page .admin-charges-shipment-card {
+    margin: 0 20px;
+    padding: 18px;
+    border: 1px solid var(--glass-border);
+    border-radius: 14px;
+    background: rgba(10, 14, 39, 0.42);
+}
+
+.panel-admin-page .admin-charges-shipment-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 14px;
+    margin-bottom: 16px;
+}
+
+.panel-admin-page .admin-charges-eyebrow {
+    display: block;
+    margin-bottom: 4px;
+    color: var(--text-muted);
+    font-size: 0.66rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.panel-admin-page .admin-charges-shipment-head h3 {
+    margin: 0;
+    color: var(--text);
+    font-size: 1.05rem;
+    font-weight: 700;
+}
+
+.panel-admin-page .admin-charges-shipment-head p {
+    margin: 4px 0 0;
+    color: var(--text-muted);
+    font-size: 0.78rem;
+    line-height: 1.45;
+}
+
+.panel-admin-page .admin-charges-info-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.panel-admin-page .admin-charges-info-grid > div {
+    display: grid;
+    gap: 3px;
+    padding: 10px 12px;
+    border: 1px solid rgba(148, 163, 184, 0.12);
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.02);
+}
+
+.panel-admin-page .admin-charges-info-grid span {
+    color: var(--text-muted);
+    font-size: 0.66rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.panel-admin-page .admin-charges-info-grid strong {
+    color: var(--text);
+    font-size: 0.78rem;
+    font-weight: 600;
+    line-height: 1.35;
+    word-break: break-word;
+}
+
+.panel-admin-page .admin-charges-total-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 22px;
+    margin-top: 14px;
+    padding-top: 13px;
+    border-top: 1px solid rgba(148, 163, 184, 0.14);
+    color: var(--text-muted);
+    font-size: 0.76rem;
+}
+
+.panel-admin-page .admin-charges-total-strip strong {
+    color: var(--text);
+}
+
+.panel-admin-page .admin-charges-detail-table-wrap {
+    padding-bottom: 4px;
+}
+
+.panel-admin-page .admin-charges-detail-table {
+    min-width: 1120px;
+}
+
+.panel-admin-page .admin-charge-actor,
+.panel-admin-page .admin-charge-concept,
+.panel-admin-page .admin-charge-tariffs {
+    display: grid;
+    gap: 3px;
+}
+
+.panel-admin-page .admin-charge-actor strong,
+.panel-admin-page .admin-charge-concept strong,
+.panel-admin-page .admin-charge-tariffs strong {
+    color: var(--text);
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.panel-admin-page .admin-charge-actor span,
+.panel-admin-page .admin-charge-concept span,
+.panel-admin-page .admin-charge-tariffs span {
+    color: var(--text-muted);
+    font-size: 0.7rem;
+    line-height: 1.4;
+}
+
+.panel-admin-page .admin-charge-tariffs > div {
+    display: grid;
+    gap: 1px;
+}
+
+.panel-admin-page .admin-charge-amount {
+    white-space: nowrap;
+    color: #6ee7b7;
+}
+
+.panel-admin-page .admin-charge-statement-action {
+    display: grid;
+    gap: 6px;
+    min-width: 170px;
+}
+
+.panel-admin-page .admin-charge-send-btn {
+    padding: 8px 12px;
+    border: 1px solid rgba(99, 102, 241, 0.45);
+    border-radius: 9px;
+    background: linear-gradient(135deg, rgba(99, 102, 241, 0.9), rgba(79, 70, 229, 0.92));
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 0.74rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.15s ease, filter 0.15s ease;
+}
+
+.panel-admin-page .admin-charge-send-btn:hover:not(:disabled) {
+    filter: brightness(1.08);
+    transform: translateY(-1px);
+}
+
+.panel-admin-page .admin-charge-send-btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.panel-admin-page .admin-charge-sent-note {
+    color: #6ee7b7;
+    font-size: 0.66rem;
+    line-height: 1.35;
+}
+
+@media (max-width: 1024px) {
+    .panel-admin-page .admin-charges-info-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 640px) {
+    .panel-admin-page .admin-charges-shipment-card {
+        margin: 0 12px;
+        padding: 14px;
+    }
+
+    .panel-admin-page .admin-charges-info-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .panel-admin-page .admin-charges-shipment-head {
+        flex-direction: column;
+    }
+}
+
 .panel-admin-page .admin-role {
     font-size: 0.72rem;
     color: var(--text-muted);

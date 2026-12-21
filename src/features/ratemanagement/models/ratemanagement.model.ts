@@ -20,6 +20,8 @@ export interface TariffItem {
   type: ChargeType;
   desc: string;
   active: boolean;
+  /** Tope de usos libres antes de liquidar la tarifa (ej. VAS). */
+  freeLimit: number;
 }
 
 export type CategoryTariffs = Record<CategoryKey, TariffItem[]>;
@@ -191,25 +193,26 @@ export function cloneData<T>(value: T): T {
 export function createDefaultData(): RateManagementData {
   const base: CategoryTariffs = {
     comision: [
-      { id: createId(), name: 'Envío estándar', value: 2.5, type: 'fijo', desc: 'Comisión por envío entregado en zona estándar', active: true },
-      { id: createId(), name: 'Envío express', value: 4.75, type: 'fijo', desc: 'Comisión por envío entregado en menos de 24h', active: true },
-      { id: createId(), name: 'Comisión internacional', value: 8.5, type: 'porcentaje', desc: 'Porcentaje sobre valor declarado', active: true },
+      { id: createId(), name: 'Envío estándar', value: 2.5, type: 'fijo', desc: 'Comisión por envío entregado en zona estándar', active: true, freeLimit: 0 },
+      { id: createId(), name: 'Envío express', value: 4.75, type: 'fijo', desc: 'Comisión por envío entregado en menos de 24h', active: true, freeLimit: 0 },
+      { id: createId(), name: 'Comisión internacional', value: 8.5, type: 'porcentaje', desc: 'Porcentaje sobre valor declarado', active: true, freeLimit: 0 },
     ],
     vas: [
-      { id: createId(), name: 'Tracking del envío', value: 0.5, type: 'fijo', desc: 'Seguimiento en tiempo real', active: true },
-      { id: createId(), name: 'Seguro de envío', value: 1.5, type: 'porcentaje', desc: 'Cobertura sobre valor declarado', active: true },
-      { id: createId(), name: 'Gestión de documentos adjuntos', value: 0.75, type: 'fijo', desc: 'Digitalización y gestión', active: true },
-      { id: createId(), name: 'Chat por envío', value: 0.3, type: 'fijo', desc: 'Canal de comunicación por envío', active: true },
-      { id: createId(), name: 'Evidencia de envío', value: 1.25, type: 'fijo', desc: 'Fotografías y firmas de entrega', active: true },
+      { id: createId(), name: 'Tracking del envío', value: 0.5, type: 'fijo', desc: 'Seguimiento en tiempo real', active: true, freeLimit: 2 },
+      { id: createId(), name: 'Tracking Envío Adicional', value: 0.5, type: 'fijo', desc: 'Consulta de tracking adicional fuera del tope libre', active: true, freeLimit: 0 },
+      { id: createId(), name: 'Seguro de envío', value: 1.5, type: 'porcentaje', desc: 'Cobertura sobre valor declarado', active: true, freeLimit: 0 },
+      { id: createId(), name: 'Gestión de documentos adjuntos', value: 0.75, type: 'fijo', desc: 'Digitalización y gestión', active: true, freeLimit: 2 },
+      { id: createId(), name: 'Chat por envío', value: 0.3, type: 'fijo', desc: 'Canal de comunicación por envío', active: true, freeLimit: 0 },
+      { id: createId(), name: 'Evidencia de envío', value: 1.25, type: 'fijo', desc: 'Fotografías y firmas de entrega', active: true, freeLimit: 2 },
     ],
     suscripcion: [
-      { id: createId(), name: 'Plan mensual', value: 29.99, type: 'mensual', desc: 'Suscripción básica a la plataforma', active: true },
-      { id: createId(), name: 'Envíos por lote (Rutas)', value: 0.15, type: 'por_envio', desc: 'Optimización de rutas por lote', active: true },
-      { id: createId(), name: 'Servicios básicos ilimitados', value: 49.99, type: 'mensual', desc: 'Sin límite de envíos en periodo', active: true },
+      { id: createId(), name: 'Plan mensual', value: 29.99, type: 'mensual', desc: 'Suscripción básica a la plataforma', active: true, freeLimit: 0 },
+      { id: createId(), name: 'Envíos por lote (Rutas)', value: 0.15, type: 'por_envio', desc: 'Optimización de rutas por lote', active: true, freeLimit: 0 },
+      { id: createId(), name: 'Servicios básicos ilimitados', value: 49.99, type: 'mensual', desc: 'Sin límite de envíos en periodo', active: true, freeLimit: 0 },
     ],
     publicidad: [
-      { id: createId(), name: 'Banner suscriptores', value: 15, type: 'mensual', desc: 'Espacio publicitario para suscriptores', active: true },
-      { id: createId(), name: 'Publicidad terceros', value: 0.05, type: 'porcentaje', desc: 'Comisión por anuncios de terceros', active: true },
+      { id: createId(), name: 'Banner suscriptores', value: 15, type: 'mensual', desc: 'Espacio publicitario para suscriptores', active: true, freeLimit: 0 },
+      { id: createId(), name: 'Publicidad terceros', value: 0.05, type: 'porcentaje', desc: 'Comisión por anuncios de terceros', active: true, freeLimit: 0 },
     ],
   };
 

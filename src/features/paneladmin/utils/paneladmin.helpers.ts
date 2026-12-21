@@ -30,6 +30,10 @@ export const VIEW_META: Record<PanelAdminView, PanelAdminViewMeta> = {
     title: '📦 Paquetes',
     subtitle: 'Envíos registrados y su estado actual',
   },
+  charges: {
+    title: '💳 Cobros',
+    subtitle: 'Gestión y administración de cobros liquidados por envío',
+  },
   routes: {
     title: 'Rutas',
     subtitle: 'Rutas de envío con múltiples destinatarios y paquetes',

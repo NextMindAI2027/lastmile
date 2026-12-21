@@ -1,6 +1,4 @@
 /* Estilos de la página pública de registro para invitados. Se inyectan en su Shadow DOM. */
-@import url("https://cdn.jsdelivr.net/npm/@fontsource/plus-jakarta-sans@5.0.3/index.min.css");
-@import url("https://cdn.jsdelivr.net/npm/@fontsource/space-grotesk@5.0.3/index.min.css");
 .guest-registration-page *{margin:0;padding:0;box-sizing:border-box}.guest-registration-page[data-theme="light"]{
     --primary:#0B3D91;
     --primary-dark:#082a66;

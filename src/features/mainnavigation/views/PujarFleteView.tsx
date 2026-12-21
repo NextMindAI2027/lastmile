@@ -12,6 +12,7 @@ type ShipmentContext = {
   description?: string;
   declaredValue?: string;
   currency?: string;
+  distanceKm?: string | number | null;
   deliveryAt?: string | null;
 };
 

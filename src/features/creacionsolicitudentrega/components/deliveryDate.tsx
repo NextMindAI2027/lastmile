@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import FloatingField from './FloatingField';
 
 export type DeliveryMeridiem = '' | 'am' | 'pm';
 export type DeliveryDateError = '' | 'incomplete' | 'past';
@@ -70,72 +71,76 @@ export default function DeliveryDate({ value, error, onChange }: DeliveryDatePro
       </label>
       <div className={`delivery-datetime-grid${hasError ? ' has-error' : ''}`}>
         <div className="delivery-datetime-field">
-          <label className="delivery-datetime-label" htmlFor="deliveryDate">Fecha</label>
-          <input
-            type="date"
-            className={`form-input${inputError}`}
-            id="deliveryDate"
-            name="deliveryDate"
-            min={todayInputValue()}
-            value={value.date}
-            onChange={event => update({ date: event.target.value })}
-            aria-invalid={hasError}
-            required
-          />
+          <FloatingField htmlFor="deliveryDate" label="Fecha" alwaysFloat>
+            <input
+              type="date"
+              className={`form-input${inputError}`}
+              id="deliveryDate"
+              name="deliveryDate"
+              min={todayInputValue()}
+              value={value.date}
+              onChange={event => update({ date: event.target.value })}
+              aria-invalid={hasError}
+              required
+            />
+          </FloatingField>
         </div>
         <div className="delivery-datetime-field">
-          <label className="delivery-datetime-label" htmlFor="deliveryHour">Hora</label>
-          <input
-            type="text"
-            className={`form-input delivery-time-entry${inputError}`}
-            id="deliveryHour"
-            name="deliveryHour"
-            inputMode="numeric"
-            autoComplete="off"
-            maxLength={2}
-            pattern="0?[1-9]|1[0-2]"
-            placeholder="HH"
-            aria-label="Hora, de 1 a 12"
-            aria-invalid={hasError}
-            value={value.hour}
-            onChange={event => update({ hour: event.target.value.replace(/\D/g, '').slice(0, 2) })}
-            required
-          />
+          <FloatingField htmlFor="deliveryHour" label="Hora">
+            <input
+              type="text"
+              className={`form-input delivery-time-entry${inputError}`}
+              id="deliveryHour"
+              name="deliveryHour"
+              inputMode="numeric"
+              autoComplete="off"
+              maxLength={2}
+              pattern="0?[1-9]|1[0-2]"
+              placeholder="HH"
+              aria-label="Hora, de 1 a 12"
+              aria-invalid={hasError}
+              value={value.hour}
+              onChange={event => update({ hour: event.target.value.replace(/\D/g, '').slice(0, 2) })}
+              required
+            />
+          </FloatingField>
         </div>
         <div className="delivery-datetime-field">
-          <label className="delivery-datetime-label" htmlFor="deliveryMinute">Minutos</label>
-          <input
-            type="text"
-            className={`form-input delivery-time-entry${inputError}`}
-            id="deliveryMinute"
-            name="deliveryMinute"
-            inputMode="numeric"
-            autoComplete="off"
-            maxLength={2}
-            pattern="[0-5]?[0-9]"
-            placeholder="MM"
-            aria-label="Minutos, de 00 a 59"
-            aria-invalid={hasError}
-            value={value.minute}
-            onChange={event => update({ minute: event.target.value.replace(/\D/g, '').slice(0, 2) })}
-            required
-          />
+          <FloatingField htmlFor="deliveryMinute" label="Minutos">
+            <input
+              type="text"
+              className={`form-input delivery-time-entry${inputError}`}
+              id="deliveryMinute"
+              name="deliveryMinute"
+              inputMode="numeric"
+              autoComplete="off"
+              maxLength={2}
+              pattern="[0-5]?[0-9]"
+              placeholder="MM"
+              aria-label="Minutos, de 00 a 59"
+              aria-invalid={hasError}
+              value={value.minute}
+              onChange={event => update({ minute: event.target.value.replace(/\D/g, '').slice(0, 2) })}
+              required
+            />
+          </FloatingField>
         </div>
         <div className="delivery-datetime-field">
-          <label className="delivery-datetime-label" htmlFor="deliveryMeridiem">Meridiano</label>
-          <select
-            className={`form-input${inputError}`}
-            id="deliveryMeridiem"
-            name="deliveryMeridiem"
-            value={value.meridiem}
-            onChange={event => update({ meridiem: event.target.value as DeliveryMeridiem })}
-            aria-invalid={hasError}
-            required
-          >
-            <option value="" disabled>Selecciona</option>
-            <option value="am">a.m.</option>
-            <option value="pm">p.m.</option>
-          </select>
+          <FloatingField htmlFor="deliveryMeridiem" label="Meridiano" alwaysFloat>
+            <select
+              className={`form-input${inputError}`}
+              id="deliveryMeridiem"
+              name="deliveryMeridiem"
+              value={value.meridiem}
+              onChange={event => update({ meridiem: event.target.value as DeliveryMeridiem })}
+              aria-invalid={hasError}
+              required
+            >
+              <option value="" disabled>Selecciona</option>
+              <option value="am">a.m.</option>
+              <option value="pm">p.m.</option>
+            </select>
+          </FloatingField>
         </div>
       </div>
       <div

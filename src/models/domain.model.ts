@@ -243,7 +243,6 @@ export interface ChatConversation {
 export interface DeliveryChecklist {
   packagingIntact: boolean;
   declaredWeightMatches: boolean;
-  securitySealsIntact: boolean;
   contentsMatchRequest: boolean;
 }
 

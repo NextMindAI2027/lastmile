@@ -1,6 +1,7 @@
 import {
   getShipmentTimeline,
   getVisibleShipments,
+  recordTrackingQuery,
   type AuthSession,
   type ShipmentStatusHistoryItem,
   type VisibleShipment,
@@ -600,6 +601,7 @@ export async function fetchTrackingShipment(
   session: AuthSession,
   shipmentId: string,
 ): Promise<TrackingShipmentData> {
+  await recordTrackingQuery(session, shipmentId);
   const rows = await getVisibleShipments(
     session,
     undefined,

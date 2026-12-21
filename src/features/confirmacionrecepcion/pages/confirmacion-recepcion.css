@@ -613,6 +613,153 @@ body.reception-page-active {
   height: 14px;
 }
 
+.reception-photo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.reception-photo-thumb {
+  position: relative;
+  overflow: hidden;
+  border-radius: 10px;
+}
+
+.reception-photo-thumb .reception-photo-preview {
+  width: 100%;
+  height: 112px;
+  max-height: none;
+}
+
+.reception-photo-thumb .reception-photo-remove {
+  top: 6px;
+  right: 6px;
+  display: flex;
+  width: 26px;
+  height: 26px;
+}
+
+.reception-photo.has-photo .reception-photo-add {
+  padding: 12px 10px;
+  border: 1px dashed rgba(255, 255, 255, 0.18);
+  border-radius: 10px;
+}
+
+.reception-photo-add-label {
+  color: var(--rp-primary-light);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.reception-photo-hint {
+  margin: 8px 0 0;
+  color: var(--rp-muted);
+  font-size: 0.72rem;
+  line-height: 1.4;
+}
+
+.reception-photo.is-camera {
+  padding: 10px;
+  border-style: solid;
+  border-color: var(--rp-primary-light);
+  background: rgba(236, 72, 153, 0.04);
+}
+
+.reception-photo-actions,
+.reception-camera-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.reception-photo-actions {
+  padding: 12px;
+}
+
+.reception-photo-actions.has-photos {
+  padding: 8px 0 0;
+}
+
+.reception-photo-camera-btn,
+.reception-photo-upload-btn,
+.reception-camera-capture,
+.reception-camera-cancel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  padding: 11px 10px;
+  border-radius: 10px;
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  cursor: pointer;
+  transition: transform 0.15s ease, filter 0.15s ease, background 0.2s ease, border-color 0.2s ease;
+}
+
+.reception-photo-camera-btn,
+.reception-camera-capture {
+  border: 0;
+  background: linear-gradient(135deg, var(--rp-primary), var(--rp-accent));
+  color: #ffffff;
+  box-shadow: 0 8px 20px rgba(236, 72, 153, 0.22);
+}
+
+.reception-photo-upload-btn,
+.reception-camera-cancel {
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--rp-text);
+}
+
+.reception-photo-camera-btn:hover:not(:disabled),
+.reception-camera-capture:hover:not(:disabled),
+.reception-photo-upload-btn:hover:not(:disabled),
+.reception-camera-cancel:hover:not(:disabled) {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+
+.reception-photo-camera-btn:disabled,
+.reception-camera-capture:disabled,
+.reception-camera-cancel:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.reception-camera-wrap {
+  display: grid;
+  gap: 8px;
+}
+
+.reception-camera-wrap[hidden] {
+  display: none !important;
+}
+
+.reception-camera {
+  display: block;
+  width: 100%;
+  max-height: 280px;
+  aspect-ratio: 4 / 3;
+  border-radius: 10px;
+  background: #020617;
+  object-fit: cover;
+}
+
+.reception-photo-error {
+  margin: 8px 0 0;
+  padding: 9px 11px;
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  border-radius: 9px;
+  background: rgba(239, 68, 68, 0.1);
+  color: #fca5a5;
+  font-size: 0.74rem;
+  line-height: 1.4;
+}
+
 .reception-signature {
   position: relative;
   overflow: hidden;
@@ -1364,6 +1511,11 @@ body.reception-page-active {
 
   .reception-photo-picker {
     padding: 20px 14px;
+  }
+
+  .reception-photo-actions,
+  .reception-camera-actions {
+    grid-template-columns: 1fr;
   }
 
   .reception-modal {

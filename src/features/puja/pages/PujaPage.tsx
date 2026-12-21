@@ -18,6 +18,30 @@ import './puja.css';
 
 type BidSortMode = 'price' | 'delivery' | 'ranking';
 
+const VEHICLE_SELECTION_STORAGE_KEY = 'entrega-chain.selected-bid-vehicles';
+
+function readVehicleSelections(): Record<string, string> {
+  try {
+    const raw = window.localStorage.getItem(VEHICLE_SELECTION_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as unknown;
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+    const entries = Object.entries(parsed as Record<string, unknown>)
+      .filter(([, value]) => typeof value === 'string' && value.length > 0);
+    return Object.fromEntries(entries) as Record<string, string>;
+  } catch {
+    return {};
+  }
+}
+
+function persistVehicleSelections(selections: Record<string, string>): void {
+  try {
+    window.localStorage.setItem(VEHICLE_SELECTION_STORAGE_KEY, JSON.stringify(selections));
+  } catch {
+    // localStorage puede no estar disponible; la selección sigue en memoria.
+  }
+}
+
 const STATUS_LABELS: Record<string, string> = {
   EN_PUJA: 'EN PUJA',
   ASIGNADA: 'ASIGNADA',
@@ -82,8 +106,9 @@ export default function PujaPage({
   const [vehicleBid, setVehicleBid] = useState<PujaBid | null>(null);
   const [vehicleState, setVehicleState] = useState<VehicleLoadState>('idle');
   const [vehicles, setVehicles] = useState<CarrierVehicleDetails[]>([]);
-  const [selectedVehicleId, setSelectedVehicleId] = useState<string | null>(null);
+  const [selectedVehicles, setSelectedVehicles] = useState<Record<string, string>>(readVehicleSelections);
   const vehicleRequestRef = useRef(0);
+  const selectedVehicleId = vehicleBid ? selectedVehicles[vehicleBid.id] ?? null : null;
 
   const [rankingBid, setRankingBid] = useState<PujaBid | null>(null);
   const [weightingOpen, setWeightingOpen] = useState(false);
@@ -281,7 +306,6 @@ export default function PujaPage({
   const openVehicleModal = (bid: PujaBid) => {
     setVehicleBid(bid);
     setVehicles([]);
-    setSelectedVehicleId(null);
     setVehicleOpen(true);
 
     const loader = onLoadVehiclesRef.current;
@@ -314,6 +338,18 @@ export default function PujaPage({
   const closeVehicleModal = () => {
     vehicleRequestRef.current += 1;
     setVehicleOpen(false);
+  };
+
+  const selectVehicle = (vehicleId: string | null) => {
+    const bidId = vehicleBid?.id;
+    if (!bidId) return;
+    setSelectedVehicles(current => {
+      const next = { ...current };
+      if (vehicleId) next[bidId] = vehicleId;
+      else delete next[bidId];
+      persistVehicleSelections(next);
+      return next;
+    });
   };
 
   const openRankingModal = (bid: PujaBid) => {
@@ -359,7 +395,7 @@ export default function PujaPage({
         state={vehicleState}
         vehicles={vehicles}
         selectedId={selectedVehicleId}
-        onSelect={setSelectedVehicleId}
+        onSelect={selectVehicle}
         onClose={closeVehicleModal}
       />
 

@@ -92,6 +92,33 @@ export async function saveDeliveryValidation(
   return (await response.json()) as DeliveryValidationDto;
 }
 
+export interface TrackingQueryDto {
+  shipment_id: string;
+  query_number: number;
+  free_limit: number;
+  billable: boolean;
+  charged: boolean;
+  settlement_id: string | null;
+  tariff_name: string | null;
+  total_amount: string | null;
+  currency: string | null;
+}
+
+export async function recordTrackingQuery(
+  session: AuthSession,
+  shipmentId: string,
+): Promise<TrackingQueryDto> {
+  const response = await apiFetch(
+    `${API_BASE_URL}/shipments/${encodeURIComponent(shipmentId)}/tracking-query`,
+    {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${session.access_token}` },
+    },
+  );
+  if (!response.ok) throw new Error(await getErrorMessage(response));
+  return (await response.json()) as TrackingQueryDto;
+}
+
 export async function getShipmentTimeline(
   session: AuthSession,
   shipmentId: string,
@@ -604,7 +631,6 @@ export async function completeGroupPickup(
 export interface ReceptionChecklistPayload {
   packaging_intact: boolean;
   declared_weight_matches: boolean;
-  security_seals_intact: boolean;
   contents_match_request: boolean;
 }
 
@@ -958,6 +984,35 @@ export interface ReceiptActor {
   can_rate: boolean;
 }
 
+export interface CommissionSettlementItem {
+  id: string;
+  tariff_id: string;
+  tariff_name: string;
+  tariff_type: string;
+  tariff_value: string;
+  applied_amount: string;
+  currency: string;
+}
+
+export interface CommissionSettlement {
+  id: string;
+  user_id: string;
+  user_name: string;
+  user_role: string;
+  charge_kind?: string;
+  vas_service?: string | null;
+  payment_timing: string;
+  event: string;
+  freight_amount: string;
+  freight_currency: string;
+  total_amount: string;
+  currency: string;
+  status: string;
+  account_status: string;
+  settled_at: string;
+  items: CommissionSettlementItem[];
+}
+
 export interface ShipmentReceipt {
   id: string;
   code: string;
@@ -1000,6 +1055,7 @@ export interface ShipmentReceipt {
   delivered_at: string | null;
   suggested_delivery_at: string | null;
   attachments: ShipmentAttachment[];
+  commission_settlements?: CommissionSettlement[];
   blockchain_on: number;
 }
 
@@ -1039,7 +1095,9 @@ export async function getShipmentAttachmentFile(
 }
 
 export interface PickupEvidencePayload {
-  photoDataUrl: string;
+  /** Compatibilidad con llamadas de una sola foto. */
+  photoDataUrl?: string;
+  photoDataUrls?: string[];
   latitude: number;
   longitude: number;
   accuracyM?: number | null;
@@ -1060,7 +1118,8 @@ export async function savePickupEvidence(
         Authorization: `Bearer ${session.access_token}`,
       },
       body: JSON.stringify({
-        photo_data_url: payload.photoDataUrl,
+        photo_data_url: payload.photoDataUrls?.length ? null : payload.photoDataUrl || null,
+        photo_data_urls: payload.photoDataUrls ?? (payload.photoDataUrl ? [payload.photoDataUrl] : []),
         latitude: payload.latitude,
         longitude: payload.longitude,
         accuracy_m: payload.accuracyM ?? null,

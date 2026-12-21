@@ -29,6 +29,13 @@ export function formatDeliveryAt(value: string | null | undefined): string {
   return parts ? `${parts.dateText}, ${parts.hour}:${parts.minute} ${parts.meridiem}` : '---';
 }
 
+export function formatDistanceKm(value: string | number | null | undefined): string {
+  if (value == null || value === '') return '---';
+  const distance = Number(value);
+  if (!Number.isFinite(distance)) return '---';
+  return `${distance.toLocaleString('es-CO', { maximumFractionDigits: 2 })} km`;
+}
+
 export function getDeliveryCountdown(value: string | null | undefined, now = Date.now()): DeliveryCountdown {
   if (!value) return { visible: false, text: '', tone: 'normal' };
   const target = new Date(value).getTime();

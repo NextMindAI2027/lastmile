@@ -203,7 +203,7 @@ function mapShellShipment(raw: VisibleShipment): ShellChatShipment {
 
 function isLinkedToUser(activeSession: AuthSession, shipment: ShellChatShipment) {
   const role = String(activeSession.user.role || '').trim().toLowerCase();
-  if (role === 'administrador') return true;
+  if (activeSession.user.is_admin || role === 'administrador') return true;
   const userId = String(activeSession.user.id || '');
   if (!userId) return false;
   if (role === 'remitente') return String(shipment.senderId || '') === userId;

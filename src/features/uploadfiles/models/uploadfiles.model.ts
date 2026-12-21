@@ -31,7 +31,7 @@ export const UPLOAD_DOCUMENT_TYPES: UploadDocumentType[] = [
   { id: 4, code: 'OTR', name: 'Otro', kind: 'otro', className: 'otro' },
 ];
 
-export const MAX_DOCUMENTS_PER_SHIPMENT = 2;
+export const MAX_DOCUMENTS_PER_SHIPMENT = 50;
 export const MAX_UPLOAD_FILE_BYTES = 10 * 1024 * 1024;
 export const UPLOAD_FILE_EXTENSIONS = ['.pdf', '.jpg', '.jpeg', '.png', '.doc', '.docx', '.xls', '.xlsx'];
 

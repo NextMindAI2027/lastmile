@@ -18,7 +18,7 @@ export default function HomeView() {
   }
 
   const role = String(session.user.role || '').trim().toLowerCase();
-  if (session.user.is_admin || role === 'administrador') {
+  if (role === 'administrador') {
     return <Navigate to="/paneladmin" replace />;
   }
 

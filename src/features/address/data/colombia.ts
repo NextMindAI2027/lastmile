@@ -53,7 +53,7 @@ export const COLOMBIA_DEPARTMENTS: Record<string, string[]> = {
   Quindío: ['Armenia', 'Calarcá', 'Montenegro', 'La Tebaida', 'Quimbaya', 'Circasia'],
   Risaralda: ['Pereira', 'Dosquebradas', 'Santa Rosa de Cabal', 'La Virginia', 'Belén de Umbría', 'Pueblo Rico'],
   'San Andrés y Providencia': ['San Andrés', 'Providencia'],
-  Santander: ['Bucaramanga', 'Girón', 'Floridablanca', 'Barrancabermeja', 'Piedecuesta', 'San Gil', 'Socorro', 'Vélez', 'Barbosa', 'Zapatoca'],
+  Santander: ['Bucaramanga', 'Girón', 'Floridablanca', 'Barrancabermeja', 'Piedecuesta', 'San Gil', 'Socorro', 'Vélez', 'Barbosa', 'Zapatoca', 'Puente Nacional', 'Guavatá', 'Bolívar', 'La Belleza', 'Jesús María', 'Sucre', 'Landázuri', 'Cimitarra'],
   Sucre: ['Sincelejo', 'Corozal', 'San Marcos', 'Sampués', 'Tolú', 'San Onofre', 'Coveñas'],
   Tolima: ['Ibagué', 'Espinal', 'Melgar', 'Honda', 'Mariquita', 'Chaparral', 'Líbano', 'Armero'],
   'Valle del Cauca': ['Cali', 'Buenaventura', 'Palmira', 'Tuluá', 'Buga', 'Cartago', 'Yumbo', 'Jamundí', 'Candelaria', 'La Unión', 'Florida', 'Bolívar'],

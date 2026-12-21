@@ -123,6 +123,10 @@ body.qr-generado-standalone {
   cursor: pointer;
 }
 
+.qr-generado-page .pickup-camera-stage[hidden] {
+  display: none !important;
+}
+
 .qr-generado-page .pickup-camera-stage {
   position: relative;
   overflow: hidden;
@@ -138,6 +142,41 @@ body.qr-generado-standalone {
   width: 100%;
   height: 154px;
   object-fit: cover;
+}
+
+.qr-generado-page .pickup-photo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.qr-generado-page .pickup-photo-item {
+  position: relative;
+  overflow: hidden;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(0, 0, 0, 0.25);
+}
+
+.qr-generado-page .pickup-photo-item img {
+  display: block;
+  width: 100%;
+  height: 92px;
+  object-fit: cover;
+}
+
+.qr-generado-page .pickup-photo-item .pickup-photo-remove {
+  top: 5px;
+  right: 5px;
+  padding: 3px 7px;
+  font-size: 0.64rem;
+}
+
+.qr-generado-page .pickup-photo-limit {
+  margin: 6px 0 0;
+  color: var(--text-muted);
+  font-size: 0.7rem;
 }
 
 .qr-generado-page .pickup-camera-placeholder {
@@ -163,6 +202,36 @@ body.qr-generado-standalone {
   flex-wrap: wrap;
   gap: 8px;
   align-items: center;
+}
+
+.qr-generado-page .pickup-photo-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.qr-generado-page .pickup-photo-actions .pickup-evidence-action,
+.qr-generado-page .pickup-photo-actions .pickup-evidence-upload {
+  width: 100% !important;
+  min-height: 40px;
+  margin: 0 !important;
+  justify-content: center;
+  text-align: center;
+}
+
+.qr-generado-page .pickup-camera-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 8px;
+  background: rgba(6, 12, 28, 0.86);
+}
+
+.qr-generado-page .pickup-camera-actions .pickup-evidence-action {
+  width: 100% !important;
+  margin: 0 !important;
+  justify-content: center;
 }
 
 .qr-generado-page .pickup-evidence-action,
