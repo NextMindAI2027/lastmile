@@ -1,10 +1,12 @@
 import {
+  createAdminCommissionCollection,
   createAdminUser,
   deactivateAdminUser,
   getAdminBlockedCarriers,
   getAdminChargeShipmentDetail,
   getAdminChargeShipments,
   getAdminEvents,
+  getAdminFinanceDashboard,
   getAdminNodes,
   getAdminProfiles,
   getAdminSummary,
@@ -12,12 +14,14 @@ import {
   getAdminUsers,
   getVisibleShipments,
   sendAdminAccountStatement,
+  sendAdminUserAccountStatement,
   unblockAdminCarrier,
   updateAdminUser,
   type AccountStatementSendResult,
   type AdminChargeShipmentDetail,
   type AdminChargeShipmentSummary,
   type AdminEvent,
+  type AdminFinanceDashboard,
   type AdminNode,
   type AdminProfile,
   type AdminSummary,
@@ -25,6 +29,9 @@ import {
   type AdminUserCreateInput,
   type AdminUserUpdateInput,
   type AuthSession,
+  type CommissionCollection,
+  type CommissionCollectionCreateInput,
+  type UserAccountStatementSendResult,
   type VisibleShipment,
 } from '../../../services/auth';
 import type { PanelAdminViewModel } from '../models/paneladmin.model';
@@ -84,5 +91,21 @@ export const paneladminService = {
     settlementId: string,
   ): Promise<AccountStatementSendResult> {
     return sendAdminAccountStatement(session, settlementId);
+  },
+  sendUserAccountStatement(
+    session: AuthSession,
+    userId: string,
+  ): Promise<UserAccountStatementSendResult> {
+    return sendAdminUserAccountStatement(session, userId);
+  },
+  getFinanceDashboard(session: AuthSession): Promise<AdminFinanceDashboard> {
+    return getAdminFinanceDashboard(session);
+  },
+  createCommissionCollection(
+    session: AuthSession,
+    accountId: string,
+    input: CommissionCollectionCreateInput,
+  ): Promise<CommissionCollection> {
+    return createAdminCommissionCollection(session, accountId, input);
   },
 };

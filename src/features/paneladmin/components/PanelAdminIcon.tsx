@@ -16,6 +16,7 @@ export type PanelAdminIconName =
   | 'nodes'
   | 'config'
   | 'rates'
+  | 'support'
   | 'refresh'
   | 'export'
   | 'check'
@@ -130,6 +131,13 @@ const ICONS: Record<PanelAdminIconName, ReactNode> = {
     <>
       <path d="M12 2v20" />
       <path d="M17 6.5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
+    </>
+  ),
+  support: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <circle cx="12" cy="12" r="3" />
+      <path d="m5.6 5.6 3.8 3.8M14.6 14.6l3.8 3.8M18.4 5.6l-3.8 3.8M9.4 14.6l-3.8 3.8" />
     </>
   ),
   refresh: (

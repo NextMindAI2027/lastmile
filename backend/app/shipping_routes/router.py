@@ -41,7 +41,11 @@ from app.shipments.queries import (
     shares_email_with_user,
 )
 from app.shipments.router import _record_status_transition
-from app.shipments.schemas import PickupQrTokenOut, ShipmentAttachmentOut
+from app.shipments.schemas import (
+    PickupQrTokenOut,
+    ShipmentAddressCommand,
+    ShipmentAttachmentOut,
+)
 from app.shipping_routes.models import (
     ShippingRoute,
     ShippingRouteBid,
@@ -60,6 +64,7 @@ from app.shipping_routes.schemas import (
     RouteCancelCommand,
     RoutePackageActionCommand,
     RoutePackageOut,
+    RoutePickupQrCommand,
     RouteReceiptOut,
     RouteReceiptPackageOut,
     RouteRecipientCommand,
@@ -664,7 +669,12 @@ def append_shipping_route_recipient(
     create_command = ShippingRouteCreateCommand(
         origin_contact=route.origin_contact,
         origin_phone=route.origin_phone,
-        origin_address=command.address,
+        origin_address=ShipmentAddressCommand(
+            country_code="CO",
+            department=origin_address.department,
+            city=origin_address.city,
+            address_line=origin_address.address_line,
+        ),
         payment_timing=route.payment_timing,
         payment_method=route.payment_method,
         payment_provider=route.payment_provider or None,
@@ -899,6 +909,7 @@ def close_shipping_route_recipient(
 def issue_group_pickup_qr(
     route_id: UUID,
     recipient_id: UUID,
+    command: RoutePickupQrCommand | None = None,
     db: Session = Depends(get_db),
     user: AuthenticatedUser = Depends(get_current_user),
 ):
@@ -919,8 +930,17 @@ def issue_group_pickup_qr(
             status_code=409,
             detail="La ruta no está pendiente de recogida",
         )
-    _, stop_shipments = _stop_shipments(db, route.id, recipient.id)
+    requested_ids = list(dict.fromkeys(command.shipment_ids)) if command and command.shipment_ids else None
+    _, stop_shipments = _stop_shipments(db, route.id, recipient.id, requested_ids)
+    if not stop_shipments:
+        raise HTTPException(status_code=409, detail="Selecciona al menos un paquete de la parada")
     for shipment in stop_shipments:
+        if (shipment.estado or "").strip().upper() != "PENDIENTE_RECOGIDA":
+            code = str(shipment.id).split("-", 1)[0].upper()
+            raise HTTPException(
+                status_code=409,
+                detail=f"El paquete {code} no está pendiente de recogida",
+            )
         ensure_pickup_evidence(db, shipment)
 
     now = datetime.now(timezone.utc)

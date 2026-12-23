@@ -1,0 +1,414 @@
+.fas-overlay {
+  --fas-bg: linear-gradient(180deg, #0d1130, #141a4a);
+  --fas-card: rgba(255, 255, 255, .04);
+  --fas-card-hover: rgba(255, 255, 255, .08);
+  --fas-text: #e9ecff;
+  --fas-muted: #9aa3c7;
+  --fas-border: rgba(255, 255, 255, .18);
+  --fas-accent: #00d4ff;
+  --fas-shadow: 0 24px 70px rgba(0, 0, 0, .5);
+  position: fixed;
+  inset: 0;
+  z-index: 2500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(0, 0, 0, .68);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+html[data-theme="light"] .fas-overlay {
+  --fas-bg: linear-gradient(180deg, #ffffff, #eaf0f8);
+  --fas-card: rgba(15, 23, 42, .04);
+  --fas-card-hover: rgba(15, 23, 42, .07);
+  --fas-text: #172033;
+  --fas-muted: #64748b;
+  --fas-border: rgba(15, 23, 42, .16);
+  --fas-accent: #0284c7;
+  --fas-shadow: 0 20px 60px rgba(15, 23, 42, .18);
+}
+
+.fas-modal {
+  width: 100%;
+  max-width: 680px;
+  max-height: min(90dvh, 820px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--fas-border);
+  border-radius: 20px;
+  background: var(--fas-bg);
+  color: var(--fas-text);
+  box-shadow: var(--fas-shadow);
+  outline: none;
+  text-align: left;
+  animation: fas-modal-in .18s ease-out both;
+}
+
+@keyframes fas-modal-in {
+  from { opacity: 0; transform: scale(.97) translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+.fas-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 22px 22px 14px;
+}
+
+.fas-icon {
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  background: rgba(0, 212, 255, .14);
+  color: var(--fas-accent);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.fas-icon svg {
+  width: 24px;
+  height: 24px;
+  max-width: none;
+}
+
+.fas-heading {
+  flex: 1;
+  min-width: 0;
+}
+
+.fas-eyebrow {
+  display: block;
+  margin-bottom: 3px;
+  color: var(--fas-muted);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .8px;
+  text-transform: uppercase;
+}
+
+.fas-heading h3 {
+  margin: 0 0 4px;
+  color: var(--fas-text);
+  font-family: 'Space Grotesk', 'Plus Jakarta Sans', sans-serif;
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.fas-heading p {
+  margin: 0;
+  color: var(--fas-muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.fas-close {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--fas-border);
+  border-radius: 10px;
+  background: var(--fas-card);
+  color: var(--fas-muted);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background .2s, color .2s, border-color .2s;
+}
+
+.fas-close:hover {
+  background: var(--fas-card-hover);
+  color: var(--fas-text);
+}
+
+.fas-close:focus-visible,
+.fas-question:focus-visible,
+.fas-footer-btn:focus-visible {
+  outline: 2px solid var(--fas-accent);
+  outline-offset: 2px;
+}
+
+.fas-close svg {
+  width: 18px;
+  height: 18px;
+}
+
+.fas-context {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0 22px 12px;
+}
+
+.fas-role-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border: 1px solid var(--fas-border);
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .4px;
+  text-transform: uppercase;
+}
+
+.fas-role-badge.role-remitente {
+  border-color: rgba(245, 158, 11, .35);
+  background: rgba(245, 158, 11, .16);
+  color: #fbbf24;
+}
+
+.fas-role-badge.role-transportista {
+  border-color: rgba(0, 212, 255, .35);
+  background: rgba(0, 212, 255, .13);
+  color: #67e8f9;
+}
+
+.fas-role-badge.role-receptor {
+  border-color: rgba(16, 185, 129, .35);
+  background: rgba(16, 185, 129, .14);
+  color: #34d399;
+}
+
+.fas-role-badge.role-administrador {
+  border-color: rgba(139, 92, 246, .4);
+  background: rgba(139, 92, 246, .18);
+  color: #c4b5fd;
+}
+
+.fas-role-count {
+  color: var(--fas-muted);
+  font-size: 12px;
+}
+
+.fas-list {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  gap: 10px;
+  overflow-y: auto;
+  padding: 0 22px 8px;
+  scrollbar-width: thin;
+}
+
+.fas-item {
+  border: 1px solid var(--fas-border);
+  border-radius: 14px;
+  background: var(--fas-card);
+  overflow: hidden;
+  transition: border-color .2s, background .2s;
+}
+
+.fas-item.is-open {
+  border-color: rgba(0, 212, 255, .38);
+}
+
+.fas-question-heading {
+  margin: 0;
+}
+
+.fas-question {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  border: 0;
+  background: transparent;
+  color: var(--fas-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background .2s;
+}
+
+.fas-question:hover {
+  background: var(--fas-card-hover);
+}
+
+.fas-number {
+  min-width: 26px;
+  color: var(--fas-accent);
+  font-family: 'Space Grotesk', 'Plus Jakarta Sans', sans-serif;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .5px;
+  flex-shrink: 0;
+}
+
+.fas-question-text {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.fas-chevron {
+  display: flex;
+  align-items: center;
+  color: var(--fas-muted);
+  flex-shrink: 0;
+  transition: transform .2s, color .2s;
+}
+
+.fas-chevron svg {
+  width: 16px;
+  height: 16px;
+}
+
+.fas-item.is-open .fas-chevron {
+  transform: rotate(90deg);
+  color: var(--fas-accent);
+}
+
+.fas-answer {
+  padding: 0 14px 14px 52px;
+}
+
+.fas-answer[hidden] {
+  display: none;
+}
+
+.fas-answer p {
+  margin: 0;
+  color: var(--fas-muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.fas-empty {
+  margin: 0 22px;
+  padding: 24px 16px;
+  border: 1px dashed var(--fas-border);
+  border-radius: 14px;
+  color: var(--fas-muted);
+  font-size: 13px;
+  line-height: 1.55;
+  text-align: center;
+}
+
+.fas-empty p {
+  margin: 0;
+}
+
+.fas-footer {
+  display: flex;
+  justify-content: flex-end;
+  padding: 14px 22px 20px;
+  border-top: 1px solid var(--fas-border);
+}
+
+.fas-footer-btn {
+  width: 100%;
+  max-width: 220px;
+  padding: 12px 18px;
+  border: 0;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #6c5ce7, #00d4ff);
+  color: #fff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(108, 92, 231, .35);
+  transition: box-shadow .2s;
+}
+
+.fas-footer-btn:hover {
+  box-shadow: 0 12px 25px rgba(108, 92, 231, .5);
+}
+
+html[data-theme="light"] .fas-icon {
+  background: #e0f2fe;
+  color: #0369a1;
+}
+
+html[data-theme="light"] .fas-role-badge.role-remitente {
+  border-color: rgba(180, 83, 9, .3);
+  background: #fef3c7;
+  color: #b45309;
+}
+
+html[data-theme="light"] .fas-role-badge.role-transportista {
+  border-color: rgba(3, 105, 161, .28);
+  background: #e0f2fe;
+  color: #0369a1;
+}
+
+html[data-theme="light"] .fas-role-badge.role-receptor {
+  border-color: rgba(4, 120, 87, .25);
+  background: #d1fae5;
+  color: #047857;
+}
+
+html[data-theme="light"] .fas-role-badge.role-administrador {
+  border-color: rgba(109, 40, 217, .25);
+  background: #ede9fe;
+  color: #6d28d9;
+}
+
+@media (max-width: 600px) {
+  .fas-overlay {
+    padding: 12px;
+  }
+
+  .fas-modal {
+    max-height: calc(100dvh - 24px);
+    border-radius: 18px;
+  }
+
+  .fas-head {
+    gap: 11px;
+    padding: 18px 16px 12px;
+  }
+
+  .fas-icon {
+    width: 42px;
+    height: 42px;
+  }
+
+  .fas-heading h3 {
+    font-size: 19px;
+  }
+
+  .fas-context {
+    padding: 0 16px 10px;
+  }
+
+  .fas-list {
+    gap: 8px;
+    padding: 0 14px 6px;
+  }
+
+  .fas-question {
+    gap: 10px;
+    padding: 12px;
+  }
+
+  .fas-question-text {
+    font-size: 13px;
+  }
+
+  .fas-answer {
+    padding: 0 12px 12px 48px;
+  }
+
+  .fas-empty {
+    margin: 0 16px;
+  }
+
+  .fas-footer {
+    padding: 12px 16px 16px;
+  }
+
+  .fas-footer-btn {
+    max-width: none;
+  }
+}

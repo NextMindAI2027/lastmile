@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Respuesta a tu ticket de soporte - Envío Fácil</title>
+    <style>
+        body, table, td, a { -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; }
+        table, td { mso-table-lspace: 0pt; mso-table-rspace: 0pt; }
+        body { margin: 0 !important; padding: 0 !important; width: 100% !important; background-color: #0a0e27; }
+        @media only screen and (max-width: 600px) {
+            .email-container { width: 100% !important; max-width: 100% !important; border-radius: 16px !important; }
+            .padding-mobile { padding: 20px !important; }
+        }
+    </style>
+</head>
+<body bgcolor="#0a0e27" style="margin: 0; padding: 0; background-color: #0a0e27; font-family: Arial, Helvetica, sans-serif; color: #f1f5f9;">
+    <div style="display: none; max-height: 0px; overflow: hidden; mso-hide: all;">
+        Recibiste una respuesta para tu ticket de soporte {{ CODIGO_TICKET }}.
+    </div>
+    <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" bgcolor="#0a0e27">
+        <tr>
+            <td align="center" style="padding: 28px 12px;">
+                <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="600" class="email-container" style="width: 600px; max-width: 600px; background-color: #111735; border: 1px solid #25305a; border-radius: 22px;">
+                    <tr>
+                        <td bgcolor="#10b981" height="5" style="height: 5px; line-height: 5px; font-size: 1px; background-color: #10b981; border-radius: 22px 22px 0 0;">&nbsp;</td>
+                    </tr>
+                    <tr>
+                        <td align="center" class="padding-mobile" style="padding: 30px 30px 20px 30px; text-align: center; background-color: #141c44; border-bottom: 1px solid #25305a;">
+                            <img src="{{ URL_LOGO }}" alt="Envío Fácil" width="210" style="display: block; margin: 0 auto 14px auto; max-width: 210px; height: auto; border: 0;">
+                            <h1 style="margin: 0 0 6px 0; color: #ffffff; font-size: 24px; line-height: 1.25; font-weight: 700;">Respuesta a tu ticket de soporte</h1>
+                            <p style="margin: 0; color: #94a3b8; font-size: 14px; line-height: 1.5;">
+                                Ticket <strong style="color: #e2e8f0;">{{ CODIGO_TICKET }}</strong> · Envío Fácil
+                            </p>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="padding-mobile" style="padding: 26px 30px 16px 30px;">
+                            <p style="margin: 0 0 12px 0; color: #f1f5f9; font-size: 16px; line-height: 1.55;">
+                                Hola <strong style="color: #ffffff;">{{ NOMBRE_SOLICITANTE }}</strong>,
+                            </p>
+                            <p style="margin: 0 0 18px 0; color: #cbd5e1; font-size: 14px; line-height: 1.65;">
+                                El equipo de soporte respondió a tu ticket <strong style="color: #ffffff;">{{ CODIGO_TICKET }}</strong>. Esta es la solución registrada:
+                            </p>
+                            <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" bgcolor="#0f1638" style="margin-bottom: 18px; border: 1px solid #26325c; border-left: 4px solid #10b981; border-radius: 14px;">
+                                <tr>
+                                    <td style="padding: 16px 18px;">
+                                        <div style="color: #94a3b8; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 8px;">Solución</div>
+                                        <div style="color: #e2e8f0; font-size: 14px; line-height: 1.65; white-space: pre-line;">{{ SOLUCION }}</div>
+                                    </td>
+                                </tr>
+                            </table>
+                            <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" bgcolor="#0f1638" style="margin-bottom: 18px; border: 1px solid #26325c; border-radius: 14px;">
+                                <tr>
+                                    <td style="padding: 16px 18px;">
+                                        <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
+                                            <tr>
+                                                <td width="36%" valign="top" style="padding: 5px 10px 5px 0; color: #94a3b8; font-size: 13px;">Código:</td>
+                                                <td width="64%" valign="top" style="padding: 5px 0; color: #f1f5f9; font-size: 13px; font-weight: 700;">{{ CODIGO_TICKET }}</td>
+                                            </tr>
+                                            <tr>
+                                                <td valign="top" style="padding: 5px 10px 5px 0; color: #94a3b8; font-size: 13px;">Alcance:</td>
+                                                <td valign="top" style="padding: 5px 0; color: #f1f5f9; font-size: 13px;">{{ ALCANCE }}</td>
+                                            </tr>
+                                            <tr>
+                                                <td valign="top" style="padding: 5px 10px 5px 0; color: #94a3b8; font-size: 13px;">Nodo o proceso:</td>
+                                                <td valign="top" style="padding: 5px 0; color: #f1f5f9; font-size: 13px;">{{ NODO_PROCESO }}</td>
+                                            </tr>
+                                            <tr>
+                                                <td valign="top" style="padding: 5px 10px 5px 0; color: #94a3b8; font-size: 13px;">Descripción original:</td>
+                                                <td valign="top" style="padding: 5px 0; color: #f1f5f9; font-size: 13px;">{{ DESCRIPCION }}</td>
+                                            </tr>
+                                            <tr>
+                                                <td valign="top" style="padding: 5px 10px 5px 0; color: #94a3b8; font-size: 13px;">Estado actual:</td>
+                                                <td valign="top" style="padding: 5px 0; color: #6ee7b7; font-size: 13px; font-weight: 700;">{{ ESTADO }}</td>
+                                            </tr>
+                                            <tr>
+                                                <td valign="top" style="padding: 5px 10px 5px 0; color: #94a3b8; font-size: 13px;">Fecha de respuesta:</td>
+                                                <td valign="top" style="padding: 5px 0; color: #f1f5f9; font-size: 13px;">{{ FECHA_SOLUCION }}</td>
+                                            </tr>
+                                        </table>
+                                    </td>
+                                </tr>
+                            </table>
+                            <p style="margin: 0 0 18px 0; color: #94a3b8; font-size: 12px; line-height: 1.55;">
+                                Puedes consultar el historial y responder desde Configuración → Ayuda → Soporte técnico con el código <strong style="color: #e2e8f0;">{{ CODIGO_TICKET }}</strong>.
+                            </p>
+                            <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
+                                <tr>
+                                    <td align="center">
+                                        <a href="{{ URL_SOPORTE }}" style="display: inline-block; padding: 13px 26px; background-color: #10b981; color: #ffffff; text-decoration: none; border-radius: 10px; font-size: 13px; font-weight: 700;">Ver mi ticket de soporte</a>
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td bgcolor="#0b1029" style="padding: 18px 30px; border-top: 1px solid #1e2a55; border-radius: 0 0 22px 22px; text-align: center;">
+                            <p style="margin: 0 0 6px 0; color: #cbd5e1; font-size: 12px;"><strong style="color: #f1f5f9;">Envío Fácil</strong> · Soporte técnico</p>
+                            <p style="margin: 0; color: #64748b; font-size: 10px;">Correo automático de respuesta · {{ CODIGO_TICKET }}</p>
+                        </td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
+</body>
+</html>

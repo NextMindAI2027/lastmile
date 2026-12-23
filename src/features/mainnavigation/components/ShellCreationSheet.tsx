@@ -4,6 +4,7 @@ type Props = {
   subtitle: string;
   singleDescription: string;
   multipleDescription: string;
+  showSingle: boolean;
   showMultiple: boolean;
   showCargo: boolean;
   showMultipleCargo: boolean;
@@ -36,6 +37,7 @@ export default function ShellCreationSheet({
   subtitle,
   singleDescription,
   multipleDescription,
+  showSingle,
   showMultiple,
   showCargo,
   showMultipleCargo,
@@ -45,7 +47,7 @@ export default function ShellCreationSheet({
   onCargo,
   onMultipleCargo,
 }: Props) {
-  const visibleOptions = 1 + Number(showMultiple) + Number(showCargo) + Number(showMultipleCargo);
+  const visibleOptions = Number(showSingle) + Number(showMultiple) + Number(showCargo) + Number(showMultipleCargo);
 
   return (
     <>
@@ -60,34 +62,42 @@ export default function ShellCreationSheet({
         <div className="bottom-sheet-handle" />
         <div className="bottom-sheet-title" id="bottomSheetTitle">{title}</div>
         <div className="bottom-sheet-subtitle" id="bottomSheetSubtitle">{subtitle}</div>
-        <div className={`sheet-options${visibleOptions === 1 ? ' sheet-options--single' : ''}`}>
-          <button className="sheet-option" id="optSingle" type="button" onClick={onSingle}>
-            <div className="sheet-option-icon single">📦</div>
-            <div className="sheet-option-title" id="onePackage">Un solo destinatario</div>
-            <div className="sheet-option-desc" id="onePackageDescription">{singleDescription}</div>
-          </button>
-          {showMultiple && (
-            <button className="sheet-option" id="optMultiple" type="button" onClick={onMultiple}>
-              <div className="sheet-option-icon multiple">📦📦</div>
-              <div className="sheet-option-title">Varios destinatarios</div>
-              <div className="sheet-option-desc" id="multiplePackageDescription">{multipleDescription}</div>
-            </button>
-          )}
-          {showCargo && (
-            <button className="sheet-option" id="oneGargo" type="button" onClick={onCargo}>
-              <CargoIcon />
-              <div className="sheet-option-title">Carga para un viaje</div>
-              <div className="sheet-option-desc" id="oneGargoDescription">Envia carga para un solo viaje.</div>
-            </button>
-          )}
-          {showMultipleCargo && (
-            <button className="sheet-option" id="multipleCargo" type="button" onClick={onMultipleCargo}>
-              <CargoIcon multiple />
-              <div className="sheet-option-title">Carga para varios viajes</div>
-              <div className="sheet-option-desc" id="multipleCargoDescription">Envia varios viajes de carga</div>
-            </button>
-          )}
-        </div>
+        {visibleOptions === 0 ? (
+          <p className="sheet-empty" role="status">
+            No hay opciones disponibles para tu perfil.
+          </p>
+        ) : (
+          <div className={`sheet-options${visibleOptions === 1 ? ' sheet-options--single' : ''}`}>
+            {showSingle && (
+              <button className="sheet-option" id="optSingle" type="button" onClick={onSingle}>
+                <div className="sheet-option-icon single">📦</div>
+                <div className="sheet-option-title" id="onePackage">Un solo destinatario</div>
+                <div className="sheet-option-desc" id="onePackageDescription">{singleDescription}</div>
+              </button>
+            )}
+            {showMultiple && (
+              <button className="sheet-option" id="optMultiple" type="button" onClick={onMultiple}>
+                <div className="sheet-option-icon multiple">📦📦</div>
+                <div className="sheet-option-title">Varios destinatarios</div>
+                <div className="sheet-option-desc" id="multiplePackageDescription">{multipleDescription}</div>
+              </button>
+            )}
+            {showCargo && (
+              <button className="sheet-option" id="oneGargo" type="button" onClick={onCargo}>
+                <CargoIcon />
+                <div className="sheet-option-title">Carga para un viaje</div>
+                <div className="sheet-option-desc" id="oneGargoDescription">Envia carga para un solo viaje.</div>
+              </button>
+            )}
+            {showMultipleCargo && (
+              <button className="sheet-option" id="multipleCargo" type="button" onClick={onMultipleCargo}>
+                <CargoIcon multiple />
+                <div className="sheet-option-title">Carga para varios viajes</div>
+                <div className="sheet-option-desc" id="multipleCargoDescription">Envia varios viajes de carga</div>
+              </button>
+            )}
+          </div>
+        )}
       </div>
     </>
   );

@@ -75,6 +75,12 @@ class SystemSettingsTests(unittest.TestCase):
         self.assertIn("email", body)
         self.assertIn("global_variables", body)
         self.assertIn("database", body)
+        self.assertIn("menu", body)
+        self.assertTrue(body["menu"]["single_package"]["remitente"]["freemium"]["personal"])
+        self.assertFalse(body["menu"]["multi_package"]["remitente"]["freemium"]["personal"])
+        self.assertTrue(body["menu"]["multi_package"]["remitente"]["premium"]["personal"])
+        self.assertTrue(body["menu"]["cargo_single"]["remitente"]["freemium"]["empresarial"])
+        self.assertFalse(body["menu"]["cargo_single"]["remitente"]["freemium"]["personal"])
         self.assertNotIn("smtp_password", body["email"])
         self.assertIn("smtp_password_configured", body["email"])
         self.assertNotIn("password", body["database"])
@@ -110,6 +116,80 @@ class SystemSettingsTests(unittest.TestCase):
             saved = service.get_settings(db)
             self.assertFalse(saved.global_variables.is_doble_opt_in)
             self.assertIsNotNone(saved.updated_at)
+
+    def test_menu_options_default_resolution_and_persistence(self) -> None:
+        remitente_free_personal = AuthenticatedUser(
+            id="00000000-0000-0000-0000-000000000010",
+            email="remitente@example.com",
+            name="Remitente",
+            role="remitente",
+            usage_type="personal",
+            account_type="Freemium",
+            account_type_id=1,
+        )
+        transportista_premium_empresarial = AuthenticatedUser(
+            id="00000000-0000-0000-0000-000000000011",
+            email="transportador@example.com",
+            name="Transportador",
+            role="transportista",
+            usage_type="empresarial",
+            account_type="Premium",
+            account_type_id=2,
+        )
+
+        app.dependency_overrides[get_current_user] = lambda: remitente_free_personal
+        default_options = self.client.get("/api/v1/menu/options")
+        self.assertEqual(200, default_options.status_code, default_options.text)
+        self.assertEqual(
+            {
+                "single_package": True,
+                "multi_package": False,
+                "cargo_single": False,
+                "cargo_multiple": False,
+            },
+            default_options.json(),
+        )
+
+        menu = service.default_menu_config().model_dump()
+        for role in ("remitente", "transportista", "receptor"):
+            for account in ("freemium", "premium"):
+                for usage in ("personal", "empresarial"):
+                    menu["single_package"][role][account][usage] = role != "transportista"
+                    menu["multi_package"][role][account][usage] = False
+                    menu["cargo_single"][role][account][usage] = False
+                    menu["cargo_multiple"][role][account][usage] = False
+        menu["multi_package"]["remitente"]["freemium"]["personal"] = True
+        menu["cargo_single"]["remitente"]["premium"]["empresarial"] = True
+
+        app.dependency_overrides[get_current_user] = lambda: self.admin
+        saved = self.client.put("/api/v1/admin/settings/menu", json=menu)
+        self.assertEqual(200, saved.status_code, saved.text)
+        self.assertTrue(saved.json()["multi_package"]["remitente"]["freemium"]["personal"])
+        self.assertFalse(saved.json()["single_package"]["transportista"]["premium"]["empresarial"])
+
+        with self.Session() as db:
+            stored = service.get_settings(db)
+            self.assertTrue(stored.menu.multi_package.remitente.freemium.personal)
+            self.assertFalse(stored.menu.single_package.transportista.premium.empresarial)
+
+        app.dependency_overrides[get_current_user] = lambda: remitente_free_personal
+        resolved = self.client.get("/api/v1/menu/options")
+        self.assertEqual(200, resolved.status_code, resolved.text)
+        self.assertEqual(
+            {
+                "single_package": True,
+                "multi_package": True,
+                "cargo_single": False,
+                "cargo_multiple": False,
+            },
+            resolved.json(),
+        )
+        app.dependency_overrides[get_current_user] = lambda: transportista_premium_empresarial
+        blocked = self.client.get("/api/v1/menu/options")
+        self.assertEqual(200, blocked.status_code, blocked.text)
+        self.assertFalse(blocked.json()["single_package"])
+        self.assertFalse(blocked.json()["multi_package"])
+        self.assertFalse(blocked.json()["cargo_single"])
 
     def test_update_email_settings_applies_runtime_and_preserves_blank_password(self) -> None:
         first = self.client.put(

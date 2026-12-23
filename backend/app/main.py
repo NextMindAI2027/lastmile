@@ -22,13 +22,21 @@ from app.incidents.support_router import router as incident_support_router
 from app.locations.router import router as locations_router
 from app.notifications.router import router as notifications_router
 from app.profiles.router import router as profiles_router
-from app.rates.router import router as rates_router
+from app.rates.router import (
+    account_router as account_rates_router,
+    router as rates_router,
+)
 from app.ratings.router import router as ratings_router
 from app.shipments.expiry import expire_overdue_shipments
 from app.shipments.overdue_incidents import generate_overdue_transit_incidents
 from app.shipments.router import bids_router, router as shipments_router
 from app.shipping_routes.router import router as shipping_routes_router
-from app.system_settings.router import router as system_settings_router
+from app.support.router import admin_router as support_admin_router
+from app.support.router import router as support_router
+from app.system_settings.router import (
+    menu_router as menu_router,
+    router as system_settings_router,
+)
 from app.system_settings.service import load_stored_runtime_settings
 
 logger = logging.getLogger(__name__)
@@ -127,6 +135,7 @@ def create_app() -> FastAPI:
     application.include_router(bids_router, prefix=settings.api_v1_prefix)
     application.include_router(profiles_router, prefix=settings.api_v1_prefix)
     application.include_router(rates_router, prefix=settings.api_v1_prefix)
+    application.include_router(account_rates_router, prefix=settings.api_v1_prefix)
     application.include_router(events_router, prefix=settings.api_v1_prefix)
     application.include_router(ratings_router, prefix=settings.api_v1_prefix)
     application.include_router(chat_router, prefix=settings.api_v1_prefix)
@@ -134,7 +143,10 @@ def create_app() -> FastAPI:
     application.include_router(incident_support_router, prefix=settings.api_v1_prefix)
     application.include_router(admin_router, prefix=settings.api_v1_prefix)
     application.include_router(system_settings_router, prefix=settings.api_v1_prefix)
+    application.include_router(menu_router, prefix=settings.api_v1_prefix)
     application.include_router(shipping_routes_router, prefix=settings.api_v1_prefix)
+    application.include_router(support_router, prefix=settings.api_v1_prefix)
+    application.include_router(support_admin_router, prefix=settings.api_v1_prefix)
 
     @application.get("/health", tags=["salud"])
     def health():

@@ -7,6 +7,7 @@ from sqlalchemy import (
     CheckConstraint,
     DateTime,
     ForeignKey,
+    Index,
     Integer,
     Numeric,
     String,
@@ -29,6 +30,7 @@ class CommissionAccount(Base):
             "status IN ('active', 'suspended', 'closed')",
             name="ck_commission_accounts_status",
         ),
+        Index("ix_commission_accounts_status", "status"),
     )
 
     id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True)
@@ -64,6 +66,10 @@ class CommissionSettlement(Base):
             "charge_key",
             name="uq_commission_settlements_shipment_user_key",
         ),
+        Index("ix_commission_settlements_kind_settled_at", "charge_kind", "settled_at"),
+        Index("ix_commission_settlements_user_settled_at", "user_id", "settled_at"),
+        Index("ix_commission_settlements_account_settled_at", "account_id", "settled_at"),
+        Index("ix_commission_settlements_status_settled_at", "status", "settled_at"),
     )
 
     id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True)
@@ -164,6 +170,10 @@ class CommissionSettlementItem(Base):
     """Detalle de cada tarifa aplicada en una liquidación."""
 
     __tablename__ = "commission_settlement_items"
+    __table_args__ = (
+        Index("ix_commission_settlement_items_tariff_name", "tariff_name"),
+        Index("ix_commission_settlement_items_tariff_id", "tariff_id"),
+    )
 
     id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True)
     settlement_id: Mapped[UUID] = mapped_column(
@@ -178,6 +188,40 @@ class CommissionSettlementItem(Base):
     tariff_value: Mapped[Decimal] = mapped_column(Numeric(14, 4), nullable=False)
     applied_amount: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False)
     currency: Mapped[str] = mapped_column(String(3), nullable=False, default="COP", server_default="COP")
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
+class CommissionCollection(Base):
+    """Recaudo aplicado a la cartera de una cuenta de comisiones."""
+
+    __tablename__ = "commission_collections"
+    __table_args__ = (
+        CheckConstraint("amount > 0", name="ck_commission_collections_amount_positive"),
+        Index("ix_commission_collections_account_collected_at", "account_id", "collected_at"),
+        Index("ix_commission_collections_user_collected_at", "user_id", "collected_at"),
+        Index("ix_commission_collections_collected_at", "collected_at"),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True)
+    account_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("commission_accounts.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    user_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    amount: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False)
+    currency: Mapped[str] = mapped_column(String(3), nullable=False, default="COP", server_default="COP")
+    method: Mapped[str] = mapped_column(String(32), nullable=False, default="transferencia")
+    reference: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    note: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    collected_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    created_by: Mapped[str | None] = mapped_column(String(36), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )

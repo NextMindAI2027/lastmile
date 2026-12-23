@@ -11,10 +11,12 @@ export type PanelAdminView =
   | 'blocked-carriers'
   | 'packages'
   | 'charges'
+  | 'finance'
   | 'routes'
   | 'metrics'
   | 'standard-metrics'
   | 'incident-support'
+  | 'support'
   | 'transactions'
   | 'nodes'
   | 'settings';

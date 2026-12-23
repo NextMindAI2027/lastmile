@@ -23,6 +23,10 @@ class ChatMessageRead(BaseModel):
     author_role: str
     body: str
     attachments: list[ChatAttachmentMeta]
+    kind: str = "text"
+    audio_mime_type: str | None = None
+    audio_size_bytes: int | None = None
+    audio_duration_ms: int | None = None
     created_at: datetime
 
 

@@ -6,11 +6,18 @@ import {
   getVisibleShipments,
   markShipmentMessagesRead,
   sendShipmentMessage,
+  sendShipmentVoiceMessage,
   type ChatMessageDto,
   type VisibleShipment,
 } from '../../../services/auth';
 import MainNavigationToast, { useToast } from '../components/Toast';
 import ChatMessageText from '../../../shared/chat/ChatMessageText';
+import VoiceMessagePlayer from '../../../shared/chat/VoiceMessagePlayer';
+import useVoiceRecorder, {
+  formatVoiceDuration,
+  MAX_VOICE_DURATION_MS,
+  MAX_VOICE_NOTES_PER_ACTOR,
+} from '../../../shared/chat/useVoiceRecorder';
 
 type ChatRole = 'remitente' | 'transportista' | 'receptor' | 'administrador';
 type ChatSender = 'own' | ChatRole | 'system';
@@ -44,6 +51,10 @@ type ChatMessageView = {
   date: string;
   senderName: string;
   authorRole: string;
+  kind: 'text' | 'voice';
+  audioDurationMs: number | null;
+  audioMimeType: string | null;
+  audioSizeBytes: number | null;
 };
 
 const initialsOf = (name: string | null | undefined) =>
@@ -145,6 +156,15 @@ export default function ChatView() {
   const [loadingMessages, setLoadingMessages] = useState(false);
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
+  const [sendingVoice, setSendingVoice] = useState(false);
+  const {
+    status: voiceStatus,
+    elapsedMs: voiceElapsedMs,
+    recording: voiceRecording,
+    start: startVoice,
+    stop: stopVoice,
+    reset: resetVoice,
+  } = useVoiceRecorder(message => showToast(message, 'error'));
 
   const shipmentsRef = useRef<ChatShipment[]>([]);
   const selectedIdRef = useRef<string | null>(null);
@@ -167,6 +187,11 @@ export default function ChatView() {
     () => shipments.find(item => item.id === selectedId) ?? null,
     [shipments, selectedId],
   );
+  const ownVoiceCount = useMemo(
+    () => messages.filter(message => message.kind === 'voice' && message.sender === 'own').length,
+    [messages],
+  );
+  const voiceLimitReached = ownVoiceCount >= MAX_VOICE_NOTES_PER_ACTOR;
 
   const loadMessages = useCallback(async (shipmentId: string, silent = false) => {
     const activeSession = getSession();
@@ -193,6 +218,10 @@ export default function ChatView() {
           date: dateLabel(validDate),
           senderName: isOwn ? 'Tú' : (dto.author_name || 'Usuario'),
           authorRole: role,
+          kind: dto.kind === 'voice' ? 'voice' : 'text',
+          audioDurationMs: dto.audio_duration_ms ?? null,
+          audioMimeType: dto.audio_mime_type ?? null,
+          audioSizeBytes: dto.audio_size_bytes ?? null,
         };
       });
       setMessages(mapped);
@@ -366,6 +395,62 @@ export default function ChatView() {
     }
   };
 
+  useEffect(() => {
+    resetVoice();
+  }, [resetVoice, selectedId]);
+
+  const startVoiceRecording = async () => {
+    if (!selectedIdRef.current) {
+      showToast('⚠️ Selecciona un envío primero', 'info');
+      return;
+    }
+    if (selectedShipment?.rawStatus === 'CERRADO') {
+      showToast('El envío está cerrado y no admite nuevos mensajes', 'error');
+      return;
+    }
+    if (voiceLimitReached) {
+      showToast(
+        `Ya alcanzaste el límite de ${MAX_VOICE_NOTES_PER_ACTOR} notas de voz en este envío`,
+        'error',
+      );
+      return;
+    }
+    await startVoice();
+  };
+
+  const sendVoiceMessage = async () => {
+    const shipmentId = selectedIdRef.current;
+    if (!shipmentId || !voiceRecording || sendingVoice) return;
+    if (voiceLimitReached) {
+      showToast(
+        `Ya alcanzaste el límite de ${MAX_VOICE_NOTES_PER_ACTOR} notas de voz en este envío`,
+        'error',
+      );
+      resetVoice();
+      return;
+    }
+    const activeSession = getSession();
+    if (!activeSession) return;
+    setSendingVoice(true);
+    try {
+      await sendShipmentVoiceMessage(
+        activeSession,
+        shipmentId,
+        voiceRecording.blob,
+        voiceRecording.durationMs,
+      );
+      resetVoice();
+      await loadMessages(shipmentId, true);
+    } catch (error) {
+      showToast(
+        `⚠️ ${error instanceof Error ? error.message : 'No fue posible enviar la nota de voz'}`,
+        'error',
+      );
+    } finally {
+      setSendingVoice(false);
+    }
+  };
+
   const peer = useMemo(() => {
     if (!selectedShipment) {
       return { name: 'Chats de Envíos', initials: '💬', role: '', status: 'Selecciona un envío desde el menú superior' };
@@ -483,7 +568,16 @@ export default function ChatView() {
                           {message.senderName} <span className={`role-tag ${roleClass}`}>{roleLabel(senderRole)}</span>
                         </div>
                         <div className="chat-msg-bubble">
-                          {message.text && <ChatMessageText text={message.text} />}
+                          {message.kind === 'voice' ? (
+                            <VoiceMessagePlayer
+                              session={session}
+                              shipmentId={selectedShipment?.id || ''}
+                              messageId={message.id}
+                              durationMs={message.audioDurationMs}
+                            />
+                          ) : message.text ? (
+                            <ChatMessageText text={message.text} />
+                          ) : null}
                         </div>
                         <div className="chat-msg-time">{message.time}</div>
                       </div>
@@ -495,27 +589,130 @@ export default function ChatView() {
           </div>
 
           <div className="chat-input-area">
-            <div className="chat-input-wrapper">
-              <textarea
-                className="chat-input"
-                id="chatInput"
-                placeholder="Escribe un mensaje..."
-                rows={1}
-                ref={textareaRef}
-                value={input}
-                onChange={event => setInput(event.target.value)}
-                onInput={resizeInput}
-                onKeyDown={event => {
-                  if (event.key === 'Enter' && !event.shiftKey) {
-                    event.preventDefault();
-                    void sendMessage();
+            {voiceStatus === 'requesting' || voiceStatus === 'recording' ? (
+              <div className="voice-recorder-bar">
+                <span className="voice-recording-dot" aria-hidden="true" />
+                <div className="voice-recording-text">
+                  <strong>{voiceStatus === 'requesting' ? 'Solicitando micrófono…' : 'Grabando nota de voz'}</strong>
+                  <span>Máximo {formatVoiceDuration(MAX_VOICE_DURATION_MS)}</span>
+                </div>
+                <span className="voice-recording-timer">{formatVoiceDuration(voiceElapsedMs)}</span>
+                {voiceStatus === 'recording' && (
+                  <button
+                    type="button"
+                    className="voice-round-btn recording-stop"
+                    onClick={stopVoice}
+                    aria-label="Detener grabación"
+                    title="Detener grabación"
+                  >
+                    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                      <rect x="6" y="6" width="12" height="12" rx="2" />
+                    </svg>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="voice-round-btn danger"
+                  onClick={resetVoice}
+                  aria-label="Cancelar grabación"
+                  title="Cancelar grabación"
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <line x1="18" y1="6" x2="6" y2="18" />
+                    <line x1="6" y1="6" x2="18" y2="18" />
+                  </svg>
+                </button>
+              </div>
+            ) : voiceStatus === 'ready' && voiceRecording ? (
+              <div className="voice-preview-bar">
+                <audio className="voice-preview-audio" controls src={voiceRecording.previewUrl} />
+                <span className="voice-recording-timer">{formatVoiceDuration(voiceRecording.durationMs)}</span>
+                <button
+                  type="button"
+                  className="voice-round-btn danger"
+                  onClick={resetVoice}
+                  disabled={sendingVoice}
+                  aria-label="Descartar nota de voz"
+                  title="Descartar nota de voz"
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <line x1="18" y1="6" x2="6" y2="18" />
+                    <line x1="6" y1="6" x2="18" y2="18" />
+                  </svg>
+                </button>
+                <button
+                  type="button"
+                  className="voice-round-btn primary"
+                  onClick={() => void sendVoiceMessage()}
+                  disabled={sendingVoice || voiceLimitReached}
+                  aria-label="Enviar nota de voz"
+                  title="Enviar nota de voz"
+                >
+                  {sendingVoice ? (
+                    <span className="voice-msg-spinner" aria-hidden="true" />
+                  ) : (
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <line x1="22" y1="2" x2="11" y2="13" />
+                      <polygon points="22 2 15 22 11 13 2 9 22 2" />
+                    </svg>
+                  )}
+                </button>
+              </div>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  className="voice-mic-btn"
+                  id="chatVoiceBtn"
+                  onClick={() => void startVoiceRecording()}
+                  disabled={
+                    !selectedShipment ||
+                    selectedShipment.rawStatus === 'CERRADO' ||
+                    sending ||
+                    sendingVoice ||
+                    voiceLimitReached
                   }
-                }}
-              />
-            </div>
-            <button className="chat-send-btn" id="chatSendBtn" type="button" disabled={sending} onClick={() => { void sendMessage(); }}>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="22" y1="2" x2="11" y2="13" /><polygon points="22 2 15 22 11 13 2 9 22 2" /></svg>
-            </button>
+                  aria-label={
+                    voiceLimitReached
+                      ? `Límite de ${MAX_VOICE_NOTES_PER_ACTOR} notas de voz alcanzado`
+                      : 'Grabar nota de voz'
+                  }
+                  title={
+                    voiceLimitReached
+                      ? `Límite de ${MAX_VOICE_NOTES_PER_ACTOR} notas de voz alcanzado`
+                      : 'Grabar nota de voz'
+                  }
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <rect x="9" y="2" width="6" height="12" rx="3" />
+                    <path d="M5 10a7 7 0 0 0 14 0" />
+                    <line x1="12" y1="17" x2="12" y2="22" />
+                    <line x1="8" y1="22" x2="16" y2="22" />
+                  </svg>
+                </button>
+                <div className="chat-input-wrapper">
+                  <textarea
+                    className="chat-input"
+                    id="chatInput"
+                    placeholder="Escribe un mensaje..."
+                    rows={1}
+                    ref={textareaRef}
+                    value={input}
+                    onChange={event => setInput(event.target.value)}
+                    onInput={resizeInput}
+                    onKeyDown={event => {
+                      if (event.key === 'Enter' && !event.shiftKey) {
+                        event.preventDefault();
+                        void sendMessage();
+                      }
+                    }}
+                  />
+                </div>
+                <button className="chat-send-btn" id="chatSendBtn" type="button" disabled={sending} onClick={() => { void sendMessage(); }}>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="22" y1="2" x2="11" y2="13" /><polygon points="22 2 15 22 11 13 2 9 22 2" /></svg>
+                </button>
+              </>
+            )}
           </div>
         </div>
       </div>

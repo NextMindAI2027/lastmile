@@ -1717,6 +1717,87 @@ html[data-theme="light"] body.main-navigation-page .invite-qr-button {
 
 .qr-invitation-code svg { width: min(260px, 70vw); height: auto; }
 
+.qr-invitation-card {
+  display: grid;
+  gap: 12px;
+  width: min(360px, 100%);
+  margin: 0 auto;
+  padding: 18px 18px 14px;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  background: #ffffff;
+  color: #0f172a;
+  box-shadow: 0 12px 30px rgba(15, 23, 42, .12);
+}
+
+.qr-invitation-card-logos {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.qr-invitation-card-logo-nextmind {
+  display: block;
+  width: auto;
+  max-width: 44%;
+  height: 26px;
+  object-fit: contain;
+}
+
+.qr-invitation-card-logo-envio {
+  display: block;
+  width: auto;
+  max-width: 46%;
+  height: 32px;
+  object-fit: contain;
+}
+
+.qr-invitation-card-title {
+  margin: 0;
+  color: #0f172a;
+  font-size: .78rem;
+  font-weight: 800;
+  letter-spacing: .02em;
+  text-align: center;
+}
+
+.qr-invitation-card-qr {
+  display: flex;
+  justify-content: center;
+  padding: 4px;
+}
+
+.qr-invitation-card-qr svg {
+  width: min(240px, 68vw);
+  height: auto;
+}
+
+.qr-invitation-card-guest {
+  margin: 0;
+  color: #0f172a;
+  font-size: .86rem;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.qr-invitation-card-guest strong {
+  color: #1d4ed8;
+  font-weight: 800;
+}
+
+.qr-invitation-card-foot {
+  margin: 0;
+  color: #64748b;
+  font-size: .66rem;
+  line-height: 1.35;
+  text-align: center;
+}
+
 .qr-invitation-data { display: grid; gap: 10px; margin: 0; }
 .qr-invitation-data div { display: grid; gap: 2px; }
 .qr-invitation-data dt { color: var(--ec-muted); font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; }
@@ -1847,6 +1928,59 @@ html[data-theme="light"] .invite-confirm-icon {
 .invite-confirm-button:focus-visible {
   outline: 2px solid var(--ec-primary-light);
   outline-offset: 2px;
+}
+
+.invite-confirm-name-form {
+  display: grid;
+  gap: 12px;
+}
+
+.invite-confirm-name-form .invite-confirm-title {
+  margin-top: 14px;
+}
+
+.invite-confirm-name-form .invite-confirm-message {
+  margin-bottom: 2px;
+}
+
+.invite-confirm-field {
+  display: grid;
+  gap: 6px;
+  color: var(--ec-muted);
+  font-size: .78rem;
+  font-weight: 600;
+  text-align: left;
+}
+
+.invite-confirm-field input {
+  width: 100%;
+  padding: 11px 12px;
+  border: 1px solid var(--ec-border);
+  border-radius: 10px;
+  background: var(--ec-glass);
+  color: var(--ec-text);
+  font: inherit;
+  font-size: .9rem;
+  font-weight: 700;
+  letter-spacing: .02em;
+  outline: none;
+  text-transform: uppercase;
+  box-sizing: border-box;
+}
+
+.invite-confirm-field input::placeholder {
+  color: var(--ec-muted);
+  font-weight: 500;
+  opacity: .7;
+}
+
+.invite-confirm-field input:focus {
+  border-color: var(--ec-primary);
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, .14);
+}
+
+html[data-theme="light"] .invite-confirm-field input {
+  background: #ffffff;
 }
 
 @media (max-width: 360px) {

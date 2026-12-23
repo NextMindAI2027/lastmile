@@ -145,6 +145,10 @@ export interface ChatMessageDto {
   author_role: string;
   body: string;
   attachments: ChatAttachmentMeta[];
+  kind?: 'text' | 'voice';
+  audio_mime_type?: string | null;
+  audio_size_bytes?: number | null;
+  audio_duration_ms?: number | null;
   created_at: string;
 }
 
@@ -408,6 +412,46 @@ export async function sendShipmentMessage(
   });
   if (!response.ok) throw new Error(await getErrorMessage(response));
   return (await response.json()) as ChatMessageDto;
+}
+
+export async function sendShipmentVoiceMessage(
+  session: AuthSession,
+  shipmentId: string,
+  audio: Blob,
+  durationMs: number,
+): Promise<ChatMessageDto> {
+  const formData = new FormData();
+  const extension = audio.type.includes('mp4')
+    ? 'm4a'
+    : audio.type.includes('ogg')
+      ? 'ogg'
+      : audio.type.includes('mpeg')
+        ? 'mp3'
+        : audio.type.includes('wav')
+          ? 'wav'
+          : 'webm';
+  formData.append('audio', audio, `nota-voz.${extension}`);
+  formData.append('duration_ms', String(Math.max(1, Math.round(durationMs))));
+  const response = await apiFetch(`${API_BASE_URL}/shipments/${encodeURIComponent(shipmentId)}/messages/voice`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${session.access_token}` },
+    body: formData,
+  });
+  if (!response.ok) throw new Error(await getErrorMessage(response));
+  return (await response.json()) as ChatMessageDto;
+}
+
+export async function getShipmentMessageAudio(
+  session: AuthSession,
+  shipmentId: string,
+  messageId: string,
+): Promise<Blob> {
+  const response = await apiFetch(
+    `${API_BASE_URL}/shipments/${encodeURIComponent(shipmentId)}/messages/${encodeURIComponent(messageId)}/audio`,
+    { headers: { Authorization: `Bearer ${session.access_token}` } },
+  );
+  if (!response.ok) throw new Error(await getErrorMessage(response));
+  return response.blob();
 }
 
 export async function markShipmentMessagesRead(
@@ -1151,12 +1195,17 @@ export async function issueGroupPickupQr(
   session: AuthSession,
   routeId: string,
   recipientId: string,
+  shipmentIds?: string[],
 ): Promise<PickupQrToken> {
   const response = await apiFetch(
     `${API_BASE_URL}/shipping-routes/${encodeURIComponent(routeId)}/recipients/${encodeURIComponent(recipientId)}/pickup-qr`,
     {
       method: 'POST',
-      headers: { Authorization: `Bearer ${session.access_token}` },
+      headers: {
+        Authorization: `Bearer ${session.access_token}`,
+        ...(shipmentIds && shipmentIds.length ? { 'Content-Type': 'application/json' } : {}),
+      },
+      ...(shipmentIds && shipmentIds.length ? { body: JSON.stringify({ shipment_ids: shipmentIds }) } : {}),
     },
   );
   if (!response.ok) throw new Error(await getErrorMessage(response));

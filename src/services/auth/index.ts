@@ -472,3 +472,5 @@ export * from './admin';
 export * from './charges';
 export * from './adminSettings';
 export * from './shippingRoutes';
+export * from './support';
+export * from './userRates';

@@ -98,6 +98,17 @@ export default function PanelAdminSidebar({
             <span className="nav-label">Cobros</span>
           </div>
           <div
+            className={navItemClass('finance')}
+            data-nav="finance"
+            role="button"
+            tabIndex={0}
+            onClick={() => onNavigate('finance')}
+            onKeyDown={activateOnKey(() => onNavigate('finance'))}
+          >
+            <PanelAdminIcon name="metrics" />
+            <span className="nav-label">Liquidación y Recaudo</span>
+          </div>
+          <div
             className={navItemClass('routes')}
             data-nav="routes"
             role="button"
@@ -171,6 +182,17 @@ export default function PanelAdminSidebar({
 
         <div className="sidebar-section">
           <div className="sidebar-section-title">Sistema</div>
+          <div
+            className={navItemClass('support')}
+            data-nav="support"
+            role="button"
+            tabIndex={0}
+            onClick={() => onNavigate('support')}
+            onKeyDown={activateOnKey(() => onNavigate('support'))}
+          >
+            <PanelAdminIcon name="support" />
+            <span className="nav-label">Soporte</span>
+          </div>
           <div
             className={`nav-item${activeView === 'settings' ? ' active' : ''}`}
             data-nav="config"

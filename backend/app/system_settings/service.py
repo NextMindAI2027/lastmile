@@ -19,6 +19,8 @@ from app.system_settings.schemas import (
     EmailConfigUpdate,
     GlobalSettingsRead,
     GlobalSettingsUpdate,
+    MenuConfig,
+    MenuOptionsRead,
 )
 
 logger = logging.getLogger(__name__)
@@ -49,6 +51,7 @@ def _ensure_row(db: Session, row: SystemSettings | None, admin_id: str) -> Syste
             email_config={},
             global_config={},
             database_config={},
+            menu_config={},
             schema_version=SYSTEM_SETTINGS_SCHEMA_VERSION,
             updated_by=admin_id,
             created_at=now,
@@ -359,12 +362,108 @@ def test_database_config(
             engine.dispose()
 
 
+_MENU_OPTION_KEYS = (
+    "single_package",
+    "multi_package",
+    "cargo_single",
+    "cargo_multiple",
+)
+_MENU_ROLES = ("remitente", "transportista", "receptor")
+_MENU_ACCOUNTS = ("freemium", "premium")
+_MENU_USAGES = ("personal", "empresarial")
+
+
+def _menu_option_default(option_key: str, account: str, usage: str) -> bool:
+    if option_key == "single_package":
+        return True
+    if option_key == "multi_package":
+        return account == "premium" or usage == "empresarial"
+    return usage == "empresarial"
+
+
+def default_menu_config() -> MenuConfig:
+    """Mantiene la visibilidad histórica del menú cuando aún no hay configuración."""
+    payload: dict[str, Any] = {}
+    for option_key in _MENU_OPTION_KEYS:
+        payload[option_key] = {}
+        for role in _MENU_ROLES:
+            payload[option_key][role] = {}
+            for account in _MENU_ACCOUNTS:
+                payload[option_key][role][account] = {}
+                for usage in _MENU_USAGES:
+                    payload[option_key][role][account][usage] = _menu_option_default(
+                        option_key, account, usage
+                    )
+    return MenuConfig.model_validate(payload)
+
+
+def _merge_dicts(base: dict[str, Any], override: dict[str, Any]) -> dict[str, Any]:
+    merged = {
+        key: (_merge_dicts(value, {}) if isinstance(value, dict) else value)
+        for key, value in base.items()
+    }
+    for key, value in override.items():
+        if key not in merged:
+            continue
+        if isinstance(merged[key], dict) and isinstance(value, dict):
+            merged[key] = _merge_dicts(merged[key], value)
+        else:
+            merged[key] = value
+    return merged
+
+
+def _effective_menu_config(row: SystemSettings | None) -> MenuConfig:
+    defaults = default_menu_config().model_dump()
+    stored = row.menu_config if row is not None and isinstance(row.menu_config, dict) else {}
+    if not stored:
+        return MenuConfig.model_validate(defaults)
+    try:
+        return MenuConfig.model_validate(_merge_dicts(defaults, stored))
+    except ValidationError:
+        logger.warning("Configuración de menú inválida en base de datos; se usan valores por defecto")
+        return MenuConfig.model_validate(defaults)
+
+
+def update_menu_config(
+    db: Session,
+    payload: MenuConfig,
+    *,
+    admin_id: str,
+) -> MenuConfig:
+    row = _get_row(db)
+    row = _ensure_row(db, row, admin_id)
+    row.menu_config = payload.model_dump()
+    row.schema_version = SYSTEM_SETTINGS_SCHEMA_VERSION
+    db.commit()
+    db.refresh(row)
+    return payload
+
+
+def resolve_menu_options(db: Session, user) -> MenuOptionsRead:
+    config = _effective_menu_config(_get_row(db))
+    role = str(getattr(user, "role", "") or "").strip().lower()
+    if role not in _MENU_ROLES:
+        role = "remitente"
+    account_name = str(getattr(user, "account_type", "") or "").strip().lower()
+    account_id = int(getattr(user, "account_type_id", 1) or 1)
+    account = "premium" if account_name == "premium" or account_id == 2 else "freemium"
+    usage_name = str(getattr(user, "usage_type", "") or "").strip().lower()
+    usage = "empresarial" if usage_name == "empresarial" else "personal"
+    options: dict[str, bool] = {}
+    for option_key in _MENU_OPTION_KEYS:
+        role_config = getattr(getattr(config, option_key), role)
+        account_config = getattr(role_config, account)
+        options[option_key] = bool(getattr(account_config, usage))
+    return MenuOptionsRead(**options)
+
+
 def get_settings(db: Session) -> AdminSystemSettingsRead:
     row = _get_row(db)
     return AdminSystemSettingsRead(
         email=_email_read(_effective_email_config(row)),
         global_variables=_global_read(_effective_global_config(row)),
         database=_database_read(_effective_database_config(row)),
+        menu=_effective_menu_config(row),
         updated_at=row.updated_at if row is not None else None,
         updated_by=row.updated_by if row is not None else None,
     )

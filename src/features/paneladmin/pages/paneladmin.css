@@ -294,35 +294,74 @@ body.panel-admin-standalone-page {
     line-height: 1.45;
 }
 
-.panel-admin-page .admin-charges-info-grid {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 10px;
+.panel-admin-page .admin-charges-package-description {
+    margin: 0 0 12px;
+    color: var(--text);
+    font-size: 1.05rem;
+    font-weight: 600;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
 }
 
-.panel-admin-page .admin-charges-info-grid > div {
-    display: grid;
-    gap: 3px;
-    padding: 10px 12px;
-    border: 1px solid rgba(148, 163, 184, 0.12);
-    border-radius: 10px;
+.panel-admin-page .admin-charges-info-table-wrap {
+    overflow-x: auto;
+}
+
+.panel-admin-page .admin-charges-info-grid {
+    width: 100%;
+    min-width: 640px;
+    border-collapse: collapse;
+    table-layout: fixed;
+}
+
+.panel-admin-page .admin-charges-info-grid td {
+    width: 25%;
+    padding: 5px 8px;
+    border: 1px solid rgba(148, 163, 184, 0.14);
+    line-height: 1.35;
+    text-align: left;
+    vertical-align: top;
+}
+
+.panel-admin-page .admin-charges-info-grid tr:nth-child(even) td {
     background: rgba(255, 255, 255, 0.02);
 }
 
-.panel-admin-page .admin-charges-info-grid span {
+.panel-admin-page .admin-charges-info-cell {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+}
+
+.panel-admin-page .admin-charges-info-cell span {
+    flex: 0 0 auto;
     color: var(--text-muted);
-    font-size: 0.66rem;
+    font-size: 0.62rem;
     font-weight: 600;
+    text-align: left;
     text-transform: uppercase;
     letter-spacing: 0.04em;
 }
 
-.panel-admin-page .admin-charges-info-grid strong {
+.panel-admin-page .admin-charges-info-cell strong {
+    flex: 1 1 auto;
+    min-width: 0;
     color: var(--text);
-    font-size: 0.78rem;
-    font-weight: 600;
-    line-height: 1.35;
-    word-break: break-word;
+    font-size: 0.76rem;
+    font-weight: 500;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+    text-align: right;
+}
+
+html[data-theme="light"] .panel-admin-page .admin-charges-info-grid td {
+    border-color: rgba(15, 23, 42, 0.12);
+}
+
+html[data-theme="light"] .panel-admin-page .admin-charges-info-grid tr:nth-child(even) td {
+    background: rgba(15, 23, 42, 0.025);
 }
 
 .panel-admin-page .admin-charges-total-strip {
@@ -416,20 +455,91 @@ body.panel-admin-standalone-page {
     line-height: 1.35;
 }
 
+/* Detalle inline dentro del maestro de envíos con cobros */
+.panel-admin-page .admin-charges-table tbody tr.admin-charges-detail-row {
+    cursor: default;
+}
+
+.panel-admin-page .admin-charges-table tbody tr.admin-charges-detail-row:hover {
+    background: transparent;
+}
+
+.panel-admin-page .admin-charges-table tbody tr.admin-charges-detail-row > td {
+    padding: 0;
+    background: rgba(10, 14, 39, 0.32);
+    border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+    white-space: normal;
+}
+
+.panel-admin-page .admin-charges-inline-detail {
+    display: grid;
+    gap: 16px;
+    padding: 16px 18px 20px;
+    border-left: 3px solid #6366f1;
+    background: rgba(10, 14, 39, 0.35);
+}
+
+.panel-admin-page .admin-charges-inline-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 14px;
+}
+
+.panel-admin-page .admin-charges-inline-head h3 {
+    margin: 0;
+    color: var(--text);
+    font-size: 0.98rem;
+    font-weight: 700;
+}
+
+.panel-admin-page .admin-charges-inline-head p {
+    margin: 3px 0 0;
+    color: var(--text-muted);
+    font-size: 0.74rem;
+}
+
+.panel-admin-page .admin-charges-inline-detail .admin-charges-shipment-card {
+    margin: 0;
+}
+
+.panel-admin-page .admin-charges-inline-detail .admin-charges-detail-body {
+    gap: 16px;
+}
+
+.panel-admin-page .admin-charges-inline-detail .admin-charges-detail-table-wrap {
+    margin: 0;
+    padding: 0;
+}
+
+html[data-theme="light"] .panel-admin-page .admin-charges-table tbody tr.admin-charges-detail-row > td,
+html[data-theme="light"] .panel-admin-page .admin-charges-inline-detail {
+    background: rgba(248, 250, 252, 0.9);
+}
+
 @media (max-width: 1024px) {
     .panel-admin-page .admin-charges-info-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        min-width: 560px;
     }
 }
 
 @media (max-width: 640px) {
+    .panel-admin-page .admin-charges-inline-detail {
+        padding: 12px;
+        gap: 12px;
+    }
+
+    .panel-admin-page .admin-charges-inline-head {
+        flex-direction: column;
+    }
+
     .panel-admin-page .admin-charges-shipment-card {
         margin: 0 12px;
         padding: 14px;
     }
 
     .panel-admin-page .admin-charges-info-grid {
-        grid-template-columns: 1fr;
+        min-width: 540px;
     }
 
     .panel-admin-page .admin-charges-shipment-head {
@@ -604,19 +714,6 @@ html[data-theme="light"] .panel-admin-nextmind-logo {
 }
 
 /* Marca en topbar */
-.panel-admin-page .brand-nextmind-logo {
-    display: inline-flex;
-    flex: 0 0 auto;
-    align-items: center;
-    color: #f8fafc;
-}
-
-.panel-admin-page .brand-nextmind-logo svg {
-    display: block;
-    width: auto;
-    height: 31.46px;
-}
-
 .panel-admin-page .brand-title {
     display: inline-flex;
     gap: 0.3rem;
@@ -651,10 +748,6 @@ html[data-theme="light"] .panel-admin-page .brand-facil {
 @media (max-width: 640px) {
     .panel-admin-page .brand {
         gap: 7px;
-    }
-
-    .panel-admin-page .brand-nextmind-logo svg {
-        height: 24.2px;
     }
 
     .panel-admin-page .brand-title {
@@ -1810,4 +1903,1135 @@ html[data-theme="light"] .panel-admin-page .brand-facil {
     .admin-user-checkbox {
         grid-column: auto;
     }
+}
+
+/* Dashboard financiero: liquidación y recaudo de comisiones y tarifas */
+.panel-admin-page .admin-finance {
+    display: grid;
+    gap: 18px;
+}
+
+.panel-admin-page .admin-finance-state {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    min-height: 180px;
+    padding: 28px;
+    color: var(--text-muted);
+    font-size: 0.86rem;
+    text-align: center;
+}
+
+.panel-admin-page .admin-finance-state-error {
+    color: #fca5a5;
+}
+
+.panel-admin-page .admin-finance-kpis {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.panel-admin-page .admin-finance-kpi {
+    position: relative;
+    display: grid;
+    gap: 5px;
+    min-width: 0;
+    padding: 17px 18px;
+    overflow: hidden;
+    border: 1px solid var(--glass-border);
+    border-radius: 16px;
+}
+
+.panel-admin-page .admin-finance-kpi::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: #818cf8;
+}
+
+.panel-admin-page .admin-finance-kpi.is-emerald::before { background: #34d399; }
+.panel-admin-page .admin-finance-kpi.is-amber::before { background: #fbbf24; }
+.panel-admin-page .admin-finance-kpi.is-rose::before { background: #fb7185; }
+.panel-admin-page .admin-finance-kpi.is-cyan::before { background: #22d3ee; }
+
+.panel-admin-page .admin-finance-kpi-label {
+    color: var(--text-muted);
+    font-size: 0.69rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+.panel-admin-page .admin-finance-kpi-value {
+    color: var(--text);
+    font-size: 1.3rem;
+    font-weight: 800;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+}
+
+.panel-admin-page .admin-finance-kpi.is-emerald .admin-finance-kpi-value { color: #6ee7b7; }
+.panel-admin-page .admin-finance-kpi.is-amber .admin-finance-kpi-value { color: #fde68a; }
+.panel-admin-page .admin-finance-kpi.is-rose .admin-finance-kpi-value { color: #fda4af; }
+.panel-admin-page .admin-finance-kpi.is-cyan .admin-finance-kpi-value { color: #67e8f9; }
+.panel-admin-page .admin-finance-kpi.is-indigo .admin-finance-kpi-value { color: #c7d2fe; }
+
+.panel-admin-page .admin-finance-kpi-hint {
+    color: var(--text-muted);
+    font-size: 0.7rem;
+    line-height: 1.35;
+}
+
+.panel-admin-page .admin-finance-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+    align-items: start;
+}
+
+.panel-admin-page .admin-finance-card {
+    min-width: 0;
+}
+
+.panel-admin-page .admin-finance-kind-list,
+.panel-admin-page .admin-finance-aging-list {
+    display: grid;
+    gap: 14px;
+    padding: 4px 20px 18px;
+}
+
+.panel-admin-page .admin-finance-kind-item,
+.panel-admin-page .admin-finance-aging-row {
+    display: grid;
+    gap: 7px;
+}
+
+.panel-admin-page .admin-finance-kind-head,
+.panel-admin-page .admin-finance-aging-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    color: var(--text);
+    font-size: 0.8rem;
+}
+
+.panel-admin-page .admin-finance-kind-head > div {
+    display: grid;
+    gap: 3px;
+    min-width: 0;
+}
+
+.panel-admin-page .admin-finance-kind-head strong,
+.panel-admin-page .admin-finance-aging-head strong {
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.panel-admin-page .admin-finance-kind-head span,
+.panel-admin-page .admin-finance-aging-row small {
+    color: var(--text-muted);
+    font-size: 0.7rem;
+    line-height: 1.35;
+}
+
+.panel-admin-page .admin-finance-aging-head > span {
+    color: var(--text);
+    font-weight: 600;
+}
+
+.panel-admin-page .admin-finance-bar {
+    height: 8px;
+    border-radius: 999px;
+    background: rgba(148, 163, 184, 0.14);
+    overflow: hidden;
+}
+
+.panel-admin-page .admin-finance-bar > span {
+    display: block;
+    height: 100%;
+    min-width: 2px;
+    border-radius: inherit;
+    background: linear-gradient(90deg, #6366f1, #22d3ee);
+}
+
+.panel-admin-page .admin-finance-bar.is-amber > span {
+    background: linear-gradient(90deg, #f59e0b, #fb7185);
+}
+
+.panel-admin-page .admin-finance-note {
+    margin: 0 20px 18px;
+    padding: 10px 12px;
+    border: 1px solid rgba(245, 158, 11, 0.25);
+    border-radius: 10px;
+    background: rgba(245, 158, 11, 0.08);
+    color: var(--text-muted);
+    font-size: 0.76rem;
+}
+
+.panel-admin-page .admin-finance-note strong {
+    color: #fde68a;
+}
+
+.panel-admin-page .admin-finance-table {
+    min-width: 620px;
+}
+
+.panel-admin-page .admin-finance-accounts-table {
+    min-width: 1280px;
+}
+
+.panel-admin-page .admin-finance-actor {
+    display: grid;
+    gap: 3px;
+    min-width: 0;
+}
+
+.panel-admin-page .admin-finance-actor strong {
+    color: var(--text);
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.panel-admin-page .admin-finance-actor span {
+    color: var(--text-muted);
+    font-size: 0.69rem;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+
+.panel-admin-page .admin-finance-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.panel-admin-page .admin-finance-collect-btn {
+    padding: 7px 11px;
+    border: 1px solid rgba(52, 211, 153, 0.4);
+    border-radius: 9px;
+    background: rgba(16, 185, 129, 0.16);
+    color: #6ee7b7;
+    font-family: inherit;
+    font-size: 0.71rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.2s ease, transform 0.15s ease;
+}
+
+.panel-admin-page .admin-finance-collect-btn:hover:not(:disabled) {
+    background: rgba(16, 185, 129, 0.28);
+    transform: translateY(-1px);
+}
+
+.panel-admin-page .admin-finance-collect-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.panel-admin-page .admin-finance-statement-btn {
+    padding: 7px 11px;
+    border: 1px solid rgba(129, 140, 248, 0.45);
+    border-radius: 9px;
+    background: rgba(99, 102, 241, 0.16);
+    color: #c7d2fe;
+    font-family: inherit;
+    font-size: 0.71rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.2s ease, transform 0.15s ease;
+}
+
+.panel-admin-page .admin-finance-statement-btn:hover:not(:disabled) {
+    background: rgba(99, 102, 241, 0.28);
+    transform: translateY(-1px);
+}
+
+.panel-admin-page .admin-finance-statement-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.panel-admin-page .admin-finance-legend {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    color: var(--text-muted);
+    font-size: 0.7rem;
+}
+
+.panel-admin-page .admin-finance-legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.panel-admin-page .admin-finance-legend i {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    border-radius: 3px;
+}
+
+.panel-admin-page .admin-finance-legend i.is-billed,
+.panel-admin-page .admin-finance-month-bars .is-billed {
+    background: linear-gradient(180deg, #818cf8, #4f46e5);
+}
+
+.panel-admin-page .admin-finance-legend i.is-collected,
+.panel-admin-page .admin-finance-month-bars .is-collected {
+    background: linear-gradient(180deg, #34d399, #059669);
+}
+
+.panel-admin-page .admin-finance-monthly {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 12px;
+    padding: 8px 20px 22px;
+    min-height: 220px;
+    align-items: end;
+}
+
+.panel-admin-page .admin-finance-month {
+    display: grid;
+    justify-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+
+.panel-admin-page .admin-finance-month-bars {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 5px;
+    width: 100%;
+    height: 145px;
+    padding: 4px 6px 0;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+}
+
+.panel-admin-page .admin-finance-month-bars span {
+    display: block;
+    width: min(22px, 38%);
+    border-radius: 6px 6px 2px 2px;
+    transition: height 0.25s ease;
+}
+
+.panel-admin-page .admin-finance-month strong {
+    color: var(--text);
+    font-size: 0.72rem;
+    font-weight: 600;
+}
+
+.panel-admin-page .admin-finance-month small {
+    color: var(--text-muted);
+    font-size: 0.63rem;
+    white-space: nowrap;
+}
+
+.panel-admin-page .admin-finance-modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 2200;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: rgba(2, 6, 23, 0.72);
+    backdrop-filter: blur(6px);
+}
+
+.panel-admin-page .admin-finance-modal {
+    display: grid;
+    gap: 16px;
+    width: min(560px, 100%);
+    max-height: calc(100dvh - 32px);
+    overflow-y: auto;
+    padding: 22px;
+    border: 1px solid var(--glass-border);
+    border-radius: 18px;
+    background: linear-gradient(180deg, #101736 0%, #0b1029 100%);
+    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55);
+    color: var(--text);
+}
+
+.panel-admin-page .admin-finance-modal-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 14px;
+}
+
+.panel-admin-page .admin-finance-modal-eyebrow {
+    display: block;
+    margin-bottom: 4px;
+    color: #a5b4fc;
+    font-size: 0.67rem;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+}
+
+.panel-admin-page .admin-finance-modal-head h3 {
+    margin: 0;
+    color: #f8fafc;
+    font-size: 1.05rem;
+}
+
+.panel-admin-page .admin-finance-modal-head p {
+    margin: 4px 0 0;
+    color: #94a3b8;
+    font-size: 0.75rem;
+    line-height: 1.4;
+}
+
+.panel-admin-page .admin-finance-modal-close {
+    width: 34px;
+    height: 34px;
+    flex: 0 0 auto;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.06);
+    color: #f1f5f9;
+    font-size: 1.25rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.panel-admin-page .admin-finance-modal-summary {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.panel-admin-page .admin-finance-modal-summary > div {
+    display: grid;
+    gap: 4px;
+    padding: 10px 12px;
+    border: 1px solid rgba(148, 163, 184, 0.15);
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.03);
+}
+
+.panel-admin-page .admin-finance-modal-summary span {
+    color: #94a3b8;
+    font-size: 0.65rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.panel-admin-page .admin-finance-modal-summary strong {
+    color: #f1f5f9;
+    font-size: 0.78rem;
+    overflow-wrap: anywhere;
+}
+
+.panel-admin-page .admin-finance-form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.panel-admin-page .admin-finance-form-grid label,
+.panel-admin-page .admin-finance-note-field {
+    display: grid;
+    gap: 6px;
+    color: #cbd5e1;
+    font-size: 0.72rem;
+    font-weight: 600;
+}
+
+.panel-admin-page .admin-finance-form-grid input,
+.panel-admin-page .admin-finance-form-grid select,
+.panel-admin-page .admin-finance-note-field textarea {
+    width: 100%;
+    min-width: 0;
+    padding: 9px 11px;
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    border-radius: 9px;
+    background: rgba(2, 6, 23, 0.45);
+    color: #f1f5f9;
+    font-family: inherit;
+    font-size: 0.8rem;
+    outline: none;
+}
+
+.panel-admin-page .admin-finance-form-grid input:focus,
+.panel-admin-page .admin-finance-form-grid select:focus,
+.panel-admin-page .admin-finance-note-field textarea:focus {
+    border-color: rgba(99, 102, 241, 0.65);
+    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12);
+}
+
+.panel-admin-page .admin-finance-note-field textarea {
+    resize: vertical;
+}
+
+.panel-admin-page .admin-finance-modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    padding-top: 14px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+html[data-theme="light"] .panel-admin-page .admin-finance-modal {
+    background: #ffffff;
+    border-color: rgba(15, 23, 42, 0.12);
+    box-shadow: 0 20px 60px rgba(15, 23, 42, 0.18);
+    color: #0f172a;
+}
+
+html[data-theme="light"] .panel-admin-page .admin-finance-modal-head h3,
+html[data-theme="light"] .panel-admin-page .admin-finance-modal-summary strong {
+    color: #0f172a;
+}
+
+html[data-theme="light"] .panel-admin-page .admin-finance-modal-head p,
+html[data-theme="light"] .panel-admin-page .admin-finance-modal-summary span {
+    color: #475569;
+}
+
+html[data-theme="light"] .panel-admin-page .admin-finance-form-grid label,
+html[data-theme="light"] .panel-admin-page .admin-finance-note-field {
+    color: #334155;
+}
+
+html[data-theme="light"] .panel-admin-page .admin-finance-form-grid input,
+html[data-theme="light"] .panel-admin-page .admin-finance-form-grid select,
+html[data-theme="light"] .panel-admin-page .admin-finance-note-field textarea {
+    border-color: rgba(15, 23, 42, 0.14);
+    background: #f8fafc;
+    color: #0f172a;
+}
+
+html[data-theme="light"] .panel-admin-page .admin-finance-modal-close {
+    border-color: rgba(15, 23, 42, 0.14);
+    background: rgba(15, 23, 42, 0.04);
+    color: #334155;
+}
+
+html[data-theme="light"] .panel-admin-page .admin-finance-note strong {
+    color: #92400e;
+}
+
+html[data-theme="light"] .panel-admin-page .admin-finance-collect-btn {
+    border-color: rgba(5, 150, 105, 0.35);
+    background: rgba(16, 185, 129, 0.12);
+    color: #047857;
+}
+
+html[data-theme="light"] .panel-admin-page .admin-finance-statement-btn {
+    border-color: rgba(79, 70, 229, 0.35);
+    background: rgba(99, 102, 241, 0.1);
+    color: #3730a3;
+}
+
+@media (max-width: 1180px) {
+    .panel-admin-page .admin-finance-kpis {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .panel-admin-page .admin-finance-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 720px) {
+    .panel-admin-page .admin-finance-kpis {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .panel-admin-page .admin-finance-monthly {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .panel-admin-page .admin-finance-modal-summary,
+    .panel-admin-page .admin-finance-form-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Detalle de liquidación VAS */
+.panel-admin-page .admin-charge-vas-btn {
+    padding: 7px 11px;
+    border: 1px solid rgba(34, 211, 238, 0.4);
+    border-radius: 8px;
+    background: rgba(6, 182, 212, 0.14);
+    color: #67e8f9;
+    font-family: inherit;
+    font-size: 0.71rem;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.panel-admin-page .admin-charge-vas-btn:hover {
+    border-color: rgba(34, 211, 238, 0.7);
+    background: rgba(6, 182, 212, 0.26);
+}
+
+.panel-admin-page .admin-charge-vas-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 2300;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: rgba(2, 6, 23, 0.74);
+    backdrop-filter: blur(6px);
+}
+
+.panel-admin-page .admin-charge-vas-modal {
+    display: grid;
+    gap: 16px;
+    width: min(760px, 100%);
+    max-height: calc(100dvh - 32px);
+    overflow-y: auto;
+    padding: 22px;
+    border: 1px solid var(--glass-border);
+    border-radius: 18px;
+    background: linear-gradient(180deg, #101736 0%, #0b1029 100%);
+    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55);
+    color: var(--text);
+}
+
+.panel-admin-page .admin-charge-vas-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 14px;
+}
+
+.panel-admin-page .admin-charge-vas-eyebrow {
+    display: block;
+    margin-bottom: 4px;
+    color: #67e8f9;
+    font-size: 0.66rem;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+}
+
+.panel-admin-page .admin-charge-vas-head h3 {
+    margin: 0;
+    color: #f8fafc;
+    font-size: 1.1rem;
+    font-weight: 700;
+}
+
+.panel-admin-page .admin-charge-vas-head p {
+    margin: 4px 0 0;
+    color: #94a3b8;
+    font-size: 0.75rem;
+    line-height: 1.4;
+}
+
+.panel-admin-page .admin-charge-vas-close {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    flex: 0 0 auto;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.06);
+    color: #f1f5f9;
+    font-size: 1.25rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.panel-admin-page .admin-charge-vas-counts {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.panel-admin-page .admin-charge-vas-counts > div {
+    display: grid;
+    gap: 5px;
+    padding: 13px 14px;
+    border: 1px solid rgba(148, 163, 184, 0.16);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.025);
+}
+
+.panel-admin-page .admin-charge-vas-counts > div.is-primary {
+    border-color: rgba(34, 211, 238, 0.28);
+    background: rgba(6, 182, 212, 0.09);
+}
+
+.panel-admin-page .admin-charge-vas-counts > div.is-highlight {
+    border-color: rgba(245, 158, 11, 0.28);
+    background: rgba(245, 158, 11, 0.08);
+}
+
+.panel-admin-page .admin-charge-vas-counts span {
+    color: #94a3b8;
+    font-size: 0.66rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    line-height: 1.35;
+    text-transform: uppercase;
+}
+
+.panel-admin-page .admin-charge-vas-counts strong {
+    color: #67e8f9;
+    font-size: 1.55rem;
+    font-weight: 800;
+    line-height: 1.1;
+}
+
+.panel-admin-page .admin-charge-vas-counts .is-highlight strong {
+    color: #fde68a;
+}
+
+.panel-admin-page .admin-charge-vas-meta {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.panel-admin-page .admin-charge-vas-meta > div {
+    display: grid;
+    gap: 3px;
+    min-width: 0;
+    padding: 10px 12px;
+    border: 1px solid rgba(148, 163, 184, 0.12);
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.02);
+}
+
+.panel-admin-page .admin-charge-vas-meta span {
+    color: #94a3b8;
+    font-size: 0.64rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.panel-admin-page .admin-charge-vas-meta strong {
+    color: #f1f5f9;
+    font-size: 0.79rem;
+    font-weight: 600;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+
+.panel-admin-page .admin-charge-vas-usages {
+    display: grid;
+    gap: 8px;
+}
+
+.panel-admin-page .admin-charge-vas-section-title {
+    color: #cbd5e1;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.panel-admin-page .admin-charge-vas-table-wrap {
+    overflow-x: auto;
+    border: 1px solid rgba(148, 163, 184, 0.14);
+    border-radius: 12px;
+}
+
+.panel-admin-page .admin-charge-vas-table {
+    width: 100%;
+    min-width: 560px;
+    border-collapse: collapse;
+}
+
+.panel-admin-page .admin-charge-vas-table th,
+.panel-admin-page .admin-charge-vas-table td {
+    padding: 9px 10px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+    color: #cbd5e1;
+    font-size: 0.72rem;
+    text-align: left;
+    vertical-align: top;
+}
+
+.panel-admin-page .admin-charge-vas-table th {
+    color: #94a3b8;
+    font-size: 0.62rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+.panel-admin-page .admin-charge-vas-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.panel-admin-page .admin-charge-vas-table tbody tr.is-current {
+    background: rgba(6, 182, 212, 0.1);
+}
+
+.panel-admin-page .admin-charge-vas-table tbody tr.is-current td {
+    color: #e0f2fe;
+}
+
+.panel-admin-page .admin-charge-vas-reference {
+    max-width: 210px;
+    overflow-wrap: anywhere;
+    font-family: 'SF Mono', Monaco, monospace;
+    font-size: 0.65rem !important;
+}
+
+.panel-admin-page .admin-charge-vas-actions {
+    display: flex;
+    justify-content: flex-end;
+    padding-top: 12px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+html[data-theme="light"] .panel-admin-page .admin-charge-vas-modal {
+    background: #ffffff;
+    border-color: rgba(15, 23, 42, 0.12);
+    box-shadow: 0 20px 60px rgba(15, 23, 42, 0.18);
+    color: #0f172a;
+}
+
+html[data-theme="light"] .panel-admin-page .admin-charge-vas-head h3,
+html[data-theme="light"] .panel-admin-page .admin-charge-vas-meta strong {
+    color: #0f172a;
+}
+
+html[data-theme="light"] .panel-admin-page .admin-charge-vas-head p,
+html[data-theme="light"] .panel-admin-page .admin-charge-vas-counts span,
+html[data-theme="light"] .panel-admin-page .admin-charge-vas-meta span {
+    color: #475569;
+}
+
+html[data-theme="light"] .panel-admin-page .admin-charge-vas-meta > div,
+html[data-theme="light"] .panel-admin-page .admin-charge-vas-counts > div {
+    border-color: rgba(15, 23, 42, 0.1);
+    background: #f8fafc;
+}
+
+html[data-theme="light"] .panel-admin-page .admin-charge-vas-section-title,
+html[data-theme="light"] .panel-admin-page .admin-charge-vas-table th,
+html[data-theme="light"] .panel-admin-page .admin-charge-vas-table td {
+    color: #334155;
+}
+
+html[data-theme="light"] .panel-admin-page .admin-charge-vas-close {
+    border-color: rgba(15, 23, 42, 0.14);
+    background: rgba(15, 23, 42, 0.04);
+    color: #334155;
+}
+
+html[data-theme="light"] .panel-admin-page .admin-charge-vas-btn {
+    border-color: rgba(8, 145, 178, 0.35);
+    background: rgba(6, 182, 212, 0.1);
+    color: #0e7490;
+}
+
+@media (max-width: 640px) {
+    .panel-admin-page .admin-charge-vas-modal {
+        width: 100%;
+        max-height: calc(100dvh - 24px);
+        padding: 16px;
+    }
+
+    .panel-admin-page .admin-charge-vas-counts,
+    .panel-admin-page .admin-charge-vas-meta {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Ordenamiento de columnas en el maestro de cobros */
+.panel-admin-page .admin-sort-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+    text-transform: inherit;
+    cursor: pointer;
+    transition: color 0.15s ease;
+}
+
+.panel-admin-page .admin-sort-btn:hover,
+.panel-admin-page .admin-sort-btn.is-active {
+    color: #c7d2fe;
+}
+
+.panel-admin-page .admin-sort-arrow {
+    font-size: 0.68rem;
+    line-height: 1;
+    opacity: 0.5;
+}
+
+.panel-admin-page .admin-sort-btn.is-active .admin-sort-arrow {
+    opacity: 1;
+}
+
+html[data-theme="light"] .panel-admin-page .admin-sort-btn:hover,
+html[data-theme="light"] .panel-admin-page .admin-sort-btn.is-active {
+    color: #4338ca;
+}
+
+/* Agrupación por usuario (email) en el maestro de cobros */
+.panel-admin-page .admin-group-toggle.is-active {
+    border-color: rgba(129, 140, 248, 0.65);
+    background: rgba(99, 102, 241, 0.2);
+    color: #c7d2fe;
+}
+
+.panel-admin-page .admin-charges-table tbody tr.admin-charges-group-row {
+    cursor: pointer;
+    background: rgba(99, 102, 241, 0.14);
+    outline: none;
+}
+
+.panel-admin-page .admin-charges-table tbody tr.admin-charges-group-row:hover,
+.panel-admin-page .admin-charges-table tbody tr.admin-charges-group-row:focus-visible,
+.panel-admin-page .admin-charges-table tbody tr.admin-charges-group-row.is-open {
+    background: rgba(99, 102, 241, 0.22);
+}
+
+.panel-admin-page .admin-charges-table tbody tr.admin-charges-row.is-user-child > td:first-child {
+    padding-left: 26px;
+}
+
+.panel-admin-page .admin-charges-group-statement-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 5px 10px;
+    border: 1px solid rgba(129, 140, 248, 0.45);
+    border-radius: 8px;
+    background: rgba(99, 102, 241, 0.16);
+    color: #c7d2fe;
+    font-family: inherit;
+    font-size: 0.7rem;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.panel-admin-page .admin-charges-group-statement-btn:hover:not(:disabled) {
+    border-color: rgba(129, 140, 248, 0.75);
+    background: rgba(99, 102, 241, 0.3);
+}
+
+.panel-admin-page .admin-charges-group-statement-btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.panel-admin-page .admin-charges-group-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 10px;
+    border: 1px solid rgba(129, 140, 248, 0.45);
+    border-radius: 8px;
+    background: rgba(99, 102, 241, 0.16);
+    color: #c7d2fe;
+    font-family: inherit;
+    font-size: 0.7rem;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.panel-admin-page .admin-charges-group-toggle:hover {
+    border-color: rgba(129, 140, 248, 0.75);
+    background: rgba(99, 102, 241, 0.3);
+}
+
+.panel-admin-page .admin-charges-group-chevron {
+    font-size: 0.68rem;
+    line-height: 1;
+}
+
+.panel-admin-page .admin-charges-table tbody tr.admin-charges-group-row > td {
+    padding: 9px 12px;
+    border-top: 1px solid rgba(129, 140, 248, 0.24);
+    border-bottom: 1px solid rgba(129, 140, 248, 0.24);
+    white-space: normal;
+}
+
+.panel-admin-page .admin-charges-group-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.panel-admin-page .admin-charges-group-head > div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 9px;
+    min-width: 0;
+}
+
+.panel-admin-page .admin-charges-group-eyebrow {
+    color: var(--text-muted);
+    font-size: 0.62rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.panel-admin-page .admin-charges-group-head strong {
+    color: #c7d2fe;
+    font-size: 0.82rem;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.panel-admin-page .admin-charges-group-meta {
+    color: var(--text-muted);
+    font-size: 0.69rem;
+}
+
+.panel-admin-page .admin-charges-group-count {
+    flex: 0 0 auto;
+    padding: 3px 9px;
+    border: 1px solid rgba(129, 140, 248, 0.35);
+    border-radius: 999px;
+    color: #c7d2fe;
+    font-size: 0.66rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.panel-admin-page .admin-charges-group-summary {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.panel-admin-page .admin-charges-group-total {
+    color: var(--text-muted);
+    font-size: 0.7rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.panel-admin-page .admin-charges-group-total strong {
+    color: #6ee7b7;
+    font-size: 0.8rem;
+    font-weight: 800;
+}
+
+.panel-admin-page .admin-charges-table tfoot td {
+    padding: 11px 12px;
+    border-top: 1px solid rgba(129, 140, 248, 0.3);
+    background: rgba(99, 102, 241, 0.13);
+    white-space: normal;
+}
+
+.panel-admin-page .admin-charges-group-summary-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+}
+
+.panel-admin-page .admin-charges-group-summary-foot > div:first-child {
+    display: grid;
+    gap: 2px;
+}
+
+.panel-admin-page .admin-charges-group-summary-foot > div:first-child strong {
+    color: var(--text);
+    font-size: 0.82rem;
+    font-weight: 700;
+}
+
+.panel-admin-page .admin-charges-group-totals {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px 22px;
+}
+
+.panel-admin-page .admin-charges-group-totals > span {
+    display: grid;
+    gap: 1px;
+}
+
+.panel-admin-page .admin-charges-group-totals small {
+    color: var(--text-muted);
+    font-size: 0.6rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.panel-admin-page .admin-charges-group-totals b {
+    color: var(--text);
+    font-size: 0.82rem;
+    font-weight: 700;
+}
+
+.panel-admin-page .admin-charges-group-totals .is-total b {
+    color: #6ee7b7;
+    font-size: 0.95rem;
+    font-weight: 800;
+}
+
+html[data-theme="light"] .panel-admin-page .admin-charges-table tfoot td {
+    background: rgba(99, 102, 241, 0.07);
+    border-top-color: rgba(79, 70, 229, 0.22);
+}
+
+html[data-theme="light"] .panel-admin-page .admin-charges-group-totals .is-total b {
+    color: #047857;
+}
+
+html[data-theme="light"] .panel-admin-page .admin-group-toggle.is-active {
+    border-color: rgba(79, 70, 229, 0.4);
+    background: rgba(99, 102, 241, 0.12);
+    color: #3730a3;
+}
+
+html[data-theme="light"] .panel-admin-page .admin-charges-table tbody tr.admin-charges-group-row,
+html[data-theme="light"] .panel-admin-page .admin-charges-table tbody tr.admin-charges-group-row:hover,
+html[data-theme="light"] .panel-admin-page .admin-charges-table tbody tr.admin-charges-group-row:focus-visible,
+html[data-theme="light"] .panel-admin-page .admin-charges-table tbody tr.admin-charges-group-row.is-open {
+    background: rgba(99, 102, 241, 0.08);
+}
+
+html[data-theme="light"] .panel-admin-page .admin-charges-group-head strong,
+html[data-theme="light"] .panel-admin-page .admin-charges-group-count {
+    color: #3730a3;
+}
+
+html[data-theme="light"] .panel-admin-page .admin-charges-group-toggle,
+html[data-theme="light"] .panel-admin-page .admin-charges-group-statement-btn {
+    border-color: rgba(79, 70, 229, 0.35);
+    background: rgba(99, 102, 241, 0.08);
+    color: #3730a3;
+}
+
+html[data-theme="light"] .panel-admin-page .admin-charges-group-total strong {
+    color: #047857;
 }

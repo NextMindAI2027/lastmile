@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -13,16 +13,23 @@ from app.commissions.admin_service import (
     get_charge_shipment_detail,
     list_charge_shipments,
     send_account_statement,
+    send_user_account_statement,
 )
+from app.commissions.finance_service import build_finance_dashboard, create_commission_collection
 from app.commissions.models import CommissionAccount
 from app.commissions.schemas import (
     AccountStatementSendOut,
     AdminChargeShipmentDetailOut,
     AdminChargeShipmentSummaryOut,
+    AdminFinanceDashboardOut,
     CommissionAccountOut,
     CommissionAccountStatusCommand,
+    CommissionCollectionCreate,
+    CommissionCollectionOut,
+    UserAccountStatementSendOut,
 )
 from app.commissions.service import ensure_commission_account, serialize_account
+from app.core.audit import audit_event, get_client_ip
 from app.db.session import get_db
 
 router = APIRouter(prefix="/commissions", tags=["comisiones"])
@@ -49,6 +56,54 @@ def get_my_commission_account(
     result = serialize_account(db, record)
     db.commit()
     return result
+
+
+@admin_router.get("/finance-dashboard", response_model=AdminFinanceDashboardOut)
+def get_admin_finance_dashboard(
+    db: Session = Depends(get_db),
+    _admin: AuthenticatedUser = Depends(require_permission("transaction:read_all", admin_only=True)),
+):
+    return build_finance_dashboard(db)
+
+
+@admin_router.post(
+    "/users/{user_id}/account-statement",
+    response_model=UserAccountStatementSendOut,
+)
+def send_admin_user_account_statement(
+    user_id: UUID,
+    db: Session = Depends(get_db),
+    admin: AuthenticatedUser = Depends(require_permission("transaction:read_all", admin_only=True)),
+):
+    return send_user_account_statement(db, user_id, admin_id=admin.id)
+
+
+@admin_router.post(
+    "/accounts/{account_id}/collections",
+    response_model=CommissionCollectionOut,
+)
+def create_admin_commission_collection(
+    account_id: UUID,
+    command: CommissionCollectionCreate,
+    request: Request,
+    db: Session = Depends(get_db),
+    admin: AuthenticatedUser = Depends(require_permission("transaction:read_all", admin_only=True)),
+):
+    collection = create_commission_collection(db, account_id, command, admin_id=admin.id)
+    db.commit()
+    audit_event(
+        "commission_collection_create",
+        "success",
+        admin_id=admin.id,
+        collection_id=collection.id,
+        account_id=collection.account_id,
+        user_id=collection.user_id,
+        amount=str(collection.amount),
+        currency=collection.currency,
+        method=collection.method,
+        ip=get_client_ip(request),
+    )
+    return collection
 
 
 @admin_router.get("/shipments", response_model=list[AdminChargeShipmentSummaryOut])

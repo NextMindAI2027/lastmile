@@ -27,6 +27,8 @@ import {
   type VisibleShipment,
 } from '../../../services/auth';
 import { PHONE_VALIDATION_MESSAGE, isValidPhone, sanitizePhoneInput } from '../../../utils/phone';
+import { formatCop, formatCopInput, parseCopInput, splitCopAmount } from '../../../utils/currency';
+import FloatingField from '../../../shared/components/FloatingField';
 import '../../shippingroute/pages/shippingroute.css';
 
 const STEPS = [
@@ -395,12 +397,14 @@ export default function MultipleCargoPage() {
   const updatePackageDraft = (key: keyof PackageDraft, value: string) => {
     const errorKeyByPackage: Partial<Record<keyof PackageDraft, string>> = {
       description: 'packageDescription',
+      declaredValue: 'packageDeclaredValue',
       weight: 'packageWeight',
       viajesIguales: 'packageQuantity',
     };
     const errorKey = errorKeyByPackage[key];
     if (errorKey) clearFieldError(errorKey);
-    setPackageDraft(current => ({ ...current, [key]: value }));
+    const nextValue = key === 'declaredValue' ? formatCopInput(value) : value;
+    setPackageDraft(current => ({ ...current, [key]: nextValue }));
   };
 
   const addressNeedsStandard = (value: string) => (
@@ -587,21 +591,21 @@ export default function MultipleCargoPage() {
       setError('El peso total debe permitir un peso mayor a 0 kg por viaje.');
       return;
     }
-    const totalDeclaredValue = toNumber(packageDraft.declaredValue);
-    const declaredValuePerTrip = totalDeclaredValue != null
-      ? Number((totalDeclaredValue / quantity).toFixed(2))
-      : undefined;
+    const totalDeclaredValue = parseCopInput(packageDraft.declaredValue);
+    const declaredValues = totalDeclaredValue != null
+      ? splitCopAmount(totalDeclaredValue, quantity)
+      : null;
     const baseDescription = packageDraft.description.trim();
     const basePackage: ShippingRoutePackageInput = {
       description: baseDescription,
       cargo_nature: 'Carga Pesada',
       weight_kg: weightPerTrip,
-      declared_value: declaredValuePerTrip,
       declared_value_currency: 'COP',
     };
     const startSequence = packageSequenceRef.current + 1;
     const newPackages = Array.from({ length: quantity }, (_, index) => ({
       ...basePackage,
+      declared_value: declaredValues?.[index],
       description: `Viaje Nro. ${startSequence + index} - ${baseDescription}`,
       localId: typeof crypto !== 'undefined' && crypto.randomUUID
         ? crypto.randomUUID()
@@ -1413,9 +1417,9 @@ export default function MultipleCargoPage() {
                 <span>Correo del remitente</span>
                 <span className="shipping-route-static-value shipping-route-static-value-bordered">{senderEmail || '—'}</span>
               </div>
-              <label className="shipping-route-field">Teléfono
-                <input className={fieldClass('senderPhone')} type="tel" inputMode="numeric" maxLength={10} value={sender.phone} onChange={event => updateSender('phone', event.target.value)} placeholder="3001234567" />
-              </label>
+              <FloatingField htmlFor="multipleCargoSenderPhone" label="Teléfono" hasValue={Boolean(sender.phone)} className="shipping-route-field">
+                <input id="multipleCargoSenderPhone" className={fieldClass('senderPhone')} type="tel" inputMode="numeric" maxLength={10} value={sender.phone} onChange={event => updateSender('phone', event.target.value)} placeholder="3001234567" />
+              </FloatingField>
             </div>
             <div className="shipping-route-section-separator" role="separator" aria-label="Dirección para recogida">
               Dirección para recogida
@@ -1429,9 +1433,9 @@ export default function MultipleCargoPage() {
                 <span>Ciudad</span>
                 <span className="shipping-route-static-value shipping-route-static-value-bordered">{sender.city || '—'}</span>
               </div>
-              <label className="shipping-route-field">Dirección de recogida
+              <FloatingField htmlFor="multipleCargoSenderAddress" label="Dirección de recogida" hasValue={Boolean(sender.address)} className="shipping-route-field">
                 <input id="multipleCargoSenderAddress" className={fieldClass('senderAddress')} value={sender.address} onChange={event => { updateSender('address', event.target.value); setSenderAddressStandardized(false); }} onBlur={handleLocationBlur} placeholder="Calle 10 # 20-30" />
-              </label>
+              </FloatingField>
               <button
                 type="button"
                 className="shipping-route-validate"
@@ -1448,35 +1452,43 @@ export default function MultipleCargoPage() {
           <div className="shipping-route-packages">
             <div className="shipping-route-grid">
               <div className="shipping-route-row shipping-route-row-two">
-                <label className="shipping-route-field">Contenido del viaje
-                  <input className={fieldClass('packageDescription')} value={packageDraft.description} onChange={event => updatePackageDraft('description', event.target.value)} placeholder="Documentos, repuestos, caja..." />
-                </label>
-                <label className="shipping-route-field">Valor declarado (COP)
-                  <input className={fieldClass('packageDeclaredValue')} type="number" min="0" step="1" value={packageDraft.declaredValue} onChange={event => updatePackageDraft('declaredValue', event.target.value)} />
-                </label>
+                <FloatingField htmlFor="multipleCargoPackageDescription" label="Contenido del viaje" hasValue={Boolean(packageDraft.description)} className="shipping-route-field">
+                  <input id="multipleCargoPackageDescription" className={fieldClass('packageDescription')} value={packageDraft.description} onChange={event => updatePackageDraft('description', event.target.value)} placeholder="Documentos, repuestos, caja..." />
+                </FloatingField>
+                <FloatingField htmlFor="multipleCargoPackageDeclaredValue" label="Valor declarado (COP)" hasValue={Boolean(packageDraft.declaredValue)} className="shipping-route-field">
+                  <input
+                    id="multipleCargoPackageDeclaredValue"
+                    className={fieldClass('packageDeclaredValue')}
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="off"
+                    placeholder="$ 2.500.000"
+                    value={packageDraft.declaredValue}
+                    onChange={event => updatePackageDraft('declaredValue', event.target.value)}
+                  />
+                </FloatingField>
               </div>
               <div className="shipping-route-package-add-row">
-                <label className="shipping-route-field">Peso Total Viajes (Kg)
-                  <input className={fieldClass('packageWeight')} type="number" min="0" step="0.1" value={packageDraft.weight} onChange={event => updatePackageDraft('weight', event.target.value)} />
+                <div className="shipping-route-field" title="Se fraccionará el peso total en el número de viajes">
+                  <FloatingField htmlFor="multipleCargoPackageWeight" label="Peso Total Viajes (Kg)" hasValue={Boolean(packageDraft.weight)}>
+                    <input id="multipleCargoPackageWeight" className={fieldClass('packageWeight')} type="number" min="0" step="0.1" value={packageDraft.weight} onChange={event => updatePackageDraft('weight', event.target.value)} />
+                  </FloatingField>
                   <span
                     className={`shipping-route-hint${weightPerTripPreview === null ? ' shipping-route-hint-placeholder' : ''}`}
                     aria-hidden={weightPerTripPreview === null}
                   >
                     Peso por viaje: {weightPerTripPreview ?? 0} kg
                   </span>
-                </label>
-                <label className="shipping-route-field" title="Se fraccionará el peso total en el número de viajes">
-                  <span className="shipping-route-field-label">
-                    Fraccionamiento, Ingrese el número de viajes:
-                    <span
-                      className="shipping-route-field-help"
-                      title="Se fraccionará el peso total en el número de viajes"
-                      aria-label="Se fraccionará el peso total en el número de viajes"
-                    >
-                      ?
-                    </span>
-                  </span>
+                </div>
+                <FloatingField
+                  htmlFor="multipleCargoPackageQuantity"
+                  label="Fraccionamiento, N° de viajes"
+                  hasValue={Boolean(packageDraft.viajesIguales)}
+                  className="shipping-route-field"
+                >
                   <input
+                    id="multipleCargoPackageQuantity"
+                    title="Se fraccionará el peso total en el número de viajes"
                     className={fieldClass('packageQuantity')}
                     type="number"
                     min="0"
@@ -1487,7 +1499,7 @@ export default function MultipleCargoPage() {
                     onChange={event => updatePackageDraft('viajesIguales', event.target.value)}
                     placeholder="2 a 10"
                   />
-                </label>
+                </FloatingField>
                 <button type="button" className="shipping-route-add" onClick={addPackage}>
                   + Adicionar Viaje
                 </button>
@@ -1533,7 +1545,7 @@ export default function MultipleCargoPage() {
                         <span>
                           {[
                             `Fracción de peso: ${item.weight_kg} kg`,
-                            item.declared_value ? `$${item.declared_value.toLocaleString('es-CO')}` : '',
+                            item.declared_value != null ? formatCop(item.declared_value) : '',
                             item.attachments.length > 0
                               ? `${item.attachments.length} adjunto${item.attachments.length === 1 ? '' : 's'}`
                               : '',
@@ -1633,11 +1645,7 @@ export default function MultipleCargoPage() {
                         )}
                         <div>
                           <dt>Valor declarado</dt>
-                          <dd>
-                            {item.declared_value != null
-                              ? `$${item.declared_value.toLocaleString('es-CO')} ${item.declared_value_currency || 'COP'}`
-                              : '—'}
-                          </dd>
+                          <dd>{item.declared_value != null ? formatCop(item.declared_value) : '—'}</dd>
                         </div>
                         <div>
                           <dt>Adjuntos</dt>
@@ -1710,13 +1718,13 @@ export default function MultipleCargoPage() {
               </label>
             </fieldset>
             {payment.method === 'transferencia' && (
-              <label className="shipping-route-field">Plataforma
-                <select className={fieldClass('paymentProvider')} value={payment.provider} onChange={event => { clearFieldError('paymentProvider'); setPayment(current => ({ ...current, provider: event.target.value as typeof payment.provider })); }}>
+              <FloatingField htmlFor="multipleCargoPaymentProvider" label="Plataforma" alwaysFloat className="shipping-route-field">
+                <select id="multipleCargoPaymentProvider" className={fieldClass('paymentProvider')} value={payment.provider} onChange={event => { clearFieldError('paymentProvider'); setPayment(current => ({ ...current, provider: event.target.value as typeof payment.provider })); }}>
                   <option value="nequi">Nequi</option>
                   <option value="daviplata">Daviplata</option>
                   <option value="otros">Otros</option>
                 </select>
-              </label>
+              </FloatingField>
             )}
           </div>
         )}
@@ -1830,7 +1838,7 @@ export default function MultipleCargoPage() {
                   {!sameRecipient && (
                     <div><span>Destinatario</span><strong>{packageToRemove.recipient?.name || '—'}</strong></div>
                   )}
-                  <div><span>Valor declarado</span><strong>{packageToRemove.declared_value != null ? `$${packageToRemove.declared_value.toLocaleString('es-CO')}` : '—'}</strong></div>
+                  <div><span>Valor declarado</span><strong>{packageToRemove.declared_value != null ? formatCop(packageToRemove.declared_value) : '—'}</strong></div>
                   <div><span>Adjuntos</span><strong>{packageToRemove.attachments.length}</strong></div>
                 </div>
               </div>
@@ -1870,92 +1878,114 @@ export default function MultipleCargoPage() {
 
             <div className="standard-schedule-range" style={{ marginTop: 16 }}>
               <div className="standard-schedule-start">
-                <label className="shipping-route-field">Fecha de inicio
+                <FloatingField htmlFor="standardScheduleStartDate" label="Fecha de inicio" alwaysFloat className="shipping-route-field">
                   <input
+                    id="standardScheduleStartDate"
                     className="form-input"
                     type="date"
                     min={todayDateValue()}
                     value={standardScheduleDraft.startDate}
                     onChange={event => updateStandardRange('startDate', event.target.value)}
                   />
-                </label>
+                </FloatingField>
                 <div className="standard-schedule-times">
                   <span className="standard-schedule-times-title">Horario de entrega</span>
                   <div className="standard-schedule-time-row">
-                  <label className="shipping-route-field">Hora de inicio
-                    <div className="standard-time-row">
-                      <input
-                        className="form-input"
-                        type="text"
-                        inputMode="numeric"
-                        maxLength={2}
-                        placeholder="HH"
-                        value={standardScheduleDraft.startTime.hour}
-                        onChange={event => updateStandardTimeDraft('startTime', 'hour', event.target.value)}
-                      />
-                      <input
-                        className="form-input"
-                        type="text"
-                        inputMode="numeric"
-                        maxLength={2}
-                        placeholder="MM"
-                        value={standardScheduleDraft.startTime.minute}
-                        onChange={event => updateStandardTimeDraft('startTime', 'minute', event.target.value)}
-                      />
-                      <select
-                        className="form-input"
-                        value={standardScheduleDraft.startTime.meridiem}
-                        onChange={event => updateStandardTimeDraft('startTime', 'meridiem', event.target.value)}
-                      >
-                        <option value="" disabled>--</option>
-                        <option value="am">a.m.</option>
-                        <option value="pm">p.m.</option>
-                      </select>
+                    <div className="shipping-route-field">
+                      <span className="shipping-route-field-label">Hora de inicio</span>
+                      <div className="standard-time-row">
+                        <FloatingField htmlFor="standardScheduleStartHour" label="Hora" hasValue={Boolean(standardScheduleDraft.startTime.hour)}>
+                          <input
+                            id="standardScheduleStartHour"
+                            className="form-input"
+                            type="text"
+                            inputMode="numeric"
+                            maxLength={2}
+                            placeholder="HH"
+                            value={standardScheduleDraft.startTime.hour}
+                            onChange={event => updateStandardTimeDraft('startTime', 'hour', event.target.value)}
+                          />
+                        </FloatingField>
+                        <FloatingField htmlFor="standardScheduleStartMinute" label="Min" hasValue={Boolean(standardScheduleDraft.startTime.minute)}>
+                          <input
+                            id="standardScheduleStartMinute"
+                            className="form-input"
+                            type="text"
+                            inputMode="numeric"
+                            maxLength={2}
+                            placeholder="MM"
+                            value={standardScheduleDraft.startTime.minute}
+                            onChange={event => updateStandardTimeDraft('startTime', 'minute', event.target.value)}
+                          />
+                        </FloatingField>
+                        <FloatingField htmlFor="standardScheduleStartMeridiem" label="a.m./p.m." alwaysFloat>
+                          <select
+                            id="standardScheduleStartMeridiem"
+                            className="form-input"
+                            value={standardScheduleDraft.startTime.meridiem}
+                            onChange={event => updateStandardTimeDraft('startTime', 'meridiem', event.target.value)}
+                          >
+                            <option value="" disabled>--</option>
+                            <option value="am">a.m.</option>
+                            <option value="pm">p.m.</option>
+                          </select>
+                        </FloatingField>
+                      </div>
                     </div>
-                  </label>
-                  <label className="shipping-route-field">Hora final
-                    <div className="standard-time-row">
-                      <input
-                        className="form-input"
-                        type="text"
-                        inputMode="numeric"
-                        maxLength={2}
-                        placeholder="HH"
-                        value={standardScheduleDraft.endTime.hour}
-                        onChange={event => updateStandardTimeDraft('endTime', 'hour', event.target.value)}
-                      />
-                      <input
-                        className="form-input"
-                        type="text"
-                        inputMode="numeric"
-                        maxLength={2}
-                        placeholder="MM"
-                        value={standardScheduleDraft.endTime.minute}
-                        onChange={event => updateStandardTimeDraft('endTime', 'minute', event.target.value)}
-                      />
-                      <select
-                        className="form-input"
-                        value={standardScheduleDraft.endTime.meridiem}
-                        onChange={event => updateStandardTimeDraft('endTime', 'meridiem', event.target.value)}
-                      >
-                        <option value="" disabled>--</option>
-                        <option value="am">a.m.</option>
-                        <option value="pm">p.m.</option>
-                      </select>
+                    <div className="shipping-route-field">
+                      <span className="shipping-route-field-label">Hora final</span>
+                      <div className="standard-time-row">
+                        <FloatingField htmlFor="standardScheduleEndHour" label="Hora" hasValue={Boolean(standardScheduleDraft.endTime.hour)}>
+                          <input
+                            id="standardScheduleEndHour"
+                            className="form-input"
+                            type="text"
+                            inputMode="numeric"
+                            maxLength={2}
+                            placeholder="HH"
+                            value={standardScheduleDraft.endTime.hour}
+                            onChange={event => updateStandardTimeDraft('endTime', 'hour', event.target.value)}
+                          />
+                        </FloatingField>
+                        <FloatingField htmlFor="standardScheduleEndMinute" label="Min" hasValue={Boolean(standardScheduleDraft.endTime.minute)}>
+                          <input
+                            id="standardScheduleEndMinute"
+                            className="form-input"
+                            type="text"
+                            inputMode="numeric"
+                            maxLength={2}
+                            placeholder="MM"
+                            value={standardScheduleDraft.endTime.minute}
+                            onChange={event => updateStandardTimeDraft('endTime', 'minute', event.target.value)}
+                          />
+                        </FloatingField>
+                        <FloatingField htmlFor="standardScheduleEndMeridiem" label="a.m./p.m." alwaysFloat>
+                          <select
+                            id="standardScheduleEndMeridiem"
+                            className="form-input"
+                            value={standardScheduleDraft.endTime.meridiem}
+                            onChange={event => updateStandardTimeDraft('endTime', 'meridiem', event.target.value)}
+                          >
+                            <option value="" disabled>--</option>
+                            <option value="am">a.m.</option>
+                            <option value="pm">p.m.</option>
+                          </select>
+                        </FloatingField>
+                      </div>
                     </div>
-                  </label>
                   </div>
                 </div>
               </div>
-              <label className="shipping-route-field">Fecha de terminación
+              <FloatingField htmlFor="standardScheduleEndDate" label="Fecha de terminación" alwaysFloat className="shipping-route-field">
                 <input
+                  id="standardScheduleEndDate"
                   className="form-input"
                   type="date"
                   min={standardScheduleDraft.startDate || todayDateValue()}
                   value={standardScheduleDraft.endDate}
                   onChange={event => updateStandardRange('endDate', event.target.value)}
                 />
-              </label>
+              </FloatingField>
             </div>
 
             {standardScheduleError && <p className="shipping-route-error" role="alert">{standardScheduleError}</p>}
@@ -2239,17 +2269,19 @@ export default function MultipleCargoPage() {
             </p>
             <div className="shipping-route-grid" style={{ marginTop: 16 }}>
               <div className="shipping-route-row shipping-route-row-two">
-                <label className="shipping-route-field">Fecha
+                <FloatingField htmlFor="tripScheduleDate" label="Fecha" alwaysFloat className="shipping-route-field">
                   <input
+                    id="tripScheduleDate"
                     className="form-input"
                     type="date"
                     min={todayDateValue()}
                     value={scheduleDraft.date}
                     onChange={event => updateScheduleDraft('date', event.target.value)}
                   />
-                </label>
-                <label className="shipping-route-field">Hora (1-12)
+                </FloatingField>
+                <FloatingField htmlFor="tripScheduleHour" label="Hora (1-12)" hasValue={Boolean(scheduleDraft.hour)} className="shipping-route-field">
                   <input
+                    id="tripScheduleHour"
                     className="form-input"
                     type="text"
                     inputMode="numeric"
@@ -2258,11 +2290,12 @@ export default function MultipleCargoPage() {
                     value={scheduleDraft.hour}
                     onChange={event => updateScheduleDraft('hour', event.target.value)}
                   />
-                </label>
+                </FloatingField>
               </div>
               <div className="shipping-route-row shipping-route-row-two">
-                <label className="shipping-route-field">Minutos
+                <FloatingField htmlFor="tripScheduleMinute" label="Minutos" hasValue={Boolean(scheduleDraft.minute)} className="shipping-route-field">
                   <input
+                    id="tripScheduleMinute"
                     className="form-input"
                     type="text"
                     inputMode="numeric"
@@ -2271,9 +2304,10 @@ export default function MultipleCargoPage() {
                     value={scheduleDraft.minute}
                     onChange={event => updateScheduleDraft('minute', event.target.value)}
                   />
-                </label>
-                <label className="shipping-route-field">a.m./p.m.
+                </FloatingField>
+                <FloatingField htmlFor="tripScheduleMeridiem" label="a.m./p.m." alwaysFloat className="shipping-route-field">
                   <select
+                    id="tripScheduleMeridiem"
                     className="form-input"
                     value={scheduleDraft.meridiem}
                     onChange={event => updateScheduleDraft('meridiem', event.target.value)}
@@ -2282,7 +2316,7 @@ export default function MultipleCargoPage() {
                     <option value="am">a.m.</option>
                     <option value="pm">p.m.</option>
                   </select>
-                </label>
+                </FloatingField>
               </div>
             </div>
 
@@ -2293,27 +2327,30 @@ export default function MultipleCargoPage() {
                 </div>
                 <div className="shipping-route-grid">
                   <div className="shipping-route-row shipping-route-row-two">
-                    <label className="shipping-route-field">Nombre del destinatario
+                    <FloatingField htmlFor="tripScheduleRecipientName" label="Nombre del destinatario" hasValue={Boolean(scheduleDraft.recipientName)} className="shipping-route-field">
                       <input
+                        id="tripScheduleRecipientName"
                         className="form-input"
                         value={scheduleDraft.recipientName}
                         onChange={event => updateScheduleDraft('recipientName', event.target.value)}
                         placeholder="Nombre completo"
                       />
-                    </label>
-                    <label className="shipping-route-field">Correo
+                    </FloatingField>
+                    <FloatingField htmlFor="tripScheduleRecipientEmail" label="Correo" hasValue={Boolean(scheduleDraft.recipientEmail)} className="shipping-route-field">
                       <input
+                        id="tripScheduleRecipientEmail"
                         className="form-input"
                         type="email"
                         value={scheduleDraft.recipientEmail}
                         onChange={event => updateScheduleDraft('recipientEmail', event.target.value)}
                         placeholder="destinatario@correo.com"
                       />
-                    </label>
+                    </FloatingField>
                   </div>
                   <div className="shipping-route-row shipping-route-row-two">
-                    <label className="shipping-route-field">Teléfono
+                    <FloatingField htmlFor="tripScheduleRecipientPhone" label="Teléfono" hasValue={Boolean(scheduleDraft.recipientPhone)} className="shipping-route-field">
                       <input
+                        id="tripScheduleRecipientPhone"
                         className="form-input"
                         type="tel"
                         inputMode="numeric"
@@ -2322,9 +2359,10 @@ export default function MultipleCargoPage() {
                         onChange={event => updateScheduleDraft('recipientPhone', event.target.value)}
                         placeholder="3001234567"
                       />
-                    </label>
-                    <label className="shipping-route-field">Distancia (km)
+                    </FloatingField>
+                    <FloatingField htmlFor="tripScheduleRecipientDistance" label="Distancia (km)" hasValue={Boolean(scheduleDraft.recipientDistance)} className="shipping-route-field">
                       <input
+                        id="tripScheduleRecipientDistance"
                         className="form-input"
                         type="number"
                         min="0"
@@ -2332,11 +2370,12 @@ export default function MultipleCargoPage() {
                         value={scheduleDraft.recipientDistance}
                         onChange={event => updateScheduleDraft('recipientDistance', event.target.value)}
                       />
-                    </label>
+                    </FloatingField>
                   </div>
                   <div className="shipping-route-row shipping-route-row-three">
-                    <label className="shipping-route-field">Departamento
+                    <FloatingField htmlFor="tripScheduleRecipientDepartment" label="Departamento" alwaysFloat className="shipping-route-field">
                       <select
+                        id="tripScheduleRecipientDepartment"
                         className="form-input"
                         value={scheduleDraft.recipientDepartment}
                         onChange={event => {
@@ -2354,9 +2393,10 @@ export default function MultipleCargoPage() {
                           <option key={department} value={department}>{department}</option>
                         ))}
                       </select>
-                    </label>
-                    <label className="shipping-route-field">Ciudad
+                    </FloatingField>
+                    <FloatingField htmlFor="tripScheduleRecipientCity" label="Ciudad" alwaysFloat className="shipping-route-field">
                       <select
+                        id="tripScheduleRecipientCity"
                         className="form-input"
                         value={scheduleDraft.recipientCity}
                         disabled={!scheduleDraft.recipientDepartment}
@@ -2370,22 +2410,23 @@ export default function MultipleCargoPage() {
                             <option key={city} value={city}>{city}</option>
                           ))}
                       </select>
-                    </label>
+                    </FloatingField>
                     <div className="shipping-route-field shipping-route-field-wide">
-                      <span>Dirección</span>
                       <div className="address-field-row">
-                        <input
-                          id="multipleCargoScheduleAddress"
-                          className="form-input"
-                          value={scheduleDraft.recipientAddress}
-                          onChange={event => updateScheduleDraft('recipientAddress', event.target.value)}
-                          onBlur={event => {
-                            const next = event.relatedTarget as HTMLElement | null;
-                            if (next?.classList.contains('address-validate-btn')) return;
-                            checkScheduleAddressStandard();
-                          }}
-                          placeholder="Carrera 45 # 10-20"
-                        />
+                        <FloatingField htmlFor="multipleCargoScheduleAddress" label="Dirección" hasValue={Boolean(scheduleDraft.recipientAddress)}>
+                          <input
+                            id="multipleCargoScheduleAddress"
+                            className="form-input"
+                            value={scheduleDraft.recipientAddress}
+                            onChange={event => updateScheduleDraft('recipientAddress', event.target.value)}
+                            onBlur={event => {
+                              const next = event.relatedTarget as HTMLElement | null;
+                              if (next?.classList.contains('address-validate-btn')) return;
+                              checkScheduleAddressStandard();
+                            }}
+                            placeholder="Carrera 45 # 10-20"
+                          />
+                        </FloatingField>
                         <button
                           type="button"
                           className="address-validate-btn"

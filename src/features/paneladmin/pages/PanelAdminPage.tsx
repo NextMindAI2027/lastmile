@@ -7,6 +7,7 @@ import {
   type AdminChargeShipmentDetail,
   type AdminChargeShipmentSummary,
   type AdminEvent,
+  type AdminFinanceDashboard,
   type AdminNode,
   type AdminSummary,
   type AdminUser,
@@ -14,12 +15,14 @@ import {
   type VisibleShipment,
 } from '../../../services/auth';
 import ApoyoIncidentePage from '../../apoyoincidente/pages/ApoyoIncidentePage';
+import SupportAdmin from '../../supportadmin/SupportAdmin';
 import MetricsPage from '../../metricas/pages/MetricsPage';
 import MetricasEstandarPage from '../../metricas/pages/MetricasEstandarPage';
 import ShippingRouteListPage from '../../shippingroute/pages/ShippingRouteListPage';
 import AdminBlockedCarriersView from '../components/AdminBlockedCarriersView';
 import AdminChargesView from '../components/AdminChargesView';
 import AdminDashboardView from '../components/AdminDashboardView';
+import AdminFinanceDashboardView from '../components/AdminFinanceDashboardView';
 import AdminNodesView from '../components/AdminNodesView';
 import AdminPackagesView from '../components/AdminPackagesView';
 import AdminShipmentChatModal from '../components/AdminShipmentChatModal';
@@ -75,6 +78,7 @@ function PanelAdminContent({ session, embedded }: { session: AuthSession; embedd
   const packagesRequest = useRef(0);
   const chargesRequest = useRef(0);
   const chargeDetailRequest = useRef(0);
+  const financeRequest = useRef(0);
   const eventsRequest = useRef(0);
   const nodesRequest = useRef(0);
   const usersViewActive = useRef(false);
@@ -116,6 +120,11 @@ function PanelAdminContent({ session, embedded }: { session: AuthSession; embedd
   const [chargeDetail, setChargeDetail] = useState<AdminChargeShipmentDetail | null>(null);
   const [chargeDetailLoading, setChargeDetailLoading] = useState(false);
   const [chargeDetailError, setChargeDetailError] = useState<string | null>(null);
+  const [selectedChargeShipmentId, setSelectedChargeShipmentId] = useState<string | null>(null);
+
+  const [financeDashboard, setFinanceDashboard] = useState<AdminFinanceDashboard | null>(null);
+  const [financeLoading, setFinanceLoading] = useState(false);
+  const [financeError, setFinanceError] = useState<string | null>(null);
 
   const [events, setEvents] = useState<AdminEvent[]>([]);
   const [eventsLoading, setEventsLoading] = useState(false);
@@ -212,6 +221,7 @@ function PanelAdminContent({ session, embedded }: { session: AuthSession; embedd
   const loadChargeDetail = useCallback(async (shipmentId: string) => {
     const requestId = ++chargeDetailRequest.current;
     selectedChargeShipmentRef.current = shipmentId;
+    setSelectedChargeShipmentId(shipmentId);
     setChargeDetailLoading(true);
     setChargeDetailError(null);
     try {
@@ -229,6 +239,15 @@ function PanelAdminContent({ session, embedded }: { session: AuthSession; embedd
     }
   }, [session]);
 
+  const collapseChargeDetail = useCallback(() => {
+    chargeDetailRequest.current += 1;
+    selectedChargeShipmentRef.current = null;
+    setSelectedChargeShipmentId(null);
+    setChargeDetail(null);
+    setChargeDetailLoading(false);
+    setChargeDetailError(null);
+  }, []);
+
   const loadChargeShipments = useCallback(async (query = chargeQuery) => {
     const requestId = ++chargesRequest.current;
     setChargesLoading(true);
@@ -240,23 +259,45 @@ function PanelAdminContent({ session, embedded }: { session: AuthSession; embedd
       setChargeShipments(rows);
       if (!rows.length) {
         selectedChargeShipmentRef.current = null;
+        setSelectedChargeShipmentId(null);
         setChargeDetail(null);
         setChargeDetailError(null);
         return;
       }
       const selected = selectedChargeShipmentRef.current;
-      if (!selected || !rows.some(row => row.shipment_id === selected)) {
-        void loadChargeDetail(rows[0].shipment_id);
+      if (selected && !rows.some(row => row.shipment_id === selected)) {
+        selectedChargeShipmentRef.current = null;
+        setSelectedChargeShipmentId(null);
+        setChargeDetail(null);
+        setChargeDetailError(null);
       }
     } catch (error) {
       if (!mounted.current || requestId !== chargesRequest.current) return;
       setChargeShipments([]);
+      selectedChargeShipmentRef.current = null;
+      setSelectedChargeShipmentId(null);
       setChargeDetail(null);
       setChargesError(errorMessage(error, 'No fue posible cargar los cobros'));
     } finally {
       if (mounted.current && requestId === chargesRequest.current) setChargesLoading(false);
     }
   }, [chargeQuery, loadChargeDetail, session]);
+
+  const loadFinanceDashboard = useCallback(async () => {
+    const requestId = ++financeRequest.current;
+    setFinanceLoading(true);
+    setFinanceError(null);
+    try {
+      const data = await paneladminService.getFinanceDashboard(session);
+      if (!mounted.current || requestId !== financeRequest.current) return;
+      setFinanceDashboard(data);
+    } catch (error) {
+      if (!mounted.current || requestId !== financeRequest.current) return;
+      setFinanceError(errorMessage(error, 'No fue posible cargar el dashboard financiero'));
+    } finally {
+      if (mounted.current && requestId === financeRequest.current) setFinanceLoading(false);
+    }
+  }, [session]);
 
   const loadEvents = useCallback(async () => {
     const requestId = ++eventsRequest.current;
@@ -353,12 +394,14 @@ function PanelAdminContent({ session, embedded }: { session: AuthSession; embedd
 
     setView(target);
     if (window.innerWidth < 1024) setSidebarOpen(false);
+    else if (target === 'charges') setSidebarHidden(true);
 
     if (target === 'dashboard') void loadSummary();
     else if (target === 'users') void loadUsers(usersQuery);
     else if (target === 'blocked-carriers') void loadBlockedCarriers();
     else if (target === 'packages') void loadPackages();
     else if (target === 'charges') void loadChargeShipments(chargeQuery);
+    else if (target === 'finance') void loadFinanceDashboard();
     else if (target === 'transactions') void loadEvents();
     else if (target === 'nodes') void loadNodes(false);
   }, [
@@ -366,6 +409,7 @@ function PanelAdminContent({ session, embedded }: { session: AuthSession; embedd
     loadBlockedCarriers,
     loadChargeShipments,
     loadEvents,
+    loadFinanceDashboard,
     loadNodes,
     loadPackages,
     loadSummary,
@@ -381,6 +425,18 @@ function PanelAdminContent({ session, embedded }: { session: AuthSession; embedd
 
   const refreshDashboard = async () => {
     setRefreshing(true);
+    if (view === 'finance') {
+      showToast('Actualizando liquidación y recaudo...', 'info');
+      try {
+        await loadFinanceDashboard();
+      } finally {
+        if (mounted.current) {
+          setRefreshing(false);
+          showToast('✅ Dashboard financiero actualizado', 'success');
+        }
+      }
+      return;
+    }
     if (view === 'charges') {
       showToast('Actualizando cobros...', 'info');
       try {
@@ -503,6 +559,39 @@ function PanelAdminContent({ session, embedded }: { session: AuthSession; embedd
           shipment.total_charged,
           shipment.currency,
           shipment.last_settled_at || '',
+        ]),
+      ]);
+    } else if (view === 'finance' && financeDashboard) {
+      downloadCsv(`admin-liquidacion-recaudo-${stamp}.csv`, [
+        ['Indicador', 'Valor'],
+        ['Total liquidado', financeDashboard.billed_total],
+        ['Total recaudado', financeDashboard.collected_total],
+        ['Cartera pendiente', financeDashboard.outstanding_total],
+        ['Nivel de cartera (%)', financeDashboard.portfolio_level],
+        ['Nivel de recaudo (%)', financeDashboard.collection_rate],
+        ['Cartera vencida (+30 días)', financeDashboard.overdue_total],
+        ['Comisiones de flete', financeDashboard.freight_total],
+        ['Tarifas y servicios VAS', financeDashboard.vas_total],
+        [],
+        ['Cuenta', 'Usuario', 'Rol', 'Correo', 'Estado', 'Liquidado', 'Recaudado', 'Cartera pendiente', 'Nivel recaudo (%)', 'Última liquidación', 'Último recaudo'],
+        ...financeDashboard.accounts.map(account => [
+          account.account_id,
+          account.user_name,
+          roleLabel(account.user_role),
+          account.user_email || '',
+          account.account_status === 'active'
+            ? 'Activa'
+            : account.account_status === 'suspended'
+              ? 'Suspendida'
+              : account.account_status === 'closed'
+                ? 'Cerrada'
+                : account.account_status,
+          account.billed_total,
+          account.collected_total,
+          account.outstanding_total,
+          account.collection_rate,
+          account.last_settlement_at || '',
+          account.last_collection_at || '',
         ]),
       ]);
     } else if (view === 'transactions') {
@@ -691,9 +780,22 @@ function PanelAdminContent({ session, embedded }: { session: AuthSession; embedd
               detail={chargeDetail}
               detailLoading={chargeDetailLoading}
               detailError={chargeDetailError}
+              selectedShipmentId={selectedChargeShipmentId}
               onQueryChange={setChargeQuery}
               onRefresh={() => void loadChargeShipments(chargeQuery)}
               onSelectShipment={shipmentId => void loadChargeDetail(shipmentId)}
+              onCollapseShipment={collapseChargeDetail}
+              onNotify={showToast}
+            />
+          </section>
+
+          <section className="admin-view" data-admin-view="finance" hidden={view !== 'finance'}>
+            <AdminFinanceDashboardView
+              session={session}
+              dashboard={financeDashboard}
+              loading={financeLoading}
+              error={financeError}
+              onRefresh={() => void loadFinanceDashboard()}
               onNotify={showToast}
             />
           </section>
@@ -730,6 +832,12 @@ function PanelAdminContent({ session, embedded }: { session: AuthSession; embedd
 
           <section className="admin-view" data-admin-view="routes" hidden={view !== 'routes'}>
             <div id="adminRoutesMount"><ShippingRouteListPage /></div>
+          </section>
+
+          <section className="admin-view" data-admin-view="support" hidden={view !== 'support'}>
+            {view === 'support' && (
+              <SupportAdmin session={session} onNotify={showToast} />
+            )}
           </section>
 
           <section className="admin-view" data-admin-view="settings" hidden={view !== 'settings'}>

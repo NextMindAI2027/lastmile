@@ -5,6 +5,7 @@ import {
   clearSession,
   getMyProfile,
   getMyProfilePhoto,
+  getMyRates,
   getMyVehicles,
   getSession,
   getVisibleShipments,
@@ -14,6 +15,8 @@ import {
   type CarrierVehicleDetails,
   type CarrierVehicleType,
   type UserProfile,
+  type UserRateItem,
+  type UserRatesResponse,
   type UserRole,
   type VisibleShipment,
 } from '../../../services/auth';
@@ -36,17 +39,16 @@ import {
   CATEGORY_META,
   CATEGORY_ORDER,
   CHARGE_TYPE_LABELS,
-  type AccountType,
   type CategoryKey,
-  type PersistedRateManagementState,
-  type TariffItem,
-  type UsageType,
+  type CurrencyCode,
 } from '../../ratemanagement/models/ratemanagement.model';
 import {
   formatCurrencyValue,
-  loadRateManagementState,
   toDisplayValue,
 } from '../../ratemanagement/services/ratemanagement.service';
+import Fas from '../../fas/Fas';
+import Process from '../../process/Process';
+import Support from '../../support/Support';
 import MainNavigationToast, { useToast } from '../components/Toast';
 import SettingsMarkup from './SettingsMarkup';
 import './settings-view.css';
@@ -251,93 +253,80 @@ function LogoutModal({ open, onClose, onConfirm }: LogoutModalProps) {
 
 type AccountRateEntry = {
   category: CategoryKey;
-  item: TariffItem;
-  source: 'assigned' | 'default';
+  item: UserRateItem;
 };
 
-function resolveAccountType(user: AuthSession['user'] | null | undefined): AccountType {
-  const label = String(user?.account_type ?? '').trim().toLowerCase();
-  if (label === 'premium') return 'premium';
-  if (label === 'freemium') return 'freemium';
-  return user?.account_type_id === 2 ? 'premium' : 'freemium';
-}
-
-function formatAccountRateValue(item: TariffItem, currency: PersistedRateManagementState['currency']): string {
+function formatAccountRateValue(item: UserRateItem, currency: CurrencyCode, trm: number): string {
   if (item.type === 'porcentaje') return `${item.value}%`;
-  const displayValue = toDisplayValue(item.value, currency.currency, currency.trm);
-  return `${formatCurrencyValue(displayValue, currency.currency)} ${CHARGE_TYPE_LABELS[item.type] ?? ''}`.trim();
+  const displayValue = toDisplayValue(item.value, currency, trm);
+  return `${formatCurrencyValue(displayValue, currency)} ${CHARGE_TYPE_LABELS[item.type] ?? ''}`.trim();
 }
 
-/**
- * Resuelve las tarifas del usuario autenticado.
- * Primero usa las asignaciones explícitas de `enviofacil-assignments`;
- * si no existen, usa la tabla `defaultRates` para su uso y clase de cuenta.
- * Las cuentas Freemium no tienen tarifas.
- */
-function resolveAccountRates(
-  state: PersistedRateManagementState,
-  userId: string,
-  usage: UsageType,
-  account: AccountType,
-): AccountRateEntry[] {
-  if (account === 'freemium') return [];
-
-  const validCategories = new Set<string>(CATEGORY_ORDER);
-  const entries: AccountRateEntry[] = [];
-  const seen = new Set<string>();
-
-  (state.assignments[userId] ?? []).forEach(key => {
-    const [category, tariffId] = key.split('|');
-    if (!validCategories.has(category)) return;
-    const item = state.data[usage][account][category as CategoryKey].find(candidate => candidate.id === tariffId);
-    if (!item) return;
-    const signature = `${category}|${item.id}`;
-    if (seen.has(signature)) return;
-    seen.add(signature);
-    entries.push({ category: category as CategoryKey, item, source: 'assigned' });
-  });
-
-  if (entries.length === 0) {
-    state.defaultRates
-      .filter(row => row.usage === usage && row.account === account)
-      .forEach(row => {
-        const item = state.data[usage][account][row.category].find(
-          candidate => candidate.name.toLowerCase() === row.tariffName.toLowerCase(),
-        );
-        if (!item) return;
-        const signature = `${row.category}|${item.id}`;
-        if (seen.has(signature)) return;
-        seen.add(signature);
-        entries.push({ category: row.category, item, source: 'default' });
-      });
+function formatVasRateCondition(item: UserRateItem, currency: CurrencyCode, trm: number): string {
+  const rateValue = formatAccountRateValue(item, currency, trm);
+  if (item.free_limit > 0) {
+    const usesLabel = item.free_limit === 1 ? 'uso' : 'usos';
+    return `No cobrado hasta ${item.free_limit} ${usesLabel} sin costo · Luego ${rateValue}`;
   }
-
-  return entries;
+  return `Se cobra desde el primer uso · ${rateValue}`;
 }
 
 function AccountRatesModal({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const [state, setState] = useState<PersistedRateManagementState | null>(null);
+  const [rates, setRates] = useState<UserRatesResponse | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    if (open) setState(loadRateManagementState());
-  }, [open]);
+    if (!open) return undefined;
+    const session = getSession();
+    if (!session) {
+      setRates(null);
+      setLoading(false);
+      setError('No hay una sesión activa para consultar tus tarifas.');
+      return undefined;
+    }
+    let cancelled = false;
+    setLoading(true);
+    setError(null);
+    void getMyRates(session)
+      .then(result => {
+        if (cancelled) return;
+        setRates(result);
+      })
+      .catch(cause => {
+        if (cancelled) return;
+        setRates(null);
+        setError(cause instanceof Error ? cause.message : 'No fue posible cargar tus tarifas.');
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, attempt]);
 
   const user = getSession()?.user ?? null;
-  const usage: UsageType = user?.usage_type === 'empresarial' ? 'empresarial' : 'personal';
-  const account = resolveAccountType(user);
-  const entries = useMemo(
-    () => (state && user ? resolveAccountRates(state, user.id, usage, account) : []),
-    [state, user?.id, usage, account],
+  const usage = rates?.usage ?? (user?.usage_type === 'empresarial' ? 'empresarial' : 'personal');
+  const account = rates?.account ?? (
+    String(user?.account_type ?? '').toLowerCase() === 'premium'
+    || (!user?.account_type && user?.account_type_id === 2)
+      ? 'premium'
+      : 'freemium'
   );
   const grouped = useMemo(() => {
     const map = new Map<CategoryKey, AccountRateEntry[]>();
-    CATEGORY_ORDER.forEach(category => {
-      const items = entries.filter(entry => entry.category === category);
-      if (items.length > 0) map.set(category, items);
+    (rates?.items ?? []).forEach(item => {
+      if (!CATEGORY_ORDER.includes(item.category)) return;
+      const entries = map.get(item.category) ?? [];
+      entries.push({ category: item.category, item });
+      map.set(item.category, entries);
     });
     return map;
-  }, [entries]);
-  const usingDefaults = entries.length > 0 && entries.every(entry => entry.source === 'default');
+  }, [rates]);
+  const usingDefaults = Boolean(rates?.items.length)
+    && rates!.items.every(item => item.source === 'default');
 
   return (
     <SettingsModalShell
@@ -355,8 +344,8 @@ function AccountRatesModal({ open, onClose }: { open: boolean; onClose: () => vo
           </svg>
         </div>
         <div>
-          <h3 id="settingsAccountRatesTitle">Tarifas Cuenta</h3>
-          <p>Tarifas asociadas a tu cuenta según tu tipo de uso y clase de cuenta.</p>
+          <h3 id="settingsAccountRatesTitle">Tarifas</h3>
+          <p>Tarifas asignadas a tu cuenta según tu tipo de uso y clase de cuenta.</p>
         </div>
       </div>
 
@@ -365,20 +354,35 @@ function AccountRatesModal({ open, onClose }: { open: boolean; onClose: () => vo
         <span className={`settings-rates-chip account-${account}`}>
           {account === 'premium' ? 'Cuenta Premium' : 'Cuenta Freemium'}
         </span>
-        {state && <span className="settings-rates-chip">{state.currency.currency}</span>}
+        {rates && <span className="settings-rates-chip">{rates.currency}</span>}
       </div>
 
-      {!user ? (
+      {loading ? (
+        <div className="settings-rates-empty">Cargando tarifas...</div>
+      ) : error ? (
+        <div className="settings-rates-empty">
+          <span>{error}</span>
+          <button
+            type="button"
+            className="settings-modal-btn"
+            onClick={() => setAttempt(current => current + 1)}
+          >
+            Reintentar
+          </button>
+        </div>
+      ) : !user ? (
         <div className="settings-rates-empty">No hay una sesión activa para consultar tus tarifas.</div>
       ) : account === 'freemium' ? (
         <div className="settings-rates-empty">
           Las cuentas Freemium no tienen tarifas asignadas ni cobros.
         </div>
-      ) : !state ? (
-        <div className="settings-rates-empty">Cargando tarifas...</div>
+      ) : !rates ? (
+        <div className="settings-rates-empty">No hay información de tarifas disponible.</div>
       ) : grouped.size === 0 ? (
         <div className="settings-rates-empty">
-          No tienes tarifas asignadas por ahora. El administrador puede asignarte tarifas desde el panel.
+          {rates.configured
+            ? 'No tienes tarifas asignadas por ahora. El administrador puede asignarte tarifas desde el panel.'
+            : 'Aún no hay tarifas configuradas para tu cuenta.'}
         </div>
       ) : (
         <>
@@ -394,19 +398,35 @@ function AccountRatesModal({ open, onClose }: { open: boolean; onClose: () => vo
                   <span>{CATEGORY_META[category].icon}</span>
                   {CATEGORY_META[category].label}
                 </h4>
-                {(grouped.get(category) ?? []).map(({ item, source }) => (
-                  <div key={`${category}-${item.id}`} className="settings-rate-row">
-                    <div className="settings-rate-copy">
-                      <strong>{item.name}</strong>
-                      <small>{item.desc || 'Sin descripción'}</small>
+                {category === 'vas' && (
+                  <p className="settings-rates-note">
+                    Los valores agregados se cobran cuando se superan los valores sin costo por defecto.
+                  </p>
+                )}
+                {(grouped.get(category) ?? []).map(({ item }) => {
+                  const vasFree = category === 'vas' && item.free_limit > 0;
+                  const rateValue = formatAccountRateValue(item, rates.currency, rates.trm);
+                  return (
+                    <div key={`${category}-${item.id}`} className="settings-rate-row">
+                      <div className="settings-rate-copy">
+                        <strong>{item.name}</strong>
+                        <small>{item.desc || 'Sin descripción'}</small>
+                        {category === 'vas' && (
+                          <small className="settings-rate-condition">
+                            {formatVasRateCondition(item, rates.currency, rates.trm)}
+                          </small>
+                        )}
+                      </div>
+                      <div className="settings-rate-meta">
+                        <b>{vasFree ? formatCurrencyValue(0, rates.currency) : rateValue}</b>
+                        <span className={item.source}>
+                          {item.source === 'default' ? 'Por defecto' : 'Asignada'}
+                        </span>
+                        {!item.active && <em>Inactiva</em>}
+                      </div>
                     </div>
-                    <div className="settings-rate-meta">
-                      <b>{formatAccountRateValue(item, state.currency)}</b>
-                      <span className={source}>{source === 'default' ? 'Por defecto' : 'Asignada'}</span>
-                      {!item.active && <em>Inactiva</em>}
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </section>
             ))}
           </div>
@@ -1099,6 +1119,9 @@ export default function SettingsView() {
   const [logoutModalOpen, setLogoutModalOpen] = useState(false);
   const [accountRatesModalOpen, setAccountRatesModalOpen] = useState(false);
   const [vehiclesModalOpen, setVehiclesModalOpen] = useState(false);
+  const [fasOpen, setFasOpen] = useState(false);
+  const [processOpen, setProcessOpen] = useState(false);
+  const [supportOpen, setSupportOpen] = useState(false);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [profilePhotoUrl, setProfilePhotoUrl] = useState<string | null>(null);
   const [profileEditOpen, setProfileEditOpen] = useState(false);
@@ -1368,11 +1391,58 @@ export default function SettingsView() {
       event.stopPropagation();
       setThemeModalOpen(true);
     });
-    addListener(query('[data-account-rates-action="open"]'), 'click', event => {
-      event.preventDefault();
-      event.stopPropagation();
-      setAccountRatesModalOpen(true);
+    queryAll<HTMLElement>('[data-account-rates-action="open"]').forEach(item => {
+      addListener(item, 'click', event => {
+        event.preventDefault();
+        event.stopPropagation();
+        setAccountRatesModalOpen(true);
+      });
     });
+    const fasTrigger = query<HTMLElement>('[data-fas-action="open"]');
+    if (fasTrigger) {
+      const openFas = () => setFasOpen(true);
+      addListener(fasTrigger, 'click', event => {
+        event.preventDefault();
+        event.stopPropagation();
+        openFas();
+      });
+      addListener(fasTrigger, 'keydown', event => {
+        const key = (event as KeyboardEvent).key;
+        if (key !== 'Enter' && key !== ' ') return;
+        event.preventDefault();
+        openFas();
+      });
+    }
+    const processTrigger = query<HTMLElement>('[data-process-action="open"]');
+    if (processTrigger) {
+      const openProcess = () => setProcessOpen(true);
+      addListener(processTrigger, 'click', event => {
+        event.preventDefault();
+        event.stopPropagation();
+        openProcess();
+      });
+      addListener(processTrigger, 'keydown', event => {
+        const key = (event as KeyboardEvent).key;
+        if (key !== 'Enter' && key !== ' ') return;
+        event.preventDefault();
+        openProcess();
+      });
+    }
+    const supportTrigger = query<HTMLElement>('[data-support-action="open"]');
+    if (supportTrigger) {
+      const openSupport = () => setSupportOpen(true);
+      addListener(supportTrigger, 'click', event => {
+        event.preventDefault();
+        event.stopPropagation();
+        openSupport();
+      });
+      addListener(supportTrigger, 'keydown', event => {
+        const key = (event as KeyboardEvent).key;
+        if (key !== 'Enter' && key !== ' ') return;
+        event.preventDefault();
+        openSupport();
+      });
+    }
     const openProfileEdit = () => {
       if (!profileRef.current) {
         showToast('Cargando tu información...', 'info');
@@ -1397,6 +1467,9 @@ export default function SettingsView() {
   const closeLogoutModal = useCallback(() => setLogoutModalOpen(false), []);
   const closeAccountRatesModal = useCallback(() => setAccountRatesModalOpen(false), []);
   const closeVehiclesModal = useCallback(() => setVehiclesModalOpen(false), []);
+  const closeFas = useCallback(() => setFasOpen(false), []);
+  const closeProcess = useCallback(() => setProcessOpen(false), []);
+  const closeSupport = useCallback(() => setSupportOpen(false), []);
   const closeProfileEditModal = useCallback(() => setProfileEditOpen(false), []);
 
   const loadProfile = useCallback(async () => {
@@ -1491,6 +1564,9 @@ export default function SettingsView() {
       <ThemeModal open={themeModalOpen} theme={theme} onClose={closeThemeModal} onSelect={selectTheme} />
       <AccountRatesModal open={accountRatesModalOpen} onClose={closeAccountRatesModal} />
       <VehiclesModal open={vehiclesModalOpen} onClose={closeVehiclesModal} />
+      <Fas open={fasOpen} onClose={closeFas} />
+      <Process open={processOpen} onClose={closeProcess} />
+      <Support open={supportOpen} onClose={closeSupport} />
       <ProfileEditModal
         open={profileEditOpen}
         profile={profile}

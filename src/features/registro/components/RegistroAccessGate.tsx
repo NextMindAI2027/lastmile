@@ -89,6 +89,10 @@ export default function RegistroAccessGate({ onContinue }: RegistroAccessGatePro
     });
   };
 
+  const selectedRoleItem = roles.find(item => item.role === selectedRole);
+  const selectedRoleAccent = selectedRoleItem?.accent ?? 'indigo';
+  const selectedRoleTitle = selectedRoleItem?.title ?? '';
+
   return createPortal(
     <div className="registro-gate">
       <header className="registro-gate-header">
@@ -114,8 +118,7 @@ export default function RegistroAccessGate({ onContinue }: RegistroAccessGatePro
             onChange={event => setPremium(event.target.checked)}
           />
           <span className="registro-gate-premium-copy">
-            <strong>Cuenta Premium</strong>
-            <small>Marca esta opción si deseas una cuenta con tarifas y servicios premium.</small>
+            <strong>Cuenta Servicios Premium</strong>
           </span>
           <span className="registro-gate-premium-state">{premium ? 'Premium' : 'Freemium'}</span>
         </label>
@@ -155,9 +158,6 @@ export default function RegistroAccessGate({ onContinue }: RegistroAccessGatePro
                     </span>
                   </span>
                   <span className="registro-gate-role-description">{item.description}</span>
-                  <span className="registro-gate-role-state">
-                    {isSelected ? 'Rol seleccionado' : 'Seleccionar este rol'}
-                  </span>
                 </button>
               </article>
             );
@@ -165,10 +165,20 @@ export default function RegistroAccessGate({ onContinue }: RegistroAccessGatePro
         </div>
       </main>
 
-      <section className={`registro-gate-usage-dock${selectedRole ? ' has-role' : ''}`} aria-label="Tipo de uso">
+      <section
+        className={`registro-gate-usage-dock accent-${selectedRoleAccent}${selectedRole ? ' has-role' : ''}`}
+        aria-label="Tipo de uso"
+      >
         <div className="registro-gate-usage-dock-header">
           <span className="registro-gate-usage-label">Tipo de uso</span>
-          {!selectedRole && (
+          {selectedRole ? (
+            <span className="registro-gate-usage-meta" role="status" aria-live="polite">
+              <span className="registro-gate-usage-role">{selectedRoleTitle}</span>
+              <span className={`registro-gate-usage-account${premium ? ' is-premium' : ''}`}>
+                {premium ? 'Premium' : 'Freemium'}
+              </span>
+            </span>
+          ) : (
             <span className="registro-gate-usage-hint" role="status" aria-live="polite">
               Primero selecciona el rol.
             </span>

@@ -9,8 +9,12 @@ import { appParameters } from '../../../app/parameters';
 
 type Props = {
   session: AuthSession;
+  invitedName?: string | null;
   onClose: () => void;
 };
+
+const NEXTMIND_LOGO_SRC = '/NextMindLogo_SVG.svg';
+const ENVIO_FACIL_LOGO_SRC = '/logo-envio-facil-email.png';
 
 type QrCode = {
   path: string;
@@ -26,9 +30,16 @@ function profileLocation(profile: UserProfile | null): string {
   return city || country || profile?.address?.trim() || 'No registrada';
 }
 
-function buildInvitationUrl(name: string, email: string, phone: string, location: string): string {
+function buildInvitationUrl(
+  name: string,
+  email: string,
+  phone: string,
+  location: string,
+  guestName?: string,
+): string {
   try {
     const url = new URL(appParameters.guestregistration, window.location.origin);
+    if (guestName) url.searchParams.set('guest_name', guestName);
     if (name) url.searchParams.set('invite_name', name);
     url.searchParams.set('invite_email', email);
     if (phone) url.searchParams.set('invite_phone', phone);
@@ -78,30 +89,138 @@ function fileName(name: string): string {
   return `invitacion-envio-facil${slug ? `-${slug}` : ''}.png`;
 }
 
-function qrToPngBlob(qr: QrCode): Promise<Blob | null> {
-  const scale = Math.max(8, Math.floor(1024 / qr.size));
-  const dimension = qr.size * scale;
+function loadCanvasImage(src: string): Promise<HTMLImageElement | null> {
+  return new Promise(resolve => {
+    const image = new Image();
+    image.onload = () => resolve(image);
+    image.onerror = () => resolve(null);
+    image.src = src;
+  });
+}
+
+function drawImageContained(
+  context: CanvasRenderingContext2D,
+  image: HTMLImageElement,
+  centerX: number,
+  top: number,
+  maxWidth: number,
+  maxHeight: number,
+): void {
+  const ratio = Math.min(maxWidth / image.naturalWidth, maxHeight / image.naturalHeight);
+  const width = image.naturalWidth * ratio;
+  const height = image.naturalHeight * ratio;
+  context.drawImage(image, centerX - width / 2, top, width, height);
+}
+
+function drawCenteredWrappedText(
+  context: CanvasRenderingContext2D,
+  text: string,
+  centerX: number,
+  startY: number,
+  maxWidth: number,
+  lineHeight: number,
+): number {
+  let size = 44;
+  const words = text.split(/\s+/).filter(Boolean);
+  while (size > 24) {
+    context.font = `800 ${size}px Arial, Helvetica, sans-serif`;
+    if (words.every(word => context.measureText(word).width <= maxWidth)) break;
+    size -= 2;
+  }
+  context.font = `800 ${size}px Arial, Helvetica, sans-serif`;
+  const lines: string[] = [];
+  let currentLine = '';
+  for (const word of words) {
+    const candidate = currentLine ? `${currentLine} ${word}` : word;
+    if (!currentLine || context.measureText(candidate).width <= maxWidth) {
+      currentLine = candidate;
+    } else {
+      lines.push(currentLine);
+      currentLine = word;
+    }
+  }
+  if (currentLine) lines.push(currentLine);
+  let y = startY;
+  for (const line of lines) {
+    context.fillText(line, centerX, y);
+    y += lineHeight;
+  }
+  return y;
+}
+
+async function qrToInvitationBlob(qr: QrCode, invitedName: string): Promise<Blob | null> {
+  const width = 1080;
+  const hasGuest = Boolean(invitedName);
+  const height = hasGuest ? 1400 : 1300;
   const canvas = document.createElement('canvas');
-  canvas.width = dimension;
-  canvas.height = dimension;
+  canvas.width = width;
+  canvas.height = height;
   const context = canvas.getContext('2d');
   if (!context) return Promise.resolve(null);
 
   context.fillStyle = '#ffffff';
-  context.fillRect(0, 0, dimension, dimension);
+  context.fillRect(0, 0, width, height);
+
+  const [nextMindLogo, envioFacilLogo] = await Promise.all([
+    loadCanvasImage(NEXTMIND_LOGO_SRC),
+    loadCanvasImage(ENVIO_FACIL_LOGO_SRC),
+  ]);
+  if (nextMindLogo) {
+    drawImageContained(context, nextMindLogo, width * 0.27, 52, 400, 92);
+  }
+  if (envioFacilLogo) {
+    drawImageContained(context, envioFacilLogo, width * 0.73, 48, 400, 100);
+  }
+
+  context.strokeStyle = '#e2e8f0';
+  context.lineWidth = 2;
+  context.beginPath();
+  context.moveTo(64, 176);
+  context.lineTo(width - 64, 176);
+  context.stroke();
+
+  context.fillStyle = '#0f172a';
+  context.textAlign = 'center';
+  context.textBaseline = 'middle';
+  context.font = '800 44px Arial, Helvetica, sans-serif';
+  context.fillText('Código de invitación', width / 2, 238);
+
+  const qrAreaSize = 620;
+  const qrX = (width - qrAreaSize) / 2;
+  const qrY = 300;
+  const cellSize = qrAreaSize / qr.size;
   context.fillStyle = '#0f172a';
   qr.modules.forEach((row, rowIndex) => {
     row.forEach((dark, columnIndex) => {
       if (dark) {
         context.fillRect(
-          (columnIndex + qr.margin) * scale,
-          (rowIndex + qr.margin) * scale,
-          scale,
-          scale,
+          Math.floor(qrX + (columnIndex + qr.margin) * cellSize),
+          Math.floor(qrY + (rowIndex + qr.margin) * cellSize),
+          Math.ceil(cellSize),
+          Math.ceil(cellSize),
         );
       }
     });
   });
+  context.strokeStyle = '#dbe3ef';
+  context.lineWidth = 2;
+  context.strokeRect(qrX - 22, qrY - 22, qrAreaSize + 44, qrAreaSize + 44);
+
+  if (hasGuest) {
+    context.fillStyle = '#0f172a';
+    drawCenteredWrappedText(
+      context,
+      `Invitación: ${invitedName}`,
+      width / 2,
+      qrY + qrAreaSize + 105,
+      900,
+      54,
+    );
+  }
+
+  context.fillStyle = '#64748b';
+  context.font = '600 26px Arial, Helvetica, sans-serif';
+  context.fillText('Escanea este código QR para registrarte', width / 2, height - 64);
 
   return new Promise(resolve => {
     canvas.toBlob(blob => resolve(blob), 'image/png');
@@ -144,12 +263,16 @@ async function copyToClipboard(text: string): Promise<boolean> {
   }
 }
 
-export default function QRInvitation({ session, onClose }: Props) {
+export default function QRInvitation({ session, invitedName, onClose }: Props) {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [actionMessage, setActionMessage] = useState<string | null>(null);
   const [sharing, setSharing] = useState(false);
   const closeButton = useRef<HTMLButtonElement>(null);
+  const displayInvitedName = (invitedName || '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLocaleUpperCase('es-CO');
 
   useEffect(() => {
     let cancelled = false;
@@ -187,21 +310,21 @@ export default function QRInvitation({ session, onClose }: Props) {
       email,
       phone,
       location,
-      url: buildInvitationUrl(name, email, phone, location),
+      url: buildInvitationUrl(name, email, phone, location, displayInvitedName),
     };
-  }, [session, profile]);
+  }, [session, profile, displayInvitedName]);
 
   const qr = useMemo(() => (profile ? buildQr(invitation.url) : null), [invitation.url, profile]);
 
   const handleDownload = async () => {
     if (!qr) return;
     setActionMessage(null);
-    const blob = await qrToPngBlob(qr);
+    const blob = await qrToInvitationBlob(qr, displayInvitedName);
     if (!blob) {
       setActionMessage('No fue posible generar la imagen del QR.');
       return;
     }
-    downloadBlob(blob, fileName(invitation.name));
+    downloadBlob(blob, fileName(displayInvitedName || invitation.name));
     setActionMessage('QR descargado en formato PNG.');
   };
 
@@ -227,6 +350,10 @@ export default function QRInvitation({ session, onClose }: Props) {
     }
 
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${qr.size} ${qr.size}" width="320" height="320" shape-rendering="crispEdges"><rect width="${qr.size}" height="${qr.size}" fill="#ffffff"></rect><path d="${qr.path}" fill="#0f172a"></path></svg>`;
+    const origin = window.location.origin;
+    const guestMarkup = displayInvitedName
+      ? `<p class="guest">Invitación: <strong>${escapeHtml(displayInvitedName)}</strong></p>`
+      : '';
     frameDocument.open();
     frameDocument.write(`<!doctype html>
 <html lang="es">
@@ -237,8 +364,13 @@ export default function QRInvitation({ session, onClose }: Props) {
     @page { margin: 16mm; }
     * { box-sizing: border-box; }
     body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #0f172a; text-align: center; margin: 0; }
+    .logos { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 18px; }
+    .logos img { display: block; max-width: 44%; object-fit: contain; }
+    .logos .nextmind { height: 34px; width: auto; }
+    .logos .envio { height: 42px; width: auto; }
     h1 { font-size: 18px; margin: 0 0 4px; }
     .hint { color: #475569; font-size: 12px; margin: 0 0 16px; }
+    .guest { margin: 0 0 14px; font-size: 17px; font-weight: 800; color: #0f172a; overflow-wrap: anywhere; }
     .qr { margin: 0 auto 18px; }
     .qr svg { width: 320px; height: 320px; }
     dl { display: inline-block; text-align: left; margin: 0; font-size: 12px; line-height: 1.5; }
@@ -247,8 +379,13 @@ export default function QRInvitation({ session, onClose }: Props) {
   </style>
 </head>
 <body>
+  <div class="logos">
+    <img class="nextmind" src="${origin}${NEXTMIND_LOGO_SRC}" alt="NextMindAI">
+    <img class="envio" src="${origin}${ENVIO_FACIL_LOGO_SRC}" alt="Envío Fácil">
+  </div>
   <h1>Código de invitación</h1>
   <p class="hint">${escapeHtml(invitation.name)} te invita a Envío Fácil</p>
+  ${guestMarkup}
   <div class="qr">${svg}</div>
   <dl>
     <dt>Email</dt><dd>${escapeHtml(invitation.email)}</dd>
@@ -281,12 +418,16 @@ export default function QRInvitation({ session, onClose }: Props) {
     if (!qr || sharing) return;
     setActionMessage(null);
     setSharing(true);
-    const title = 'Invitación a Envío Fácil';
-    const text = `${invitation.name} te invita al Círculo de Confianza de Envío Fácil.`;
+    const title = displayInvitedName
+      ? `Invitación a Envío Fácil para ${displayInvitedName}`
+      : 'Invitación a Envío Fácil';
+    const text = displayInvitedName
+      ? `Invitación para ${displayInvitedName}: ${invitation.name} te invita al Círculo de Confianza de Envío Fácil.`
+      : `${invitation.name} te invita al Círculo de Confianza de Envío Fácil.`;
     try {
-      const blob = await qrToPngBlob(qr);
+      const blob = await qrToInvitationBlob(qr, displayInvitedName);
       const file = blob
-        ? new File([blob], fileName(invitation.name), { type: 'image/png' })
+        ? new File([blob], fileName(displayInvitedName || invitation.name), { type: 'image/png' })
         : null;
       if (file && navigator.canShare?.({ files: [file] })) {
         await navigator.share({ title, text, url: invitation.url, files: [file] });
@@ -344,16 +485,44 @@ export default function QRInvitation({ session, onClose }: Props) {
           {loadError && <p className="qr-invitation-error" role="alert">{loadError}</p>}
 
           {qr ? (
-            <div className="qr-invitation-code">
-              <svg
-                viewBox={`0 0 ${qr.size} ${qr.size}`}
-                role="img"
-                aria-label="Código QR de invitación"
-                shapeRendering="crispEdges"
-              >
-                <rect width={qr.size} height={qr.size} fill="#ffffff" />
-                <path d={qr.path} fill="#0f172a" />
-              </svg>
+            <div
+              className="qr-invitation-card"
+              role="img"
+              aria-label={
+                displayInvitedName
+                  ? `Código QR de invitación para ${displayInvitedName}`
+                  : 'Código QR de invitación'
+              }
+            >
+              <div className="qr-invitation-card-logos">
+                <img
+                  className="qr-invitation-card-logo-nextmind"
+                  src={NEXTMIND_LOGO_SRC}
+                  alt="NextMindAI"
+                />
+                <img
+                  className="qr-invitation-card-logo-envio"
+                  src={ENVIO_FACIL_LOGO_SRC}
+                  alt="Envío Fácil"
+                />
+              </div>
+              <p className="qr-invitation-card-title">Código de invitación</p>
+              <div className="qr-invitation-card-qr">
+                <svg
+                  viewBox={`0 0 ${qr.size} ${qr.size}`}
+                  aria-hidden="true"
+                  shapeRendering="crispEdges"
+                >
+                  <rect width={qr.size} height={qr.size} fill="#ffffff" />
+                  <path d={qr.path} fill="#0f172a" />
+                </svg>
+              </div>
+              {displayInvitedName && (
+                <p className="qr-invitation-card-guest">
+                  Invitación: <strong>{displayInvitedName}</strong>
+                </p>
+              )}
+              <p className="qr-invitation-card-foot">Escanea este código QR para registrarte</p>
             </div>
           ) : (
             !loadError && <p className="qr-invitation-hint">Generando código…</p>

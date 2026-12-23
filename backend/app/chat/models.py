@@ -1,7 +1,7 @@
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import JSON, DateTime, ForeignKey, Index, Text, Uuid
+from sqlalchemy import JSON, DateTime, ForeignKey, Index, Integer, String, Text, Uuid
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.session import Base
@@ -22,6 +22,13 @@ class ChatMessageRecord(Base):
     )
     body: Mapped[str] = mapped_column(Text(), default="")
     attachments: Mapped[list] = mapped_column(JSON, default=list)
+    kind: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="text", server_default="text"
+    )
+    audio_path: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    audio_mime_type: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    audio_size_bytes: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    audio_duration_ms: Mapped[int | None] = mapped_column(Integer, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 

@@ -374,6 +374,18 @@
             justify-content: center;
         }
 
+        body.main-navigation-page .sheet-empty {
+            max-width: 500px;
+            margin: 0 auto;
+            padding: 18px 16px;
+            border: 1px solid var(--glass-border);
+            border-radius: 14px;
+            color: var(--text-muted);
+            font-size: 0.84rem;
+            line-height: 1.5;
+            text-align: center;
+        }
+
         body.main-navigation-page .sheet-option-icon.cargo {
             background: linear-gradient(135deg, rgba(16, 185, 129, 0.2), rgba(6, 182, 212, 0.15));
             border: 1px solid rgba(16, 185, 129, 0.32);

@@ -193,7 +193,7 @@ export function cloneData<T>(value: T): T {
 export function createDefaultData(): RateManagementData {
   const base: CategoryTariffs = {
     comision: [
-      { id: createId(), name: 'Envío estándar', value: 2.5, type: 'fijo', desc: 'Comisión por envío entregado en zona estándar', active: true, freeLimit: 0 },
+      { id: createId(), name: 'Envío estándar', value: 4, type: 'porcentaje', desc: 'Comisión del 4% sobre el valor del flete', active: true, freeLimit: 0 },
       { id: createId(), name: 'Envío express', value: 4.75, type: 'fijo', desc: 'Comisión por envío entregado en menos de 24h', active: true, freeLimit: 0 },
       { id: createId(), name: 'Comisión internacional', value: 8.5, type: 'porcentaje', desc: 'Porcentaje sobre valor declarado', active: true, freeLimit: 0 },
     ],
@@ -224,8 +224,6 @@ export function createDefaultData(): RateManagementData {
     });
   });
   USAGE_TYPES.forEach(usage => {
-    result[usage].premium.comision[0].value = 1.99;
-    result[usage].premium.comision[0].desc = 'Tarifa reducida para cuenta premium';
     result[usage].premium.suscripcion[0].value = 59.99;
     result[usage].premium.suscripcion[0].name = 'Plan premium mensual';
     result[usage].premium.publicidad = [];

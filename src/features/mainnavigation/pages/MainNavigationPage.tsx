@@ -28,6 +28,7 @@ import type {
 } from '../models/mainnavigation.model';
 import {
   clearSession,
+  getAdminMenuOptions,
   getAvailableShipments,
   getChatConversations,
   getMyBids,
@@ -39,6 +40,7 @@ import {
   LOGOUT_SUMMARY_KEY,
   SESSION_STARTED_AT_KEY,
   validateOverdueDeliveries,
+  type AdminMenuOptions,
   type AuthSession,
   type MyBid,
   type ReceiptActor,
@@ -299,12 +301,14 @@ export default function MainNavigationPage() {
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [notificationsBadge, setNotificationsBadge] = useState(0);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [menuOptions, setMenuOptions] = useState<AdminMenuOptions | null>(null);
   const [pickupState, setPickupState] = useState<ShellPickupModalState | null>(null);
   const [bidsPanel, setBidsPanel] = useState<ShellBidsPanelState | null>(null);
   const [selectedTimeline, setSelectedTimeline] = useState<ShellShipmentContext | null>(null);
   const [actorRating, setActorRating] = useState<ActorRatingRequest | null>(null);
   const [inviteOpen, setInviteOpen] = useState(false);
   const [inviteConfirmOpen, setInviteConfirmOpen] = useState(false);
+  const [inviteGuestName, setInviteGuestName] = useState<string | null>(null);
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
 
@@ -343,19 +347,41 @@ export default function MainNavigationPage() {
     return genericCounts;
   }, [genericCounts, navMode, receptorCounts, senderCounts]);
 
+  const refreshMenuOptions = useCallback(async () => {
+    const activeSession = getSession();
+    if (!activeSession) return;
+    try {
+      const options = await getAdminMenuOptions(activeSession);
+      setMenuOptions(options);
+    } catch (error) {
+      console.warn('No fue posible cargar la configuración del menú:', error);
+    }
+  }, []);
+
+  useEffect(() => {
+    void refreshMenuOptions();
+  }, [refreshMenuOptions]);
+
   const sheetConfig = useMemo(() => {
     const content = ROLE_CONTENT[role as keyof typeof ROLE_CONTENT] ?? ROLE_CONTENT.remitente;
     const usageType = String(session?.user.usage_type || '').trim().toLowerCase();
     const accountType = String(session?.user.account_type || '').trim().toLowerCase();
     const isBusiness = usageType === 'empresarial';
     const isPremium = accountType === 'premium' || (!accountType && session?.user.account_type_id === 2);
+    const options = menuOptions ?? {
+      single_package: true,
+      multi_package: isBusiness || isPremium,
+      cargo_single: isBusiness,
+      cargo_multiple: isBusiness,
+    };
     return {
       ...content,
-      showMultiple: isBusiness || isPremium,
-      showCargo: isBusiness,
-      showMultipleCargo: isBusiness,
+      showSingle: options.single_package,
+      showMultiple: options.multi_package,
+      showCargo: options.cargo_single,
+      showMultipleCargo: options.cargo_multiple,
     };
-  }, [role, session]);
+  }, [menuOptions, role, session]);
 
   const refreshChatUnread = useCallback(async () => {
     if (chatRefreshBusyRef.current) return;
@@ -602,6 +628,10 @@ export default function MainNavigationPage() {
   }, []);
 
   const handleSingleOption = useCallback(() => {
+    if (!sheetConfig.showSingle) {
+      showToast('Esta opción no está disponible para tu perfil.', 'info');
+      return;
+    }
     const activeSession = getSession();
     const currentRole = String(activeSession?.user.role || '').trim().toLowerCase();
     setSheetOpen(false);
@@ -610,11 +640,11 @@ export default function MainNavigationPage() {
       return;
     }
     if (currentRole === 'remitente') navigate('/app/crear');
-  }, [navigate, openPickupModal]);
+  }, [navigate, openPickupModal, sheetConfig.showSingle, showToast]);
 
   const handleMultipleOption = useCallback(() => {
     if (!sheetConfig.showMultiple) {
-      showToast('La creación de rutas está disponible solo para cuentas Empresarial o Premium.', 'info');
+      showToast('Esta opción no está disponible para tu perfil.', 'info');
       return;
     }
     setSheetOpen(false);
@@ -624,14 +654,22 @@ export default function MainNavigationPage() {
   }, [navigate, sheetConfig.showMultiple, showToast]);
 
   const handleCargoOption = useCallback(() => {
+    if (!sheetConfig.showCargo) {
+      showToast('Esta opción no está disponible para tu perfil.', 'info');
+      return;
+    }
     setSheetOpen(false);
     navigate('/app/carga-un-viaje');
-  }, [navigate]);
+  }, [navigate, sheetConfig.showCargo, showToast]);
 
   const handleMultipleCargoOption = useCallback(() => {
+    if (!sheetConfig.showMultipleCargo) {
+      showToast('Esta opción no está disponible para tu perfil.', 'info');
+      return;
+    }
     setSheetOpen(false);
     navigate('/app/multiplecargo');
-  }, [navigate]);
+  }, [navigate, sheetConfig.showMultipleCargo, showToast]);
 
   const handleLogout = useCallback(async () => {
     if (loggingOut) return;
@@ -1086,6 +1124,7 @@ export default function MainNavigationPage() {
 
   const handleBottomNav = (key: string) => {
     if (key === 'create') {
+      void refreshMenuOptions();
       setSheetOpen(true);
       return;
     }
@@ -1371,6 +1410,7 @@ export default function MainNavigationPage() {
         subtitle={sheetConfig.subtitle}
         singleDescription={sheetConfig.singleDescription}
         multipleDescription={sheetConfig.multipleDescription}
+        showSingle={sheetConfig.showSingle}
         showMultiple={sheetConfig.showMultiple}
         showCargo={sheetConfig.showCargo}
         showMultipleCargo={sheetConfig.showMultipleCargo}
@@ -1464,8 +1504,9 @@ export default function MainNavigationPage() {
       {inviteConfirmOpen && (
         <QRInvitationConfirm
           onCancel={() => setInviteConfirmOpen(false)}
-          onConfirm={() => {
+          onConfirm={guestName => {
             setInviteConfirmOpen(false);
+            setInviteGuestName(guestName ?? null);
             setInviteOpen(true);
           }}
         />
@@ -1480,7 +1521,14 @@ export default function MainNavigationPage() {
         />
       )}
       {inviteOpen && session && (
-        <QRInvitation session={session} onClose={() => setInviteOpen(false)} />
+        <QRInvitation
+          session={session}
+          invitedName={inviteGuestName}
+          onClose={() => {
+            setInviteOpen(false);
+            setInviteGuestName(null);
+          }}
+        />
       )}
     </>
   );

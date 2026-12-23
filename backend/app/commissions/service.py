@@ -45,6 +45,7 @@ TRACKING_ADDITIONAL_NAMES = {
 }
 DOCUMENT_TARIFF_NAMES = {"gestion de documentos adjuntos"}
 EVIDENCE_TARIFF_NAMES = {"evidencia de envio"}
+STANDARD_FREIGHT_TARIFF_NAMES = {"envio estandar"}
 
 
 @dataclass(frozen=True)
@@ -52,6 +53,15 @@ class ResolvedCommission:
     tariff: RateTariff
     applied_amount: Decimal
     currency: str
+
+
+@dataclass(frozen=True)
+class FreightReliquidationSummary:
+    settlements_updated: int
+    items_updated: int
+    previous_total: Decimal
+    new_total: Decimal
+    balance_adjustment: Decimal
 
 
 @dataclass(frozen=True)
@@ -347,6 +357,183 @@ def _calculate_vas_amount(
         return None
     amount = _money(converted)
     return amount if amount > 0 else None
+
+
+def _commission_tariff_groups(
+    state: RateManagementState,
+    user: AppUser | None = None,
+) -> list[list[RateTariff]]:
+    usages: list[str] = []
+    if user is not None:
+        usages.append(_usage_for(user))
+    for usage in ("personal", "empresarial"):
+        if usage not in usages:
+            usages.append(usage)
+    groups: list[list[RateTariff]] = []
+    for usage in usages:
+        for account_name in ("premium", "freemium"):
+            try:
+                tariffs = list(getattr(getattr(state.data, usage), account_name).comision)
+            except AttributeError:
+                continue
+            groups.append(tariffs)
+    return groups
+
+
+def _resolve_reliquidation_percentage(
+    state: RateManagementState,
+    user: AppUser | None,
+    tariff_id: str,
+    tariff_name: str,
+) -> Decimal | None:
+    target_name = _normalize_name(tariff_name)
+    candidates: list[RateTariff] = []
+    seen_ids: set[str] = set()
+    for group in _commission_tariff_groups(state, user):
+        for tariff in group:
+            if tariff.id in seen_ids:
+                continue
+            seen_ids.add(tariff.id)
+            candidates.append(tariff)
+    id_matches = [tariff for tariff in candidates if tariff.id == tariff_id]
+    name_matches = [
+        tariff
+        for tariff in candidates
+        if tariff.id not in {match.id for match in id_matches}
+        and _normalize_name(tariff.name) == target_name
+    ]
+    for tariff in [*id_matches, *name_matches]:
+        if tariff.type != "porcentaje":
+            continue
+        value = Decimal(str(tariff.value))
+        if value > 0:
+            return value
+    return None
+
+
+def reliquidate_standard_freight_commissions(db: Session) -> FreightReliquidationSummary:
+    """Recalcula las comisiones de flete 'Envío estándar' ya liquidadas.
+
+    Usa el porcentaje vigente en la configuración de tarifas y ajusta los ítems,
+    el total de cada liquidación y el saldo de la cuenta de comisiones por la
+    diferencia. Es idempotente: una segunda ejecución no genera cambios.
+    """
+    state = _load_rate_state(db)
+    if state is None:
+        raise ValueError("No hay una configuración de tarifas válida para reliquidar comisiones")
+
+    settlements = list(
+        db.scalars(
+            select(CommissionSettlement)
+            .where(CommissionSettlement.charge_kind == "freight")
+            .order_by(CommissionSettlement.settled_at.asc(), CommissionSettlement.id.asc())
+        )
+    )
+    if not settlements:
+        return FreightReliquidationSummary(0, 0, Decimal("0.00"), Decimal("0.00"), Decimal("0.00"))
+
+    settlement_ids = [settlement.id for settlement in settlements]
+    items = list(
+        db.scalars(
+            select(CommissionSettlementItem)
+            .where(CommissionSettlementItem.settlement_id.in_(settlement_ids))
+            .order_by(CommissionSettlementItem.created_at.asc(), CommissionSettlementItem.id.asc())
+        )
+    )
+    items_by_settlement: dict[UUID, list[CommissionSettlementItem]] = {
+        settlement_id: [] for settlement_id in settlement_ids
+    }
+    for item in items:
+        items_by_settlement.setdefault(item.settlement_id, []).append(item)
+
+    user_ids = {settlement.user_id for settlement in settlements}
+    users = {
+        user.id: user
+        for user in db.scalars(select(AppUser).where(AppUser.id.in_(user_ids)))
+    }
+    account_ids = {settlement.account_id for settlement in settlements}
+    accounts = {
+        account.id: account
+        for account in db.scalars(select(CommissionAccount).where(CommissionAccount.id.in_(account_ids)))
+    }
+
+    now = datetime.now(timezone.utc)
+    trm = Decimal(str(state.currency.trm))
+    settlements_updated = 0
+    items_updated = 0
+    previous_total = Decimal("0.00")
+    new_total_sum = Decimal("0.00")
+
+    for settlement in settlements:
+        settlement_items = items_by_settlement.get(settlement.id, [])
+        affected_items = [
+            item
+            for item in settlement_items
+            if _normalize_name(item.tariff_name) in STANDARD_FREIGHT_TARIFF_NAMES
+        ]
+        if not affected_items:
+            continue
+
+        old_total = _money(Decimal(settlement.total_amount or 0))
+        user = users.get(settlement.user_id)
+        changed = False
+        for item in affected_items:
+            percentage = _resolve_reliquidation_percentage(
+                state,
+                user,
+                item.tariff_id,
+                item.tariff_name,
+            )
+            if percentage is None:
+                raise ValueError(
+                    f"No hay una tarifa porcentual configurada para '{item.tariff_name}'"
+                )
+            base_amount = Decimal(settlement.freight_amount or 0) * percentage / Decimal("100")
+            converted = _convert_currency(
+                base_amount,
+                settlement.freight_currency,
+                settlement.currency,
+                trm,
+            )
+            new_amount = _money(converted)
+            old_item_amount = _money(Decimal(item.applied_amount or 0))
+            if (
+                item.tariff_type != "porcentaje"
+                or Decimal(str(item.tariff_value)) != percentage
+                or old_item_amount != new_amount
+            ):
+                changed = True
+            item.tariff_type = "porcentaje"
+            item.tariff_value = percentage
+            item.applied_amount = new_amount
+            item.currency = settlement.currency
+
+        recalculated_total = _money(
+            sum((Decimal(item.applied_amount or 0) for item in settlement_items), Decimal("0"))
+        )
+        if not changed and recalculated_total == old_total:
+            continue
+
+        delta = _money(recalculated_total - old_total)
+        if delta:
+            account = accounts.get(settlement.account_id)
+            if account is not None:
+                account.balance = _money(Decimal(account.balance or 0) + delta)
+                account.updated_at = now
+        settlement.total_amount = recalculated_total
+        settlements_updated += 1
+        items_updated += len(affected_items)
+        previous_total += old_total
+        new_total_sum += recalculated_total
+
+    db.flush()
+    return FreightReliquidationSummary(
+        settlements_updated=settlements_updated,
+        items_updated=items_updated,
+        previous_total=_money(previous_total),
+        new_total=_money(new_total_sum),
+        balance_adjustment=_money(new_total_sum - previous_total),
+    )
 
 
 def _serialize_settlement(

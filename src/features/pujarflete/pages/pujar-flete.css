@@ -838,4 +838,5 @@ html[data-theme="light"] .pujar-flete-page .floating-field:has(.form-textarea.er
 
 .pujar-flete-page .glass-card.package-card {
   padding-bottom: 5px;
+  margin-bottom: 5px;
 }

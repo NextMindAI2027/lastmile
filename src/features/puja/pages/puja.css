@@ -270,17 +270,15 @@ body.auction-page-standalone {
 }
 
 /* Cierre de la vista de pujas: solo icono, en la esquina superior derecha
-   de la tarjeta del paquete. */
+   de la tarjeta del paquete. Forma parte de la fila superior para no quedar
+   cortado ni superpuesto con el contenido al hacer scroll. */
 .auction-page .auction-close-btn {
-  position: absolute;
-  top: 16px;
-  right: 16px;
-  z-index: 2;
   display: grid;
   place-items: center;
   width: 38px;
   height: 38px;
   flex: 0 0 auto;
+  box-sizing: border-box;
   padding: 0;
   border: 1px solid var(--glass-border);
   border-radius: 10px;
@@ -290,8 +288,32 @@ body.auction-page-standalone {
   transition: background 0.2s, border-color 0.2s, color 0.2s;
 }
 
-.auction-page .package-card .package-header {
-  padding-right: 46px;
+.auction-page .package-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  flex: 0 0 auto;
+  min-width: 0;
+  margin-bottom: 10px;
+}
+
+.auction-page .package-card-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.45) transparent;
+}
+
+.auction-page .package-card-body::-webkit-scrollbar {
+  width: 6px;
+}
+
+.auction-page .package-card-body::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.45);
 }
 
 .auction-page .auction-close-btn:hover {
@@ -314,34 +336,42 @@ body.auction-page-standalone {
   .auction-page .header-badge {
     display: none;
   }
-
-  .auction-page .auction-close-btn {
-    top: 10px;
-    right: 12px;
-  }
 }
 
-/* El encabezado lleva título a la izquierda y ruta a la derecha; se mantiene
-   esa intención sin romper el reparto en anchos grandes. */
+/* El encabezado lleva título a la izquierda y el cierre a la derecha. */
 .auction-page .package-header {
+  flex: 1 1 auto;
   justify-content: flex-start;
-  margin-bottom: 12px;
+  align-items: flex-start;
+  min-width: 0;
+  margin-bottom: 0;
 }
 
 .auction-page .package-title {
   min-width: 0;
+  align-items: flex-start;
+}
+
+.auction-page .package-title > span:last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 /* Mantiene visible la tarjeta del paquete mientras se desplaza la lista de pujas. */
 .auction-page .glass-card.package-card {
+  display: flex;
+  flex-direction: column;
   position: sticky;
   z-index: 5;
   padding-top: 5px;
   padding-bottom: 5px;
+  margin-bottom: 5px;
+  overflow: hidden;
 }
 
 .auction-page.embedded .glass-card.package-card {
-  top: 12px;
+  position: relative;
+  top: auto;
 }
 
 .auction-page:not(.embedded) .glass-card.package-card {
@@ -371,25 +401,11 @@ body.auction-page-standalone {
 }
 
 .auction-page.embedded .glass-card.package-card {
-  position: sticky;
-  top: 12px;
   flex: 0 0 auto;
   max-height: 45%;
   min-height: 0;
-  margin-bottom: 12px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(148, 163, 184, 0.45) transparent;
-}
-
-.auction-page.embedded .glass-card.package-card::-webkit-scrollbar {
-  width: 6px;
-}
-
-.auction-page.embedded .glass-card.package-card::-webkit-scrollbar-thumb {
-  border-radius: 999px;
-  background: rgba(148, 163, 184, 0.45);
+  margin-bottom: 5px;
+  overflow: hidden;
 }
 
 .auction-page.embedded .glass-card.bids-card {
@@ -397,6 +413,7 @@ body.auction-page-standalone {
   flex-direction: column;
   flex: 1 1 0;
   min-height: 0;
+  margin-top: 0;
   margin-bottom: 0;
   overflow: hidden;
 }

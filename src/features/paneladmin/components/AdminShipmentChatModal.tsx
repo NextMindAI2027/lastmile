@@ -4,11 +4,18 @@ import {
   getShipmentMessages,
   markShipmentMessagesRead,
   sendShipmentMessage,
+  sendShipmentVoiceMessage,
   type AuthSession,
   type ChatMessageDto,
   type VisibleShipment,
 } from '../../../services/auth';
 import ChatMessageText from '../../../shared/chat/ChatMessageText';
+import VoiceMessagePlayer from '../../../shared/chat/VoiceMessagePlayer';
+import useVoiceRecorder, {
+  formatVoiceDuration,
+  MAX_VOICE_DURATION_MS,
+  MAX_VOICE_NOTES_PER_ACTOR,
+} from '../../../shared/chat/useVoiceRecorder';
 import { errorMessage, initialsOf, roleLabel } from '../utils/paneladmin.helpers';
 import { AdminStatusPill } from './AdminTableParts';
 
@@ -26,6 +33,8 @@ type AdminChatMessage = {
   text: string;
   time: string;
   date: string;
+  kind: 'text' | 'voice';
+  audioDurationMs: number | null;
 };
 
 const pad = (value: number) => String(value).padStart(2, '0');
@@ -68,6 +77,8 @@ function mapMessage(dto: ChatMessageDto, currentUserId: string): AdminChatMessag
     text: dto.body || '',
     time: `${pad(validDate.getHours())}:${pad(validDate.getMinutes())}`,
     date: dateLabel(validDate),
+    kind: dto.kind === 'voice' ? 'voice' : 'text',
+    audioDurationMs: dto.audio_duration_ms ?? null,
   };
 }
 
@@ -79,7 +90,16 @@ export default function AdminShipmentChatModal({ session, shipment, onClose }: P
   const [error, setError] = useState<string | null>(null);
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
+  const [sendingVoice, setSendingVoice] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
+  const {
+    status: voiceStatus,
+    elapsedMs: voiceElapsedMs,
+    recording: voiceRecording,
+    start: startVoice,
+    stop: stopVoice,
+    reset: resetVoice,
+  } = useVoiceRecorder(message => setSendError(message));
 
   const mounted = useRef(true);
   const messageRequest = useRef(0);
@@ -88,6 +108,11 @@ export default function AdminShipmentChatModal({ session, shipment, onClose }: P
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   const closed = String(shipment.status || '').toUpperCase() === 'CERRADO';
+  const ownVoiceCount = useMemo(
+    () => messages.filter(message => message.kind === 'voice' && message.own).length,
+    [messages],
+  );
+  const voiceLimitReached = ownVoiceCount >= MAX_VOICE_NOTES_PER_ACTOR;
 
   const loadMessages = useCallback(async (silent = false) => {
     const request = ++messageRequest.current;
@@ -167,6 +192,45 @@ export default function AdminShipmentChatModal({ session, shipment, onClose }: P
       setSendError(errorMessage(sendFailure, 'No fue posible enviar el mensaje'));
     } finally {
       if (mounted.current) setSending(false);
+    }
+  };
+
+  useEffect(() => {
+    resetVoice();
+  }, [resetVoice, shipment.id]);
+
+  const startVoiceRecording = async () => {
+    if (closed || sending || sendingVoice || voiceLimitReached) {
+      if (voiceLimitReached) {
+        setSendError(`Ya alcanzaste el límite de ${MAX_VOICE_NOTES_PER_ACTOR} notas de voz en este envío`);
+      }
+      return;
+    }
+    await startVoice();
+  };
+
+  const sendVoiceMessage = async () => {
+    if (!voiceRecording || sendingVoice || closed) return;
+    if (voiceLimitReached) {
+      setSendError(`Ya alcanzaste el límite de ${MAX_VOICE_NOTES_PER_ACTOR} notas de voz en este envío`);
+      resetVoice();
+      return;
+    }
+    setSendingVoice(true);
+    setSendError(null);
+    try {
+      await sendShipmentVoiceMessage(
+        session,
+        shipment.id,
+        voiceRecording.blob,
+        voiceRecording.durationMs,
+      );
+      resetVoice();
+      await loadMessages(true);
+    } catch (sendFailure) {
+      setSendError(errorMessage(sendFailure, 'No fue posible enviar la nota de voz'));
+    } finally {
+      if (mounted.current) setSendingVoice(false);
     }
   };
 
@@ -260,7 +324,16 @@ export default function AdminShipmentChatModal({ session, shipment, onClose }: P
                       <span className={`admin-chat-role ${tagClass}`}>{roleText(message.role)}</span>
                     </div>
                     <div className="admin-chat-bubble">
-                      {message.text && <ChatMessageText className="admin-chat-text" text={message.text} />}
+                      {message.kind === 'voice' ? (
+                        <VoiceMessagePlayer
+                          session={session}
+                          shipmentId={shipment.id}
+                          messageId={message.id}
+                          durationMs={message.audioDurationMs}
+                        />
+                      ) : message.text ? (
+                        <ChatMessageText className="admin-chat-text" text={message.text} />
+                      ) : null}
                     </div>
                     <div className="admin-chat-msg-time">{message.time}</div>
                   </div>
@@ -276,35 +349,131 @@ export default function AdminShipmentChatModal({ session, shipment, onClose }: P
           <div className="admin-chat-closed">El envío está cerrado y no admite nuevos mensajes.</div>
         ) : (
           <div className="admin-chat-composer">
-            <textarea
-              ref={textareaRef}
-              className="admin-chat-input"
-              placeholder="Escribe un mensaje al grupo del envío…"
-              rows={1}
-              value={input}
-              disabled={sending}
-              onChange={event => setInput(event.target.value)}
-              onInput={resizeInput}
-              onKeyDown={event => {
-                if (event.key === 'Enter' && !event.shiftKey) {
-                  event.preventDefault();
-                  void sendMessage();
-                }
-              }}
-            />
-            <button
-              className="admin-chat-send"
-              type="button"
-              disabled={!input.trim() || sending}
-              aria-label="Enviar mensaje"
-              title="Enviar mensaje"
-              onClick={() => void sendMessage()}
-            >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                <line x1="22" y1="2" x2="11" y2="13" />
-                <polygon points="22 2 15 22 11 13 2 9 22 2" />
-              </svg>
-            </button>
+            {voiceStatus === 'requesting' || voiceStatus === 'recording' ? (
+              <div className="voice-recorder-bar">
+                <span className="voice-recording-dot" aria-hidden="true" />
+                <div className="voice-recording-text">
+                  <strong>{voiceStatus === 'requesting' ? 'Solicitando micrófono…' : 'Grabando nota de voz'}</strong>
+                  <span>Máximo {formatVoiceDuration(MAX_VOICE_DURATION_MS)}</span>
+                </div>
+                <span className="voice-recording-timer">{formatVoiceDuration(voiceElapsedMs)}</span>
+                {voiceStatus === 'recording' && (
+                  <button
+                    type="button"
+                    className="voice-round-btn recording-stop"
+                    onClick={stopVoice}
+                    aria-label="Detener grabación"
+                    title="Detener grabación"
+                  >
+                    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                      <rect x="6" y="6" width="12" height="12" rx="2" />
+                    </svg>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="voice-round-btn danger"
+                  onClick={resetVoice}
+                  aria-label="Cancelar grabación"
+                  title="Cancelar grabación"
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <line x1="18" y1="6" x2="6" y2="18" />
+                    <line x1="6" y1="6" x2="18" y2="18" />
+                  </svg>
+                </button>
+              </div>
+            ) : voiceStatus === 'ready' && voiceRecording ? (
+              <div className="voice-preview-bar">
+                <audio className="voice-preview-audio" controls src={voiceRecording.previewUrl} />
+                <span className="voice-recording-timer">{formatVoiceDuration(voiceRecording.durationMs)}</span>
+                <button
+                  type="button"
+                  className="voice-round-btn danger"
+                  onClick={resetVoice}
+                  disabled={sendingVoice}
+                  aria-label="Descartar nota de voz"
+                  title="Descartar nota de voz"
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <line x1="18" y1="6" x2="6" y2="18" />
+                    <line x1="6" y1="6" x2="18" y2="18" />
+                  </svg>
+                </button>
+                <button
+                  type="button"
+                  className="voice-round-btn primary"
+                  onClick={() => void sendVoiceMessage()}
+                  disabled={sendingVoice || voiceLimitReached}
+                  aria-label="Enviar nota de voz"
+                  title="Enviar nota de voz"
+                >
+                  {sendingVoice ? (
+                    <span className="voice-msg-spinner" aria-hidden="true" />
+                  ) : (
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <line x1="22" y1="2" x2="11" y2="13" />
+                      <polygon points="22 2 15 22 11 13 2 9 22 2" />
+                    </svg>
+                  )}
+                </button>
+              </div>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  className="voice-mic-btn"
+                  onClick={() => void startVoiceRecording()}
+                  disabled={sending || sendingVoice || voiceLimitReached}
+                  aria-label={
+                    voiceLimitReached
+                      ? `Límite de ${MAX_VOICE_NOTES_PER_ACTOR} notas de voz alcanzado`
+                      : 'Grabar nota de voz'
+                  }
+                  title={
+                    voiceLimitReached
+                      ? `Límite de ${MAX_VOICE_NOTES_PER_ACTOR} notas de voz alcanzado`
+                      : 'Grabar nota de voz'
+                  }
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <rect x="9" y="2" width="6" height="12" rx="3" />
+                    <path d="M5 10a7 7 0 0 0 14 0" />
+                    <line x1="12" y1="17" x2="12" y2="22" />
+                    <line x1="8" y1="22" x2="16" y2="22" />
+                  </svg>
+                </button>
+                <textarea
+                  ref={textareaRef}
+                  className="admin-chat-input"
+                  placeholder="Escribe un mensaje al grupo del envío…"
+                  rows={1}
+                  value={input}
+                  disabled={sending}
+                  onChange={event => setInput(event.target.value)}
+                  onInput={resizeInput}
+                  onKeyDown={event => {
+                    if (event.key === 'Enter' && !event.shiftKey) {
+                      event.preventDefault();
+                      void sendMessage();
+                    }
+                  }}
+                />
+                <button
+                  className="admin-chat-send"
+                  type="button"
+                  disabled={!input.trim() || sending}
+                  aria-label="Enviar mensaje"
+                  title="Enviar mensaje"
+                  onClick={() => void sendMessage()}
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                    <line x1="22" y1="2" x2="11" y2="13" />
+                    <polygon points="22 2 15 22 11 13 2 9 22 2" />
+                  </svg>
+                </button>
+              </>
+            )}
           </div>
         )}
       </div>

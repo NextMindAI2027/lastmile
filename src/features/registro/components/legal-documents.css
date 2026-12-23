@@ -66,6 +66,119 @@
   color: rgba(148, 163, 184, 0.62);
 }
 
+.checkbox-wrapper.legal-checkbox.is-legal-ready .checkmark {
+  border-color: #10b981;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.12);
+}
+
+.checkbox-wrapper.legal-checkbox input:checked ~ .checkmark {
+  border-color: #10b981;
+  background: linear-gradient(135deg, #10b981, #059669);
+}
+
+.legal-checkbox .checkbox-text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.legal-checkbox .checkbox-text-label {
+  line-height: 1.35;
+}
+
+.legal-doc-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 4px 9px 4px 11px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  font-family: inherit;
+  font-size: 0.74rem;
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.15s ease;
+}
+
+.legal-doc-btn:hover {
+  transform: translateY(-1px);
+}
+
+.legal-doc-btn:focus-visible {
+  outline: 2px solid #22d3ee;
+  outline-offset: 2px;
+}
+
+.legal-doc-btn.is-pending {
+  border-color: rgba(245, 158, 11, 0.5);
+  background: rgba(245, 158, 11, 0.12);
+  color: #fde68a;
+}
+
+.legal-doc-btn.is-pending:hover {
+  border-color: rgba(245, 158, 11, 0.8);
+  background: rgba(245, 158, 11, 0.2);
+}
+
+.legal-doc-btn.is-accepted {
+  border-color: rgba(16, 185, 129, 0.55);
+  background: rgba(16, 185, 129, 0.12);
+  color: #6ee7b7;
+}
+
+.legal-doc-btn.is-accepted:hover {
+  border-color: rgba(16, 185, 129, 0.85);
+  background: rgba(16, 185, 129, 0.2);
+}
+
+.legal-doc-check {
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+}
+
+.legal-doc-check svg {
+  width: 10px;
+  height: 10px;
+}
+
+.legal-doc-btn.is-pending .legal-doc-check {
+  border-color: rgba(251, 191, 36, 0.85);
+}
+
+.legal-doc-btn.is-accepted .legal-doc-check {
+  border-color: #10b981;
+  color: #10b981;
+}
+
+html[data-theme="light"] body.registro-page .legal-doc-btn.is-pending {
+  border-color: rgba(180, 83, 9, 0.4);
+  background: rgba(245, 158, 11, 0.1);
+  color: #92400e;
+}
+
+html[data-theme="light"] body.registro-page .legal-doc-btn.is-pending .legal-doc-check {
+  border-color: rgba(180, 83, 9, 0.7);
+}
+
+html[data-theme="light"] body.registro-page .legal-doc-btn.is-accepted {
+  border-color: rgba(5, 150, 105, 0.4);
+  background: rgba(16, 185, 129, 0.1);
+  color: #047857;
+}
+
+html[data-theme="light"] body.registro-page .legal-doc-btn.is-accepted .legal-doc-check {
+  border-color: #059669;
+  color: #059669;
+}
+
 .legal-validation-hint {
   margin: -6px 0 16px;
   color: var(--text-muted, #94a3b8);

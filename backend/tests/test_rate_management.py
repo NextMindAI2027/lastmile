@@ -209,6 +209,121 @@ class RateManagementPersistenceTests(unittest.TestCase):
         self.assertEqual(200, loaded.status_code, loaded.text)
         self.assertEqual(4, loaded.json()["state"]["data"]["personal"]["premium"]["vas"][0]["freeLimit"])
 
+    def test_authenticated_user_reads_assigned_and_default_tariffs(self) -> None:
+        state = make_state()
+        state["data"]["empresarial"]["premium"]["comision"] = [
+            {
+                "id": "freight-4",
+                "name": "Envío estándar",
+                "value": 0.04,
+                "type": "porcentaje",
+                "desc": "4% del valor del flete",
+                "active": True,
+                "freeLimit": 2,
+            },
+            {
+                "id": "fixed-500",
+                "name": "Tarifa fija",
+                "value": 500,
+                "type": "fijo",
+                "desc": "Valor fijo",
+                "active": False,
+                "freeLimit": 2,
+            },
+        ]
+        state["assignments"] = {
+            "premium-user": ["comision|freight-4", "comision|inexistente"],
+        }
+        state["defaultRates"] = [
+            {
+                "id": "dr-empresarial-premium-comision-fija",
+                "usage": "empresarial",
+                "account": "premium",
+                "category": "comision",
+                "tariffName": "Tarifa fija",
+            }
+        ]
+        saved = self.client.put("/api/v1/admin/rates", json=state)
+        self.assertEqual(200, saved.status_code, saved.text)
+
+        premium_user = AuthenticatedUser(
+            id="premium-user",
+            email="premium@example.com",
+            name="Premium",
+            role="remitente",
+            usage_type="empresarial",
+            account_type="Premium",
+            account_type_id=2,
+        )
+        app.dependency_overrides[get_current_user] = lambda: premium_user
+        assigned = self.client.get("/api/v1/account/rates")
+        self.assertEqual(200, assigned.status_code, assigned.text)
+        assigned_body = assigned.json()
+        self.assertTrue(assigned_body["configured"])
+        self.assertEqual("empresarial", assigned_body["usage"])
+        self.assertEqual("premium", assigned_body["account"])
+        self.assertEqual("COP", assigned_body["currency"])
+        self.assertEqual(4000, assigned_body["trm"])
+        self.assertEqual(1, len(assigned_body["items"]))
+        self.assertEqual("freight-4", assigned_body["items"][0]["id"])
+        self.assertEqual("comision", assigned_body["items"][0]["category"])
+        self.assertEqual("assigned", assigned_body["items"][0]["source"])
+        self.assertEqual(0.04, assigned_body["items"][0]["value"])
+        self.assertEqual("porcentaje", assigned_body["items"][0]["type"])
+
+        default_user = AuthenticatedUser(
+            id="default-user",
+            email="default@example.com",
+            name="Default",
+            role="transportista",
+            usage_type="empresarial",
+            account_type="Premium",
+            account_type_id=2,
+        )
+        app.dependency_overrides[get_current_user] = lambda: default_user
+        defaulted = self.client.get("/api/v1/account/rates")
+        self.assertEqual(200, defaulted.status_code, defaulted.text)
+        default_body = defaulted.json()
+        self.assertEqual(1, len(default_body["items"]))
+        self.assertEqual("fixed-500", default_body["items"][0]["id"])
+        self.assertEqual("default", default_body["items"][0]["source"])
+        self.assertFalse(default_body["items"][0]["active"])
+
+        freemium_user = AuthenticatedUser(
+            id="free-user",
+            email="free@example.com",
+            name="Free",
+            role="receptor",
+            usage_type="personal",
+            account_type="Freemium",
+            account_type_id=1,
+        )
+        app.dependency_overrides[get_current_user] = lambda: freemium_user
+        freemium = self.client.get("/api/v1/account/rates")
+        self.assertEqual(200, freemium.status_code, freemium.text)
+        freemium_body = freemium.json()
+        self.assertEqual("freemium", freemium_body["account"])
+        self.assertEqual("personal", freemium_body["usage"])
+        self.assertEqual([], freemium_body["items"])
+
+    def test_account_rates_without_settings_returns_empty(self) -> None:
+        app.dependency_overrides[get_current_user] = lambda: AuthenticatedUser(
+            id="user-sin-config",
+            email="sinconfig@example.com",
+            name="Sin Config",
+            role="remitente",
+            usage_type="personal",
+            account_type="Premium",
+            account_type_id=2,
+        )
+        response = self.client.get("/api/v1/account/rates")
+        self.assertEqual(200, response.status_code, response.text)
+        body = response.json()
+        self.assertFalse(body["configured"])
+        self.assertEqual("premium", body["account"])
+        self.assertEqual("personal", body["usage"])
+        self.assertEqual([], body["items"])
+
     def test_rejects_invalid_state(self) -> None:
         state = make_state()
         state["currency"]["trm"] = 0

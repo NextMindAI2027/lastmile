@@ -430,72 +430,74 @@ export default function PujaPage({
 
       <main className="main-container">
         <div className="glass-card package-card">
-          <button
-            className="auction-close-btn"
-            id="closePujasBtn"
-            type="button"
-            aria-label="Cerrar pujas"
-            title="Cerrar pujas"
-            onClick={handleBack}
-          >
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <line x1="18" y1="6" x2="6" y2="18" />
-              <line x1="6" y1="6" x2="18" y2="18" />
-            </svg>
-          </button>
-
-          <div className="package-header">
-            <div className="package-title">
-              <span className="icon">📦</span>
-              <span>
-                PAQUETE <span className="package-id">{code}</span>
-                <span className="package-description" title={shipment?.description || 'Sin descripción'}>
-                  {' · '}
-                  {shipment?.description || 'Sin descripción'}
+          <div className="package-card-top">
+            <div className="package-header">
+              <div className="package-title">
+                <span className="icon">📦</span>
+                <span>
+                  PAQUETE <span className="package-id">{code}</span>
+                  <span className="package-description" title={shipment?.description || 'Sin descripción'}>
+                    {' · '}
+                    {shipment?.description || 'Sin descripción'}
+                  </span>
                 </span>
-              </span>
+              </div>
             </div>
+            <button
+              className="auction-close-btn"
+              id="closePujasBtn"
+              type="button"
+              aria-label="Cerrar pujas"
+              title="Cerrar pujas"
+              onClick={handleBack}
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <line x1="18" y1="6" x2="6" y2="18" />
+                <line x1="6" y1="6" x2="18" y2="18" />
+              </svg>
+            </button>
           </div>
 
-          <div className="route-badge route-badge-stack">
-            <div className="route-leg">
-              <span className="route-leg-label">Remitente</span>
-              <span className="city">{origin}</span>
-              <span className="route-leg-contact">
-                <span className="route-contact-name">{shipment?.senderName || '—'}</span>
-                <span className="route-contact-email">{shipment?.senderEmail || '—'}</span>
-              </span>
+          <div className="package-card-body">
+            <div className="route-badge route-badge-stack">
+              <div className="route-leg">
+                <span className="route-leg-label">Remitente</span>
+                <span className="city">{origin}</span>
+                <span className="route-leg-contact">
+                  <span className="route-contact-name">{shipment?.senderName || '—'}</span>
+                  <span className="route-contact-email">{shipment?.senderEmail || '—'}</span>
+                </span>
+              </div>
+              <div className="route-leg">
+                <span className="route-leg-label">Destinatario</span>
+                <span className="city">{destination}</span>
+                <span className="route-leg-contact">
+                  <span className="route-contact-name">{shipment?.recipientName || '—'}</span>
+                  <span className="route-contact-email">{shipment?.recipientEmail || '—'}</span>
+                </span>
+              </div>
+              <div className="route-leg">
+                <span className="route-leg-label">Entrega deseada</span>
+                <span className="meta-value">{deliveryDate}</span>
+              </div>
             </div>
-            <div className="route-leg">
-              <span className="route-leg-label">Destinatario</span>
-              <span className="city">{destination}</span>
-              <span className="route-leg-contact">
-                <span className="route-contact-name">{shipment?.recipientName || '—'}</span>
-                <span className="route-contact-email">{shipment?.recipientEmail || '—'}</span>
-              </span>
-            </div>
-            <div className="route-leg">
-              <span className="route-leg-label">Entrega deseada</span>
-              <span className="meta-value">{deliveryDate}</span>
+
+            <div className="package-meta">
+              <div className="meta-item meta-item-summary">
+                <span className="meta-value">
+                  {weight} · — · {declaredValue}
+                </span>
+              </div>
             </div>
           </div>
-
-          <div className="package-meta">
-            <div className="meta-item meta-item-summary">
-              <span className="meta-value">
-                {weight} · — · {declaredValue}
-              </span>
-            </div>
-          </div>
-
         </div>
 
         <div className="glass-card bids-card">

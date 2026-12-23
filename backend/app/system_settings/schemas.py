@@ -6,6 +6,41 @@ from pydantic import BaseModel, Field, field_validator
 
 DatabaseSslMode = Literal["disable", "prefer", "require", "verify-ca", "verify-full"]
 
+MenuOptionKey = Literal["single_package", "multi_package", "cargo_single", "cargo_multiple"]
+MenuRoleKey = Literal["remitente", "transportista", "receptor"]
+MenuAccountKey = Literal["freemium", "premium"]
+MenuUsageKey = Literal["personal", "empresarial"]
+
+
+class MenuUsageConfig(BaseModel):
+    personal: bool
+    empresarial: bool
+
+
+class MenuAccountConfig(BaseModel):
+    freemium: MenuUsageConfig
+    premium: MenuUsageConfig
+
+
+class MenuRoleConfig(BaseModel):
+    remitente: MenuAccountConfig
+    transportista: MenuAccountConfig
+    receptor: MenuAccountConfig
+
+
+class MenuConfig(BaseModel):
+    single_package: MenuRoleConfig
+    multi_package: MenuRoleConfig
+    cargo_single: MenuRoleConfig
+    cargo_multiple: MenuRoleConfig
+
+
+class MenuOptionsRead(BaseModel):
+    single_package: bool
+    multi_package: bool
+    cargo_single: bool
+    cargo_multiple: bool
+
 
 class EmailConfigRead(BaseModel):
     enabled: bool
@@ -105,5 +140,6 @@ class AdminSystemSettingsRead(BaseModel):
     email: EmailConfigRead
     global_variables: GlobalSettingsRead
     database: DatabaseConfigRead
+    menu: MenuConfig
     updated_at: datetime | None = None
     updated_by: str | None = None

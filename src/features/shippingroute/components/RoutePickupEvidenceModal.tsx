@@ -181,7 +181,12 @@ export default function RoutePickupEvidenceModal({
       return;
     }
     try {
-      const token = await issueGroupPickupQr(session, routeId, recipientId);
+      const token = await issueGroupPickupQr(
+        session,
+        routeId,
+        recipientId,
+        packages.map(pkg => pkg.shipmentId),
+      );
       setQrToken(token.token);
       setSavedAt(token.issued_at);
       setSaved(true);
@@ -203,7 +208,12 @@ export default function RoutePickupEvidenceModal({
     }
     setSaveError('');
     try {
-      const token = await issueGroupPickupQr(session, routeId, recipientId);
+      const token = await issueGroupPickupQr(
+        session,
+        routeId,
+        recipientId,
+        packages.map(pkg => pkg.shipmentId),
+      );
       setQrToken(token.token);
       setSavedAt(token.issued_at);
     } catch (cause) {

@@ -156,8 +156,9 @@
   .settings-component .menu-item .mi.blue { background: rgba(0,212,255,.15); color: var(--accent-2); }
   .settings-component .menu-item .mi.green { background: rgba(34,197,94,.15); color: var(--success); }
   .settings-component .menu-item .mi.orange { background: rgba(245,158,11,.15); color: var(--warning); }
-  .settings-component .menu-item .label { flex: 1; font-size: 15px; font-weight: 500; min-width: 0; }
-  .settings-component .menu-item .chev { color: var(--text-dim); flex-shrink: 0; }
+  .settings-component .menu-item .label { display: block; flex: 1; font-size: 15px; font-weight: 500; min-width: 0; text-align: left; }
+  .settings-component .menu-item > div:not(.mi):not(.chev) { flex: 1; min-width: 0; }
+  .settings-component .menu-item .chev { margin-left: auto; display: flex; align-items: center; color: var(--text-dim); flex-shrink: 0; }
   .settings-component .menu-item .chev svg { width: 16px; height: 16px; }
 
   .settings-component .logout-btn {
@@ -810,13 +811,13 @@
     text-align: left;
     padding: 22px;
   }
-  .settings-component .settings-rates-head {
+  .settings-modal-overlay .settings-rates-head {
     display: flex;
     align-items: flex-start;
     gap: 12px;
     margin-bottom: 14px;
   }
-  .settings-component .settings-rates-icon {
+  .settings-modal-overlay .settings-rates-icon {
     width: 46px;
     height: 46px;
     border-radius: 14px;
@@ -836,13 +837,13 @@
     text-align: left;
     font-size: 13px;
   }
-  .settings-component .settings-rates-context {
+  .settings-modal-overlay .settings-rates-context {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
     margin-bottom: 14px;
   }
-  .settings-component .settings-rates-chip {
+  .settings-modal-overlay .settings-rates-chip {
     padding: 4px 9px;
     border: 1px solid var(--settings-modal-border);
     border-radius: 999px;
@@ -851,12 +852,12 @@
     font-size: 11px;
     font-weight: 700;
   }
-  .settings-component .settings-rates-chip.account-premium {
+  .settings-modal-overlay .settings-rates-chip.account-premium {
     border-color: rgba(245, 158, 11, .35);
     background: rgba(245, 158, 11, .16);
     color: #fbbf24;
   }
-  .settings-component .settings-rates-chip.account-freemium {
+  .settings-modal-overlay .settings-rates-chip.account-freemium {
     border-color: rgba(16, 185, 129, .3);
     background: rgba(16, 185, 129, .12);
     color: #34d399;
@@ -867,13 +868,13 @@
     font-size: 12px;
     text-align: left;
   }
-  .settings-component .settings-rates-list { display: grid; gap: 12px; }
-  .settings-component .settings-rates-group {
+  .settings-modal-overlay .settings-rates-list { display: grid; gap: 12px; }
+  .settings-modal-overlay .settings-rates-group {
     overflow: hidden;
     border: 1px solid var(--settings-modal-border);
     border-radius: 12px;
   }
-  .settings-component .settings-rates-group h4 {
+  .settings-modal-overlay .settings-rates-group h4 {
     display: flex;
     align-items: center;
     gap: 7px;
@@ -883,7 +884,18 @@
     color: var(--settings-modal-text);
     font-size: 12px;
   }
-  .settings-component .settings-rate-row {
+  .settings-modal-overlay .settings-rates-note {
+    margin: 0;
+    padding: 8px 12px;
+    border-top: 1px solid var(--settings-modal-border);
+    background: rgba(245, 158, 11, .06);
+    color: var(--settings-modal-muted);
+    font-size: 11.5px;
+    font-weight: 500;
+    line-height: 1.4;
+    text-align: left;
+  }
+  .settings-modal-overlay .settings-rate-row {
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
@@ -891,22 +903,28 @@
     padding: 10px 12px;
     border-top: 1px solid var(--settings-modal-border);
   }
-  .settings-component .settings-rate-copy {
+  .settings-modal-overlay .settings-rate-copy {
     display: flex;
     flex-direction: column;
     gap: 2px;
     min-width: 0;
   }
-  .settings-component .settings-rate-copy strong {
+  .settings-modal-overlay .settings-rate-copy strong {
     color: var(--settings-modal-text);
     font-size: 13px;
   }
-  .settings-component .settings-rate-copy small {
+  .settings-modal-overlay .settings-rate-copy small {
     color: var(--settings-modal-muted);
     font-size: 11px;
     line-height: 1.35;
   }
-  .settings-component .settings-rate-meta {
+  .settings-modal-overlay .settings-rate-copy .settings-rate-condition {
+    margin-top: 2px;
+    color: var(--settings-modal-text);
+    font-weight: 600;
+    opacity: .78;
+  }
+  .settings-modal-overlay .settings-rate-meta {
     display: flex;
     flex-direction: column;
     align-items: flex-end;
@@ -914,12 +932,12 @@
     flex-shrink: 0;
     text-align: right;
   }
-  .settings-component .settings-rate-meta b {
+  .settings-modal-overlay .settings-rate-meta b {
     color: var(--settings-modal-text);
     font-size: 13px;
     white-space: nowrap;
   }
-  .settings-component .settings-rate-meta span {
+  .settings-modal-overlay .settings-rate-meta span {
     padding: 2px 6px;
     border-radius: 999px;
     font-size: 9px;
@@ -927,20 +945,20 @@
     letter-spacing: .4px;
     text-transform: uppercase;
   }
-  .settings-component .settings-rate-meta span.assigned {
+  .settings-modal-overlay .settings-rate-meta span.assigned {
     background: rgba(16, 185, 129, .15);
     color: #34d399;
   }
-  .settings-component .settings-rate-meta span.default {
+  .settings-modal-overlay .settings-rate-meta span.default {
     background: rgba(99, 102, 241, .16);
     color: #a5b4fc;
   }
-  .settings-component .settings-rate-meta em {
+  .settings-modal-overlay .settings-rate-meta em {
     color: #f59e0b;
     font-size: 9px;
     font-style: normal;
   }
-  .settings-component .settings-rates-empty {
+  .settings-modal-overlay .settings-rates-empty {
     padding: 20px 14px;
     border: 1px dashed var(--settings-modal-border);
     border-radius: 12px;
@@ -949,7 +967,7 @@
     line-height: 1.5;
     text-align: center;
   }
-  .settings-component .settings-rates-actions { margin-top: 16px; }
+  .settings-modal-overlay .settings-rates-actions { margin-top: 16px; }
   html[data-theme="light"] .settings-rates-icon {
     background: #fef3c7;
     color: #b45309;
@@ -1160,8 +1178,8 @@
   }
   @media (max-width: 600px) {
     .settings-modal.settings-modal-rates { padding: 18px 14px; }
-    .settings-component .settings-rate-row { flex-direction: column; gap: 6px; }
-    .settings-component .settings-rate-meta {
+    .settings-modal-overlay .settings-rate-row { flex-direction: column; gap: 6px; }
+    .settings-modal-overlay .settings-rate-meta {
       align-items: flex-start;
       flex-direction: row;
       flex-wrap: wrap;
@@ -1175,13 +1193,13 @@
     padding: 22px;
     text-align: left;
   }
-  .settings-component .settings-vehicles-head {
+  .settings-modal-overlay .settings-vehicles-head {
     display: flex;
     align-items: flex-start;
     gap: 12px;
     margin-bottom: 16px;
   }
-  .settings-component .settings-vehicles-icon {
+  .settings-modal-overlay .settings-vehicles-icon {
     width: 46px;
     height: 46px;
     border-radius: 14px;
@@ -1191,7 +1209,7 @@
     place-items: center;
     flex-shrink: 0;
   }
-  .settings-component .settings-vehicles-icon svg { width: 24px; height: 24px; }
+  .settings-modal-overlay .settings-vehicles-icon svg { width: 24px; height: 24px; }
   .settings-modal-vehicles .settings-vehicles-head h3 {
     margin: 0 0 4px;
     text-align: left;
@@ -1201,26 +1219,26 @@
     text-align: left;
     font-size: 13px;
   }
-  .settings-component .settings-vehicles-count {
+  .settings-modal-overlay .settings-vehicles-count {
     margin: 0 0 10px;
     color: var(--settings-modal-muted);
     font-size: 12px;
   }
-  .settings-component .settings-vehicles-list { display: grid; gap: 12px; }
-  .settings-component .settings-vehicle-card {
+  .settings-modal-overlay .settings-vehicles-list { display: grid; gap: 12px; }
+  .settings-modal-overlay .settings-vehicle-card {
     padding: 14px;
     border: 1px solid var(--settings-modal-border);
     border-radius: 14px;
     background: var(--settings-modal-button);
   }
-  .settings-component .settings-vehicle-top {
+  .settings-modal-overlay .settings-vehicle-top {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 10px;
     margin-bottom: 10px;
   }
-  .settings-component .settings-vehicle-plate {
+  .settings-modal-overlay .settings-vehicle-plate {
     display: inline-flex;
     align-items: center;
     padding: 5px 10px;
@@ -1232,7 +1250,7 @@
     font-weight: 800;
     letter-spacing: .8px;
   }
-  .settings-component .settings-vehicle-type {
+  .settings-modal-overlay .settings-vehicle-type {
     color: var(--settings-modal-muted);
     font-size: 11px;
     font-weight: 700;
@@ -1240,7 +1258,7 @@
     text-align: right;
     text-transform: uppercase;
   }
-  .settings-component .settings-vehicle-meta {
+  .settings-modal-overlay .settings-vehicle-meta {
     display: flex;
     flex-wrap: wrap;
     gap: 6px 14px;
@@ -1248,22 +1266,22 @@
     color: var(--settings-modal-muted);
     font-size: 12px;
   }
-  .settings-component .settings-vehicle-meta strong {
+  .settings-modal-overlay .settings-vehicle-meta strong {
     color: var(--settings-modal-text);
     font-weight: 600;
   }
-  .settings-component .settings-vehicle-crew {
+  .settings-modal-overlay .settings-vehicle-crew {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 8px;
   }
-  .settings-component .settings-vehicle-crew-item {
+  .settings-modal-overlay .settings-vehicle-crew-item {
     min-width: 0;
     padding: 8px 10px;
     border: 1px dashed var(--settings-modal-border);
     border-radius: 10px;
   }
-  .settings-component .settings-vehicle-crew-item span {
+  .settings-modal-overlay .settings-vehicle-crew-item span {
     display: block;
     margin-bottom: 3px;
     color: var(--settings-modal-muted);
@@ -1272,7 +1290,7 @@
     letter-spacing: .4px;
     text-transform: uppercase;
   }
-  .settings-component .settings-vehicle-crew-item strong {
+  .settings-modal-overlay .settings-vehicle-crew-item strong {
     display: block;
     overflow: hidden;
     color: var(--settings-modal-text);
@@ -1281,17 +1299,17 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .settings-component .settings-vehicle-crew-item small {
+  .settings-modal-overlay .settings-vehicle-crew-item small {
     display: block;
     margin-top: 2px;
     color: var(--settings-modal-muted);
     font-size: 10px;
   }
-  .settings-component .settings-vehicle-crew-item.is-empty strong {
+  .settings-modal-overlay .settings-vehicle-crew-item.is-empty strong {
     color: var(--settings-modal-muted);
     font-weight: 500;
   }
-  .settings-component .settings-vehicles-empty {
+  .settings-modal-overlay .settings-vehicles-empty {
     padding: 26px 16px;
     border: 1px dashed var(--settings-modal-border);
     border-radius: 12px;
@@ -1300,8 +1318,8 @@
     line-height: 1.5;
     text-align: center;
   }
-  .settings-component .settings-vehicles-error { color: #f87171; }
-  .settings-component .settings-vehicles-actions {
+  .settings-modal-overlay .settings-vehicles-error { color: #f87171; }
+  .settings-modal-overlay .settings-vehicles-actions {
     flex-direction: row;
     margin-top: 16px;
   }
@@ -1316,5 +1334,15 @@
   }
   @media (max-width: 600px) {
     .settings-modal.settings-modal-vehicles { padding: 18px 14px; }
-    .settings-component .settings-vehicle-crew { grid-template-columns: 1fr; }
+    .settings-modal-overlay .settings-vehicle-crew { grid-template-columns: 1fr; }
   }
+
+.settings-modal-overlay .settings-rates-empty .settings-modal-btn {
+  margin-top: 10px;
+}
+
+.settings-modal-overlay .settings-rates-icon svg {
+  width: 24px;
+  height: 24px;
+  max-width: none;
+}

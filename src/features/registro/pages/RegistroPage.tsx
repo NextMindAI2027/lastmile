@@ -740,7 +740,7 @@ export default function RegistroPage() {
             <div className={`error-message${errors.confirmPassword ? ' visible' : ''}`} id="confirmPasswordError">Las contraseñas no coinciden</div>
           </div>
 
-          <label className={`checkbox-wrapper legal-checkbox${canAcceptLegal ? '' : ' legal-locked'}`}>
+          <label className={`checkbox-wrapper legal-checkbox${canAcceptLegal ? ' is-legal-ready' : ' legal-locked'}`}>
             <input
               type="checkbox"
               id="terms"
@@ -764,7 +764,49 @@ export default function RegistroPage() {
               </svg>
             </span>
             <span className="checkbox-text">
-              Acepto los <a href="#" id="termsLink" onClick={event => { event.preventDefault(); event.stopPropagation(); setOpenLegalDocument('terms'); }}>Términos y Condiciones</a> y la <a href="#" id="privacyLink" onClick={event => { event.preventDefault(); event.stopPropagation(); setOpenLegalDocument('privacy'); }}>Política de Privacidad</a>{isCarrier ? ', y el resto de controles.' : ''}
+              <span className="checkbox-text-label">Acepto los</span>
+              <button
+                type="button"
+                id="termsLink"
+                className={`legal-doc-btn${acceptedLegalDocuments.terms ? ' is-accepted' : ' is-pending'}`}
+                aria-pressed={acceptedLegalDocuments.terms}
+                onClick={event => {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  setOpenLegalDocument('terms');
+                }}
+              >
+                <span>Términos y Condiciones</span>
+                <span className="legal-doc-check" aria-hidden="true">
+                  {acceptedLegalDocuments.terms && (
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                      <polyline points="20 6 9 17 4 12" />
+                    </svg>
+                  )}
+                </span>
+              </button>
+              <span className="checkbox-text-label">y la</span>
+              <button
+                type="button"
+                id="privacyLink"
+                className={`legal-doc-btn${acceptedLegalDocuments.privacy ? ' is-accepted' : ' is-pending'}`}
+                aria-pressed={acceptedLegalDocuments.privacy}
+                onClick={event => {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  setOpenLegalDocument('privacy');
+                }}
+              >
+                <span>Política de Privacidad</span>
+                <span className="legal-doc-check" aria-hidden="true">
+                  {acceptedLegalDocuments.privacy && (
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                      <polyline points="20 6 9 17 4 12" />
+                    </svg>
+                  )}
+                </span>
+              </button>
+              {isCarrier && <span className="checkbox-text-label">, y el resto de controles.</span>}
             </span>
           </label>
           <p className={`legal-validation-hint${canAcceptLegal ? ' is-complete' : ''}`} id="legalValidationHint" role="status" aria-live="polite">
@@ -846,7 +888,6 @@ export default function RegistroPage() {
           accepted={acceptedLegalDocuments.terms}
           onAccepted={() => acceptLegalDocument('terms')}
           onClose={() => setOpenLegalDocument(null)}
-          onCancelRegistration={message => navigate('/login', { replace: true, state: { notice: message } })}
         />
       )}
       {openLegalDocument === 'privacy' && (

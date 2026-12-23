@@ -10,6 +10,10 @@ export const VIEW_META: Record<PanelAdminView, PanelAdminViewMeta> = {
     title: 'Apoyo incidente',
     subtitle: 'Evalúa incidentes y activa planes de recogida de apoyo',
   },
+  support: {
+    title: 'Soporte',
+    subtitle: 'Gestiona el correo de soporte, los tickets por usuario y las soluciones enviadas',
+  },
   metrics: {
     title: '📈 Métricas',
     subtitle: 'Análisis de transiciones, tiempos, entregas y calificaciones',
@@ -34,6 +38,10 @@ export const VIEW_META: Record<PanelAdminView, PanelAdminViewMeta> = {
     title: '💳 Cobros',
     subtitle: 'Gestión y administración de cobros liquidados por envío',
   },
+  finance: {
+    title: '📊 Liquidación y Recaudo',
+    subtitle: 'Resumen de comisiones, tarifas, cartera pendiente y nivel de recaudo',
+  },
   routes: {
     title: 'Rutas',
     subtitle: 'Rutas de envío con múltiples destinatarios y paquetes',
@@ -48,7 +56,7 @@ export const VIEW_META: Record<PanelAdminView, PanelAdminViewMeta> = {
   },
   settings: {
     title: '⚙️ Configuración',
-    subtitle: 'Emailing, variables globales y base de datos del sistema',
+    subtitle: 'Emailing, variables globales, menú y base de datos del sistema',
   },
 };
 

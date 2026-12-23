@@ -1,7 +1,9 @@
 from datetime import datetime, timezone
+from pathlib import Path
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
+from fastapi.responses import FileResponse
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -10,11 +12,31 @@ from app.auth.schemas import AuthenticatedUser
 from app.auth.security import get_current_user
 from app.chat.models import ChatMessageRecord, ChatReadRecord
 from app.chat.schemas import ChatMessageCreate, ChatMessageRead, ConversationRead
+from app.core.config import settings
+from app.core.storage import resolve_stored_path, stored_path_for
 from app.db.session import get_db
 from app.shipments.models import ShipmentRecord
 from app.shipments.visibility import exclude_route_packages
 
 router = APIRouter(tags=["chat"])
+
+MAX_VOICE_BYTES = 10 * 1024 * 1024
+MAX_VOICE_DURATION_MS = 30_000
+MAX_VOICE_MESSAGES_PER_ACTOR = 4
+AUDIO_MIME_EXTENSIONS = {
+    "audio/webm": ".webm",
+    "audio/ogg": ".ogg",
+    "audio/mp4": ".m4a",
+    "audio/x-m4a": ".m4a",
+    "audio/mpeg": ".mp3",
+    "audio/wav": ".wav",
+    "audio/x-wav": ".wav",
+    "audio/aac": ".aac",
+}
+
+
+def _voice_root() -> Path:
+    return (settings.storage_root_path / "chat-voice").resolve()
 
 
 def _shipment_uuid(shipment_id: str) -> UUID:
@@ -47,6 +69,10 @@ def _message_out(record: ChatMessageRecord, author: AppUser | None) -> ChatMessa
         author_role=role,
         body=record.body or "",
         attachments=record.attachments or [],
+        kind=record.kind or "text",
+        audio_mime_type=record.audio_mime_type,
+        audio_size_bytes=record.audio_size_bytes,
+        audio_duration_ms=record.audio_duration_ms,
         created_at=record.created_at,
     )
 
@@ -100,12 +126,141 @@ def send_shipment_message(
         author_id=author.id,
         body=body,
         attachments=[attachment.model_dump() for attachment in command.attachments],
+        kind="text",
         created_at=datetime.now(timezone.utc),
     )
     db.add(record)
     db.commit()
     db.refresh(record)
     return _message_out(record, author)
+
+
+@router.post(
+    "/shipments/{shipment_id}/messages/voice",
+    response_model=ChatMessageRead,
+    status_code=status.HTTP_201_CREATED,
+)
+async def send_shipment_voice_message(
+    shipment_id: str,
+    audio: UploadFile = File(...),
+    duration_ms: int = Form(...),
+    user: AuthenticatedUser = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    shipment = _shipment_for_user(db, user, shipment_id)
+    if shipment.estado == "CERRADO":
+        raise HTTPException(status_code=409, detail="El envío está cerrado y no admite nuevos mensajes")
+    author = db.get(AppUser, UUID(user.id))
+    if author is None or not author.is_active:
+        raise HTTPException(status_code=401, detail="Usuario inactivo o inexistente")
+    if duration_ms <= 0 or duration_ms > MAX_VOICE_DURATION_MS:
+        raise HTTPException(
+            status_code=422,
+            detail=f"La nota de voz debe durar entre 1 y {MAX_VOICE_DURATION_MS // 1000} segundos",
+        )
+    existing_voice_count = int(
+        db.scalar(
+            select(func.count())
+            .select_from(ChatMessageRecord)
+            .where(
+                ChatMessageRecord.shipment_id == shipment.id,
+                ChatMessageRecord.author_id == author.id,
+                ChatMessageRecord.kind == "voice",
+            )
+        )
+        or 0
+    )
+    if existing_voice_count >= MAX_VOICE_MESSAGES_PER_ACTOR:
+        raise HTTPException(
+            status_code=409,
+            detail=(
+                f"Ya alcanzaste el límite de {MAX_VOICE_MESSAGES_PER_ACTOR} "
+                "notas de voz en este envío"
+            ),
+        )
+
+    content_type = (audio.content_type or "").split(";", 1)[0].strip().lower()
+    extension = AUDIO_MIME_EXTENSIONS.get(content_type)
+    if extension is None:
+        raise HTTPException(
+            status_code=422,
+            detail="Formato de audio no permitido. Usa WEBM, OGG, MP4, MP3, WAV o AAC",
+        )
+
+    content = await audio.read(MAX_VOICE_BYTES + 1)
+    if not content:
+        raise HTTPException(status_code=422, detail="La nota de voz está vacía")
+    if len(content) > MAX_VOICE_BYTES:
+        raise HTTPException(status_code=413, detail="La nota de voz supera el límite de 10 MB")
+
+    message_id = uuid4()
+    now = datetime.now(timezone.utc)
+    voice_dir = (_voice_root() / str(shipment.id)).resolve()
+    if not voice_dir.is_relative_to(_voice_root()):
+        raise HTTPException(status_code=500, detail="No fue posible guardar la nota de voz")
+    voice_dir.mkdir(parents=True, exist_ok=True)
+    target_path = voice_dir / f"{message_id}{extension}"
+    try:
+        target_path.write_bytes(content)
+    except OSError as exc:
+        raise HTTPException(status_code=500, detail="No fue posible guardar la nota de voz") from exc
+
+    record = ChatMessageRecord(
+        id=message_id,
+        shipment_id=shipment.id,
+        author_id=author.id,
+        body="",
+        attachments=[],
+        kind="voice",
+        audio_path=stored_path_for(target_path),
+        audio_mime_type=content_type,
+        audio_size_bytes=len(content),
+        audio_duration_ms=duration_ms,
+        created_at=now,
+    )
+    db.add(record)
+    try:
+        db.commit()
+    except Exception:
+        db.rollback()
+        target_path.unlink(missing_ok=True)
+        raise
+    db.refresh(record)
+    return _message_out(record, author)
+
+
+@router.get("/shipments/{shipment_id}/messages/{message_id}/audio")
+def get_shipment_message_audio(
+    shipment_id: str,
+    message_id: str,
+    user: AuthenticatedUser = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    shipment = _shipment_for_user(db, user, shipment_id)
+    try:
+        message_uuid = UUID(message_id)
+    except (ValueError, AttributeError) as exc:
+        raise HTTPException(status_code=404, detail="Mensaje no encontrado") from exc
+    record = db.get(ChatMessageRecord, message_uuid)
+    if (
+        record is None
+        or record.shipment_id != shipment.id
+        or record.kind != "voice"
+        or not record.audio_path
+    ):
+        raise HTTPException(status_code=404, detail="Nota de voz no encontrada")
+    voice_root = _voice_root()
+    absolute_path = resolve_stored_path(record.audio_path).resolve()
+    if not absolute_path.is_relative_to(voice_root) or not absolute_path.is_file():
+        raise HTTPException(status_code=404, detail="Archivo de audio no disponible")
+    return FileResponse(
+        absolute_path,
+        media_type=record.audio_mime_type or "application/octet-stream",
+        headers={
+            "Content-Disposition": "inline",
+            "Cache-Control": "private, max-age=3600",
+        },
+    )
 
 
 @router.post("/shipments/{shipment_id}/messages/read", status_code=status.HTTP_204_NO_CONTENT)
@@ -174,7 +329,10 @@ def list_conversations(
         unread = int(db.scalar(unread_statement) or 0)
         preview = ""
         if last is not None:
-            preview = last.body.strip() or ("📎 Adjunto" if last.attachments else "")
+            if last.kind == "voice":
+                preview = "🎤 Nota de voz"
+            else:
+                preview = last.body.strip() or ("📎 Adjunto" if last.attachments else "")
         conversations.append(
             ConversationRead(
                 shipment_id=str(shipment.id),

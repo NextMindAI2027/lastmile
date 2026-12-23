@@ -14,7 +14,12 @@ from app.auth.models import AccountType, AppUser
 from app.auth.schemas import AuthenticatedUser
 from app.auth.security import get_current_user
 from app.chat.models import ChatMessageRecord
-from app.commissions.models import CommissionAccount, CommissionSettlement, CommissionSettlementItem
+from app.commissions.models import (
+    CommissionAccount,
+    CommissionSettlement,
+    CommissionSettlementItem,
+    CommissionVasUsage,
+)
 from app.db.session import get_db
 from app.locations.models import City, Country
 from app.main import app
@@ -105,6 +110,7 @@ class ShippingRouteEndpointTests(unittest.TestCase):
             CommissionAccount.__table__,
             CommissionSettlement.__table__,
             CommissionSettlementItem.__table__,
+            CommissionVasUsage.__table__,
         ):
             table.create(self.engine)
         self.Session = sessionmaker(bind=self.engine, expire_on_commit=False)
@@ -411,6 +417,95 @@ class ShippingRouteEndpointTests(unittest.TestCase):
         published = self.client.post(f"/api/v1/shipping-routes/{route['id']}/publish")
         self.assertEqual(200, published.status_code, published.text)
         self.assertEqual("EN_PUJA", published.json()["status"])
+
+    def test_create_and_append_route_persist_declared_value_per_package(self) -> None:
+        self._as(SENDER)
+        payload = self._route_payload(publish=False)
+        payload["recipients"][0]["packages"] = [
+            {
+                "description": "Paquete A1",
+                "cargo_nature": "Paquetería",
+                "weight_kg": 10,
+                "declared_value": 500000,
+                "declared_value_currency": "COP",
+            },
+            {
+                "description": "Paquete A2",
+                "cargo_nature": "Paquetería",
+                "weight_kg": 10,
+                "declared_value": 333333.33,
+                "declared_value_currency": "COP",
+            },
+        ]
+        created = self.client.post("/api/v1/shipping-routes", json=payload)
+        self.assertEqual(201, created.status_code, created.text)
+        route = created.json()
+
+        appended = self.client.post(
+            f"/api/v1/shipping-routes/{route['id']}/recipients",
+            json={
+                "recipient_name": "Otro Destinatario",
+                "recipient_email": "other@routecheck.test",
+                "recipient_phone": "3001111111",
+                "address": {
+                    "country_code": "CO",
+                    "department": "Cundinamarca",
+                    "city": "Bogota",
+                    "address_line": "Calle 45 # 10-20",
+                },
+                "packages": [
+                    {
+                        "description": "Paquete B1",
+                        "cargo_nature": "Paquetería",
+                        "weight_kg": 7.5,
+                        "declared_value": 250000,
+                        "declared_value_currency": "COP",
+                    },
+                    {
+                        "description": "Paquete B2",
+                        "cargo_nature": "Paquetería",
+                        "weight_kg": 7.5,
+                        "declared_value": 125000.50,
+                        "declared_value_currency": "COP",
+                    },
+                ],
+            },
+        )
+        self.assertEqual(200, appended.status_code, appended.text)
+        appended_route = appended.json()
+        self.assertEqual(2, appended_route["total_recipients"])
+        self.assertEqual(4, appended_route["total_packages"])
+
+        with self.Session() as db:
+            rows = list(
+                db.execute(
+                    select(
+                        ShipmentRecord.descripcion_contenido,
+                        ShipmentRecord.peso_kg,
+                        ShipmentRecord.dir_recogida,
+                        ShipmentContact.declared_value_amount,
+                        ShipmentContact.declared_value_currency,
+                    )
+                    .join(ShipmentContact, ShipmentContact.shipment_id == ShipmentRecord.id)
+                    .where(ShipmentRecord.remitente_id == SENDER_ID)
+                )
+            )
+        stored = {row[0]: row for row in rows}
+        expected = {
+            "Paquete A1": (Decimal("500000.00"), Decimal("10")),
+            "Paquete A2": (Decimal("333333.33"), Decimal("10")),
+            "Paquete B1": (Decimal("250000.00"), Decimal("7.5")),
+            "Paquete B2": (Decimal("125000.50"), Decimal("7.5")),
+        }
+        self.assertEqual(len(expected), len(stored))
+        for description, (amount, weight) in expected.items():
+            row = stored[description]
+            self.assertEqual(amount, Decimal(str(row[3])))
+            self.assertEqual("COP", row[4])
+            self.assertEqual(weight, Decimal(str(row[1])))
+            self.assertIn("Calle 100 # 15-20", row[2])
+            self.assertNotIn("Carrera 15 # 20-30", row[2])
+            self.assertNotIn("Calle 45 # 10-20", row[2])
 
     def test_append_route_recipient_is_blocked_after_first_bid(self) -> None:
         route = self._create_route()
@@ -894,6 +989,245 @@ class ShippingRouteEndpointTests(unittest.TestCase):
             stored_bid = db.get(ShippingRouteBid, UUID(bid["id"]))
             self.assertIsNotNone(stored_bid)
             self.assertEqual("LIBERADA", stored_bid.status)
+
+
+    def test_group_pickup_qr_supports_individual_package_evidence(self) -> None:
+        route = self._create_route()
+        self._accept(route)
+        route_id = route["id"]
+        recipient = route["recipients"][0]
+        package_a, package_b = recipient["packages"]
+        shipment_a = package_a["shipment_id"]
+        shipment_b = package_b["shipment_id"]
+
+        self._as(SENDER)
+        evidence = self.client.post(
+            f"/api/v1/shipments/{shipment_a}/evidencia-recogida",
+            json={
+                "photo_data_url": "data:image/png;base64,AAAA",
+                "latitude": 4.6521,
+                "longitude": -74.0512,
+                "accuracy_m": 12,
+            },
+        )
+        self.assertEqual(200, evidence.status_code, evidence.text)
+
+        token_response = self.client.post(
+            f"/api/v1/shipping-routes/{route_id}/recipients/{recipient['id']}/pickup-qr",
+            json={"shipment_ids": [shipment_a]},
+        )
+        self.assertEqual(200, token_response.status_code, token_response.text)
+        token_a = token_response.json()["token"]
+
+        self._as(CARRIER)
+        pickup_a = self.client.post(
+            "/api/v1/shipments/recoger-grupal",
+            json={
+                "route_id": route_id,
+                "recipient_id": recipient["id"],
+                "shipment_ids": [shipment_a],
+                "carrier_id": str(CARRIER_ID),
+                "group_code": f"{route['code']}-P1-A",
+                "token": token_a,
+            },
+        )
+        self.assertEqual(200, pickup_a.status_code, pickup_a.text)
+        self.assertEqual(["EN_TRANSITO"], [item["status"] for item in pickup_a.json()])
+
+        with self.Session() as db:
+            self.assertEqual("EN_TRANSITO", db.get(ShipmentRecord, UUID(shipment_a)).estado)
+            self.assertEqual("PENDIENTE_RECOGIDA", db.get(ShipmentRecord, UUID(shipment_b)).estado)
+
+        self._as(SENDER)
+        evidence_b = self.client.post(
+            f"/api/v1/shipments/{shipment_b}/evidencia-recogida",
+            json={
+                "photo_data_url": "data:image/png;base64,BBBB",
+                "latitude": 4.6521,
+                "longitude": -74.0512,
+            },
+        )
+        self.assertEqual(200, evidence_b.status_code, evidence_b.text)
+        single_qr = self.client.post(f"/api/v1/shipments/{shipment_b}/pickup-qr")
+        self.assertEqual(200, single_qr.status_code, single_qr.text)
+
+        self._as(CARRIER)
+        pickup_b = self.client.post(
+            f"/api/v1/shipments/{shipment_b}/recoger",
+            json={
+                "code": str(UUID(shipment_b)).split("-", 1)[0].upper(),
+                "token": single_qr.json()["token"],
+                "carrier_id": str(CARRIER_ID),
+            },
+        )
+        self.assertEqual(200, pickup_b.status_code, pickup_b.text)
+        self.assertEqual("EN_TRANSITO", pickup_b.json()["status"])
+
+        self._as(SENDER)
+        current = next(
+            item for item in self.client.get("/api/v1/shipping-routes").json()
+            if item["id"] == route_id
+        )
+        self.assertEqual("EN_TRANSITO", current["status"])
+        self.assertTrue(all(pkg["status"] == "EN_TRANSITO" for pkg in current["recipients"][0]["packages"]))
+
+    def test_partial_group_pickup_rejects_package_from_other_stop(self) -> None:
+        route = self._create_two_recipient_route()
+        self._accept(route)
+        stop_a, stop_b = route["recipients"]
+        shipment_b = stop_b["packages"][0]["shipment_id"]
+        self._as(SENDER)
+        evidence = self.client.post(
+            f"/api/v1/shipments/{shipment_b}/evidencia-recogida",
+            json={"photo_data_url": "data:image/png;base64,AAAA", "latitude": 4.6521, "longitude": -74.0512},
+        )
+        self.assertEqual(200, evidence.status_code, evidence.text)
+        response = self.client.post(
+            f"/api/v1/shipping-routes/{route['id']}/recipients/{stop_a['id']}/pickup-qr",
+            json={"shipment_ids": [shipment_b]},
+        )
+        self.assertEqual(409, response.status_code)
+
+
+    def test_multi_recipient_route_supports_group_and_individual_delivery(self) -> None:
+        payload = self._route_payload()
+        payload["recipients"] = [
+            {
+                "recipient_name": "Destinatario Ruta",
+                "recipient_email": "recipient@routecheck.test",
+                "recipient_phone": "3007654321",
+                "address": {
+                    "country_code": "CO",
+                    "department": "Cundinamarca",
+                    "city": "Bogota",
+                    "address_line": "Carrera 15 # 20-30",
+                },
+                "packages": [
+                    {"description": "Parada A paquete 1", "cargo_nature": "Paquetería", "weight_kg": 5},
+                    {"description": "Parada A paquete 2", "cargo_nature": "Paquetería", "weight_kg": 6},
+                ],
+            },
+            {
+                "recipient_name": "Otro Destinatario",
+                "recipient_email": "other@routecheck.test",
+                "recipient_phone": "3001111111",
+                "address": {
+                    "country_code": "CO",
+                    "department": "Cundinamarca",
+                    "city": "Bogota",
+                    "address_line": "Calle 45 # 10-20",
+                },
+                "packages": [
+                    {"description": "Parada B paquete 1", "cargo_nature": "Paquetería", "weight_kg": 7},
+                    {"description": "Parada B paquete 2", "cargo_nature": "Paquetería", "weight_kg": 8},
+                ],
+            },
+        ]
+        self._as(SENDER)
+        created = self.client.post("/api/v1/shipping-routes", json=payload)
+        self.assertEqual(201, created.status_code, created.text)
+        route = created.json()
+        self.assertEqual(2, route["total_recipients"])
+        self.assertEqual(4, route["total_packages"])
+        self._accept(route)
+
+        stop_a, stop_b = route["recipients"]
+        ids_a = [pkg["shipment_id"] for pkg in stop_a["packages"]]
+        ids_b = [pkg["shipment_id"] for pkg in stop_b["packages"]]
+
+        for stop, shipment_ids in ((stop_a, ids_a), (stop_b, ids_b)):
+            token = self._issue_pickup_token(route["id"], stop["id"], shipment_ids)
+            self._as(CARRIER)
+            pickup = self.client.post(
+                "/api/v1/shipments/recoger-grupal",
+                json={
+                    "route_id": route["id"],
+                    "recipient_id": stop["id"],
+                    "shipment_ids": shipment_ids,
+                    "carrier_id": str(CARRIER_ID),
+                    "group_code": f"{route['code']}-{stop['name']}",
+                    "token": token,
+                },
+            )
+            self.assertEqual(200, pickup.status_code, pickup.text)
+            self.assertTrue(all(item["status"] == "EN_TRANSITO" for item in pickup.json()))
+
+        self._as(RECIPIENT)
+        delivered_a = self.client.post(
+            "/api/v1/shipments/entregar-grupal",
+            json={
+                "route_id": route["id"],
+                "recipient_id": stop_a["id"],
+                "shipment_ids": ids_a,
+                "observacion": "Parada A entregada completa",
+                "checklist": RECEPTION_CHECKLIST,
+                "signature_data_url": RECEPTION_SIGNATURE,
+                "photo_data_urls": ["data:image/png;base64,AAAA"],
+            },
+        )
+        self.assertEqual(200, delivered_a.status_code, delivered_a.text)
+        self.assertTrue(all(item["status"] == "ENTREGADO" for item in delivered_a.json()))
+        with self.Session() as db:
+            for shipment_id in ids_a:
+                shipment = db.get(ShipmentRecord, UUID(shipment_id))
+                self.assertEqual("ENTREGADO", shipment.estado)
+                photos = db.scalars(
+                    select(ShipmentAttachment).where(
+                        ShipmentAttachment.shipment_id == UUID(shipment_id),
+                        ShipmentAttachment.kind == "foto",
+                    )
+                ).all()
+                self.assertGreaterEqual(len(photos), 1)
+
+        self._as(OTHER_RECIPIENT)
+        first_b = self.client.post(
+            "/api/v1/shipments/entregar-grupal",
+            json={
+                "route_id": route["id"],
+                "recipient_id": stop_b["id"],
+                "shipment_ids": [ids_b[0]],
+                "observacion": "Primer paquete parada B",
+                "checklist": RECEPTION_CHECKLIST,
+                "signature_data_url": RECEPTION_SIGNATURE,
+            },
+        )
+        self.assertEqual(200, first_b.status_code, first_b.text)
+        self.assertEqual("ENTREGADO", first_b.json()[0]["status"])
+        with self.Session() as db:
+            self.assertEqual("ENTREGADO", db.get(ShipmentRecord, UUID(ids_b[0])).estado)
+            self.assertEqual("EN_TRANSITO", db.get(ShipmentRecord, UUID(ids_b[1])).estado)
+
+        self._as(SENDER)
+        partial = next(
+            item for item in self.client.get("/api/v1/shipping-routes").json()
+            if item["id"] == route["id"]
+        )
+        self.assertEqual("EN_TRANSITO", partial["status"])
+        self.assertEqual("ENTREGADO", partial["recipients"][0]["status"])
+        self.assertEqual("EN_TRANSITO", partial["recipients"][1]["status"])
+
+        self._as(OTHER_RECIPIENT)
+        second_b = self.client.post(
+            "/api/v1/shipments/entregar-grupal",
+            json={
+                "route_id": route["id"],
+                "recipient_id": stop_b["id"],
+                "shipment_ids": [ids_b[1]],
+                "observacion": "Segundo paquete parada B",
+                "checklist": RECEPTION_CHECKLIST,
+                "signature_data_url": RECEPTION_SIGNATURE,
+            },
+        )
+        self.assertEqual(200, second_b.status_code, second_b.text)
+        self.assertEqual("ENTREGADO", second_b.json()[0]["status"])
+
+        self._as(SENDER)
+        completed = next(
+            item for item in self.client.get("/api/v1/shipping-routes").json()
+            if item["id"] == route["id"]
+        )
+        self.assertEqual("ENTREGADO", completed["status"])
+        self.assertTrue(all(recipient["status"] == "ENTREGADO" for recipient in completed["recipients"]))
 
 
 if __name__ == "__main__":

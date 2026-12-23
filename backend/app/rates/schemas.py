@@ -95,3 +95,26 @@ class RateSettingsRead(RateModel):
     schema_version: int | None = None
     updated_at: datetime | None = None
     updated_by: str | None = None
+
+
+class UserRateItemOut(BaseModel):
+    id: str
+    category: RateCategory
+    name: str
+    value: float
+    type: ChargeType
+    desc: str = ""
+    active: bool = True
+    free_limit: int = 0
+    source: Literal["assigned", "default"]
+
+
+class UserRatesRead(BaseModel):
+    configured: bool
+    usage: RateUsage
+    account: RateAccount
+    currency: Literal["USD", "COP"]
+    trm: float
+    trm_source: TrmSource
+    trm_last_update: str | None = None
+    items: list[UserRateItemOut]

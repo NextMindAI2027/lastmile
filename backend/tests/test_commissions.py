@@ -8,6 +8,7 @@ from pathlib import Path
 from unittest.mock import patch
 from uuid import UUID, uuid4
 
+from fastapi import HTTPException
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session, sessionmaker
@@ -16,15 +17,22 @@ from sqlalchemy.pool import StaticPool
 from app.auth.models import AccountType, AppUser
 from app.auth.schemas import AuthenticatedUser
 from app.auth.security import get_current_user
+from app.commissions.finance_service import (
+    build_finance_dashboard,
+    create_commission_collection,
+)
 from app.commissions.models import (
     CommissionAccount,
+    CommissionCollection,
     CommissionSettlement,
     CommissionSettlementItem,
     CommissionVasUsage,
 )
+from app.commissions.schemas import CommissionCollectionCreate
 from app.commissions.service import (
     ensure_commission_account,
     record_vas_usage,
+    reliquidate_standard_freight_commissions,
     serialize_account,
     settle_shipment_commissions,
 )
@@ -42,6 +50,7 @@ from app.shipments.receipt import build_receipt_pdf, build_shipment_receipt
 SENDER_ID = UUID("11111111-1111-4111-8111-111111111111")
 CARRIER_ID = UUID("22222222-2222-4222-8222-222222222222")
 RECIPIENT_ID = UUID("33333333-3333-4333-8333-333333333333")
+ADMIN_ID = UUID("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa")
 
 
 VAS_TARIFFS = [
@@ -223,6 +232,7 @@ class CommissionSettlementTests(unittest.TestCase):
             AppUser.__table__,
             RateManagementSettings.__table__,
             CommissionAccount.__table__,
+            CommissionCollection.__table__,
             CommissionSettlement.__table__,
             CommissionSettlementItem.__table__,
             CommissionVasUsage.__table__,
@@ -378,6 +388,186 @@ class CommissionSettlementTests(unittest.TestCase):
             self.assertEqual("Envío estándar", settlement.items[0].tariff_name)
             pdf = build_receipt_pdf(receipt, db)
             self.assertTrue(pdf.startswith(b"%PDF"))
+
+    def test_reliquidates_standard_freight_commissions_to_configured_percentage(self) -> None:
+        assignments = {
+            str(SENDER_ID): ["comision|t-standard"],
+            str(CARRIER_ID): ["comision|t-standard"],
+        }
+        fixed_tariff = [
+            {"id": "t-standard", "name": "Envío estándar", "value": 2.0, "type": "fijo", "desc": "", "active": True},
+        ]
+        percentage_tariff = [
+            {"id": "t-standard", "name": "Envío estándar", "value": 4.0, "type": "porcentaje", "desc": "", "active": True},
+        ]
+        with self.Session() as db:
+            db.add_all(
+                [
+                    make_user(SENDER_ID, role="remitente", email="sender@example.com", account_type_id=2),
+                    make_user(CARRIER_ID, role="transportista", email="carrier@example.com", account_type_id=2),
+                    make_user(RECIPIENT_ID, role="destinatario", email="recipient@example.com", account_type_id=1),
+                    RateManagementSettings(
+                        id=1,
+                        state=make_state(tariffs=fixed_tariff, assignments=assignments),
+                    ),
+                ]
+            )
+            shipment = self._seed_shipment(
+                db,
+                price=Decimal("58000.00"),
+                payment_timing="pago_recogida",
+            )
+            db.commit()
+
+            created = settle_shipment_commissions(db, shipment, "pickup")
+            db.commit()
+            self.assertEqual(2, len(created))
+
+            settings = db.get(RateManagementSettings, 1)
+            settings.state = make_state(tariffs=percentage_tariff, assignments=assignments)
+            db.commit()
+
+            summary = reliquidate_standard_freight_commissions(db)
+            db.commit()
+
+            self.assertEqual(2, summary.settlements_updated)
+            self.assertEqual(2, summary.items_updated)
+            self.assertEqual(Decimal("16000.00"), summary.previous_total)
+            self.assertEqual(Decimal("4640.00"), summary.new_total)
+            self.assertEqual(Decimal("-11360.00"), summary.balance_adjustment)
+
+            for user_id in (SENDER_ID, CARRIER_ID):
+                account = db.scalar(
+                    select(CommissionAccount).where(CommissionAccount.user_id == user_id)
+                )
+                self.assertEqual(Decimal("2320.00"), account.balance)
+                settlement = db.scalar(
+                    select(CommissionSettlement).where(CommissionSettlement.user_id == user_id)
+                )
+                self.assertEqual(Decimal("2320.00"), settlement.total_amount)
+                item = db.scalar(
+                    select(CommissionSettlementItem).where(
+                        CommissionSettlementItem.settlement_id == settlement.id
+                    )
+                )
+                self.assertEqual("porcentaje", item.tariff_type)
+                self.assertEqual(Decimal("4"), item.tariff_value)
+                self.assertEqual(Decimal("2320.00"), item.applied_amount)
+
+            again = reliquidate_standard_freight_commissions(db)
+            db.commit()
+            self.assertEqual(0, again.settlements_updated)
+            self.assertEqual(0, again.items_updated)
+            self.assertEqual(Decimal("0.00"), again.balance_adjustment)
+            for user_id in (SENDER_ID, CARRIER_ID):
+                account = db.scalar(
+                    select(CommissionAccount).where(CommissionAccount.user_id == user_id)
+                )
+                self.assertEqual(Decimal("2320.00"), account.balance)
+
+    def test_finance_dashboard_and_collection_ledger(self) -> None:
+        assignments = {
+            str(SENDER_ID): ["comision|t-standard"],
+            str(CARRIER_ID): ["comision|t-standard"],
+        }
+        percentage_tariff = [
+            {"id": "t-standard", "name": "Envío estándar", "value": 4.0, "type": "porcentaje", "desc": "", "active": True},
+        ]
+        with self.Session() as db:
+            db.add_all(
+                [
+                    make_user(SENDER_ID, role="remitente", email="sender@example.com", account_type_id=2),
+                    make_user(CARRIER_ID, role="transportista", email="carrier@example.com", account_type_id=2),
+                    make_user(RECIPIENT_ID, role="destinatario", email="recipient@example.com", account_type_id=1),
+                    RateManagementSettings(
+                        id=1,
+                        state=make_state(tariffs=percentage_tariff, assignments=assignments),
+                    ),
+                ]
+            )
+            shipment = self._seed_shipment(
+                db,
+                price=Decimal("100000.00"),
+                payment_timing="pago_recogida",
+            )
+            db.commit()
+
+            self.assertEqual(2, len(settle_shipment_commissions(db, shipment, "pickup")))
+            db.commit()
+
+            dashboard = build_finance_dashboard(db)
+            self.assertEqual(Decimal("8000.00"), dashboard.billed_total)
+            self.assertEqual(Decimal("0.00"), dashboard.collected_total)
+            self.assertEqual(Decimal("8000.00"), dashboard.outstanding_total)
+            self.assertEqual(Decimal("0.00"), dashboard.collection_rate)
+            self.assertEqual(Decimal("100.00"), dashboard.portfolio_level)
+            self.assertEqual(Decimal("8000.00"), dashboard.freight_total)
+            self.assertEqual(Decimal("0.00"), dashboard.vas_total)
+            self.assertEqual(2, dashboard.accounts_with_debt)
+            self.assertEqual(Decimal("8000.00"), dashboard.aging[0].amount)
+            self.assertEqual("Envío estándar", dashboard.by_tariff[0].tariff_name)
+            self.assertEqual(Decimal("8000.00"), dashboard.by_tariff[0].applied_total)
+
+            sender_account = db.scalar(
+                select(CommissionAccount).where(CommissionAccount.user_id == SENDER_ID)
+            )
+            collection = create_commission_collection(
+                db,
+                sender_account.id,
+                CommissionCollectionCreate(
+                    amount=Decimal("1500.00"),
+                    method="transferencia",
+                    reference="TRX-001",
+                ),
+                admin_id=str(ADMIN_ID),
+            )
+            db.commit()
+            self.assertEqual("remitente", collection.user_role)
+            self.assertEqual("transferencia", collection.method)
+
+            dashboard = build_finance_dashboard(db)
+            self.assertEqual(Decimal("1500.00"), dashboard.collected_total)
+            self.assertEqual(Decimal("6500.00"), dashboard.outstanding_total)
+            self.assertEqual(Decimal("18.75"), dashboard.collection_rate)
+            self.assertEqual(Decimal("81.25"), dashboard.portfolio_level)
+            self.assertEqual(1, dashboard.collections_count)
+            sender_summary = next(
+                row for row in dashboard.accounts if row.user_id == str(SENDER_ID)
+            )
+            self.assertEqual(Decimal("1500.00"), sender_summary.collected_total)
+            self.assertEqual(Decimal("2500.00"), sender_summary.outstanding_total)
+
+            with self.assertRaises(HTTPException) as context:
+                create_commission_collection(
+                    db,
+                    sender_account.id,
+                    CommissionCollectionCreate(amount=Decimal("3000.00")),
+                    admin_id=str(ADMIN_ID),
+                )
+            self.assertEqual(409, context.exception.status_code)
+
+            create_commission_collection(
+                db,
+                sender_account.id,
+                CommissionCollectionCreate(amount=Decimal("2500.00")),
+                admin_id=str(ADMIN_ID),
+            )
+            db.commit()
+            dashboard = build_finance_dashboard(db)
+            self.assertEqual(Decimal("4000.00"), dashboard.collected_total)
+            self.assertEqual(Decimal("4000.00"), dashboard.outstanding_total)
+            self.assertEqual(Decimal("50.00"), dashboard.collection_rate)
+            self.assertEqual(Decimal("50.00"), dashboard.portfolio_level)
+            self.assertEqual(1, dashboard.accounts_with_debt)
+
+            with self.assertRaises(HTTPException) as context:
+                create_commission_collection(
+                    db,
+                    sender_account.id,
+                    CommissionCollectionCreate(amount=Decimal("1.00")),
+                    admin_id=str(ADMIN_ID),
+                )
+            self.assertEqual(409, context.exception.status_code)
 
     def test_suspended_account_does_not_receive_new_settlements(self) -> None:
         with self.Session() as db:

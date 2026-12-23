@@ -4,17 +4,19 @@ import { useNavigate } from 'react-router-dom';
 import UploadFiles, { type UploadFilesHandle } from '../../uploadfiles/components/UploadFiles';
 import AddressStandardWarning from '../../address/components/AddressStandardWarning';
 import '../../address/components/address-field.css';
-import { findDepartmentForCity, validateAddress } from '../../address/models/address.model';
+import {
+  ADDRESS_STANDARD_MESSAGE,
+  findDepartmentForCity,
+  validateAddress,
+} from '../../address/models/address.model';
 import Location from '../../location/components/Location';
 import type { LocationValue } from '../../location/models/location.model';
 import {
-  appendShippingRouteRecipient,
   createShippingRoute,
   getMyProfile,
   getSession,
   getVisibleShipments,
   lookupRecipient,
-  publishShippingRoute,
   uploadShipmentAttachment,
   type ShipmentAttachmentUpload,
   type ShippingRoutePackageInput,
@@ -22,6 +24,8 @@ import {
   type VisibleShipment,
 } from '../../../services/auth';
 import { PHONE_VALIDATION_MESSAGE, isValidPhone, sanitizePhoneInput } from '../../../utils/phone';
+import { formatCop, formatCopInput, parseCopInput, splitCopAmount } from '../../../utils/currency';
+import FloatingField from '../../../shared/components/FloatingField';
 import './shippingroute.css';
 
 const STEPS = [
@@ -49,12 +53,7 @@ const EMPTY_PACKAGE: PackageDraft = {
   width: '',
   height: '',
   declaredValue: '',
-  paquetesIguales: '0',
-};
-
-type RoutePackageDraft = ShippingRoutePackageInput & {
-  localId: string;
-  attachments: ShipmentAttachmentUpload[];
+  paquetesIguales: '',
 };
 
 type RecipientDraft = {
@@ -66,6 +65,25 @@ type RecipientDraft = {
   address: string;
   distance: string;
 };
+
+type RoutePackageDraft = ShippingRoutePackageInput & {
+  localId: string;
+  attachments: ShipmentAttachmentUpload[];
+  recipient?: RecipientDraft;
+};
+
+type RecipientModalTarget = 'shared' | string;
+
+function recipientIdentity(recipient: RecipientDraft): string {
+  return [
+    recipient.name.trim(),
+    recipient.email.trim().toLowerCase(),
+    recipient.phone.trim(),
+    recipient.department.trim(),
+    recipient.city.trim(),
+    recipient.address.trim(),
+  ].join('|').toLowerCase();
+}
 
 const EMPTY_RECIPIENT: RecipientDraft = {
   name: '',
@@ -127,14 +145,17 @@ export default function ShippingRoutePage() {
   const skipLocationPrompt = useRef(false);
   const [packageDraft, setPackageDraft] = useState<PackageDraft>(EMPTY_PACKAGE);
   const [packages, setPackages] = useState<RoutePackageDraft[]>([]);
+  const [sameRecipient, setSameRecipient] = useState(false);
+  const [sharedRecipient, setSharedRecipient] = useState<RecipientDraft | null>(null);
   const [recipient, setRecipient] = useState<RecipientDraft>(EMPTY_RECIPIENT);
+  const [recipientModalTarget, setRecipientModalTarget] = useState<RecipientModalTarget | null>(null);
+  const [recipientModalError, setRecipientModalError] = useState('');
+  const [recipientModalSaving, setRecipientModalSaving] = useState(false);
   const [payment, setPayment] = useState({
     timing: 'contra_entrega' as 'contra_entrega' | 'pago_recogida',
     method: 'efectivo' as 'efectivo' | 'transferencia',
     provider: 'nequi' as 'nequi' | 'daviplata' | 'otros',
   });
-  const [routeId, setRouteId] = useState<string | null>(null);
-  const [routeCode, setRouteCode] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [fieldErrors, setFieldErrors] = useState<Record<string, boolean>>({});
@@ -144,7 +165,6 @@ export default function ShippingRoutePage() {
   const [previousShipments, setPreviousShipments] = useState<VisibleShipment[]>([]);
   const [previousLoading, setPreviousLoading] = useState(false);
   const [previousError, setPreviousError] = useState('');
-  const [askAnotherRecipient, setAskAnotherRecipient] = useState(false);
 
   const markFieldErrors = (keys: string[]) => {
     if (keys.length === 0) return;
@@ -226,12 +246,14 @@ export default function ShippingRoutePage() {
   const updatePackageDraft = (key: keyof PackageDraft, value: string) => {
     const errorKeyByPackage: Partial<Record<keyof PackageDraft, string>> = {
       description: 'packageDescription',
+      declaredValue: 'packageDeclaredValue',
       weight: 'packageWeight',
       paquetesIguales: 'packageQuantity',
     };
     const errorKey = errorKeyByPackage[key];
     if (errorKey) clearFieldError(errorKey);
-    setPackageDraft(current => ({ ...current, [key]: value }));
+    const nextValue = key === 'declaredValue' ? formatCopInput(value) : value;
+    setPackageDraft(current => ({ ...current, [key]: nextValue }));
   };
 
   const handleSenderAddressValidated = (value: LocationValue) => {
@@ -348,6 +370,14 @@ export default function ShippingRoutePage() {
   };
 
   const attachmentPackage = packages.find(item => item.localId === attachmentPackageId) || null;
+  const declaredValueTotalPreview = parseCopInput(packageDraft.declaredValue);
+  const equalPackagesPreview = Number(packageDraft.paquetesIguales);
+  const declaredValuePerPackagePreview = declaredValueTotalPreview != null
+    && Number.isInteger(equalPackagesPreview)
+    && equalPackagesPreview >= 1
+    && equalPackagesPreview <= 10
+    ? splitCopAmount(declaredValueTotalPreview, equalPackagesPreview)[0] ?? null
+    : null;
 
   useEffect(() => {
     if (!attachmentPackageId) return;
@@ -357,6 +387,34 @@ export default function ShippingRoutePage() {
       document.body.style.overflow = previousOverflow;
     };
   }, [attachmentPackageId]);
+
+  const openRecipientModal = (target: RecipientModalTarget) => {
+    const existing = target === 'shared'
+      ? sharedRecipient ?? packages.find(item => item.recipient)?.recipient ?? null
+      : packages.find(item => item.localId === target)?.recipient ?? null;
+    setRecipient(existing ? { ...existing } : { ...EMPTY_RECIPIENT });
+    setRecipientAddressStandardized(Boolean(existing));
+    setFieldErrors({});
+    setRecipientModalError('');
+    setRecipientModalTarget(target);
+  };
+
+  const closeRecipientModal = () => {
+    if (recipientModalSaving) return;
+    setRecipientModalTarget(null);
+    setRecipientModalError('');
+    setFieldErrors({});
+  };
+
+  const handleSameRecipientChange = (checked: boolean) => {
+    setSameRecipient(checked);
+    setError('');
+    if (checked) {
+      if (packages.length > 0) openRecipientModal('shared');
+      return;
+    }
+    setSharedRecipient(null);
+  };
 
   const validatePackage = (): string | null => {
     if (!packageDraft.description.trim()) return 'Describe el contenido del paquete.';
@@ -383,30 +441,42 @@ export default function ShippingRoutePage() {
       return;
     }
     const weight = toNumber(packageDraft.weight) || 0;
+    const totalDeclaredValue = parseCopInput(packageDraft.declaredValue);
+    const declaredValues = totalDeclaredValue != null
+      ? splitCopAmount(totalDeclaredValue, quantity)
+      : null;
     const baseDescription = packageDraft.description.trim();
-    const basePackage = {
+    const basePackage: ShippingRoutePackageInput = {
       description: baseDescription,
       weight_kg: weight,
-      declared_value: toNumber(packageDraft.declaredValue),
       declared_value_currency: 'COP',
       dimension_length_cm: toNumber(packageDraft.length),
       dimension_width_cm: toNumber(packageDraft.width),
       dimension_height_cm: toNumber(packageDraft.height),
     };
     const startSequence = packageSequenceRef.current + 1;
+    const inheritedRecipient = sameRecipient ? sharedRecipient : null;
     const newPackages = Array.from({ length: quantity }, (_, index) => ({
       ...basePackage,
+      declared_value: declaredValues?.[index],
       description: `Paquete Nro. ${startSequence + index} - ${baseDescription}`,
       localId: typeof crypto !== 'undefined' && crypto.randomUUID
         ? crypto.randomUUID()
         : `${Date.now()}-${Math.random()}`,
       attachments: [],
+      recipient: inheritedRecipient ? { ...inheritedRecipient } : undefined,
     }));
     packageSequenceRef.current += quantity;
     setPackages(current => [...current, ...newPackages]);
     setPackageDraft(EMPTY_PACKAGE);
     setFieldErrors({});
     setError('');
+    if (sameRecipient && !inheritedRecipient) {
+      setRecipient({ ...EMPTY_RECIPIENT });
+      setRecipientAddressStandardized(false);
+      setRecipientModalError('');
+      setRecipientModalTarget('shared');
+    }
   };
 
   const confirmRemovePackage = () => {
@@ -461,6 +531,7 @@ export default function ShippingRoutePage() {
     }));
     setRecipientAddressStandardized(false);
     setFieldErrors({});
+    setRecipientModalError('');
     setPreviousOpen(false);
   };
 
@@ -502,46 +573,29 @@ export default function ShippingRoutePage() {
         return false;
       }
     }
-    if (currentStep === 2 && packages.length === 0) {
-      const missingFields: string[] = [];
-      if (!packageDraft.description.trim()) missingFields.push('packageDescription');
-      const weight = toNumber(packageDraft.weight);
-      if (!weight || weight <= 0) missingFields.push('packageWeight');
-      markFieldErrors(missingFields);
-      setError('Adiciona al menos un paquete para el destinatario.');
-      return false;
-    }
-    if (currentStep === 4) {
-      const missingFields: string[] = [];
-      const recipientPhoneValue = recipient.phone.trim();
-      if (!recipient.name.trim()) missingFields.push('recipientName');
-      if (!recipient.email.trim()) missingFields.push('recipientEmail');
-      if (recipientPhoneValue && !isValidPhone(recipientPhoneValue)) missingFields.push('recipientPhone');
-      if (!recipient.department.trim() || !recipient.city.trim() || !recipient.address.trim()) {
-        missingFields.push('recipientAddress');
-      }
-      if (missingFields.length > 0) {
+    if (currentStep === 2) {
+      if (packages.length === 0) {
+        const missingFields: string[] = [];
+        if (!packageDraft.description.trim()) missingFields.push('packageDescription');
+        const weight = toNumber(packageDraft.weight);
+        if (!weight || weight <= 0) missingFields.push('packageWeight');
         markFieldErrors(missingFields);
-        setError(
-          missingFields.includes('recipientName')
-            ? 'Ingresa el nombre del destinatario.'
-            : missingFields.includes('recipientEmail')
-              ? 'Ingresa el correo del destinatario.'
-              : missingFields.includes('recipientPhone')
-                ? PHONE_VALIDATION_MESSAGE
-                : 'Completa la dirección de entrega del destinatario.',
-        );
+        setError('Adiciona al menos un paquete.');
         return false;
       }
-      if (!validateAddress(recipient.address).isValid) {
-        markFieldErrors(['recipientAddress']);
-        showStandardizeWarning('recipient');
+      if (packages.some(item => !item.recipient)) {
+        setError('Adiciona el destinatario a todos los paquetes.');
         return false;
       }
-      if (!recipientAddressStandardized) {
-        markFieldErrors(['recipientAddress']);
-        showStandardizeWarning('recipient');
-        return false;
+      if (sameRecipient) {
+        const firstIdentity = packages[0]?.recipient ? recipientIdentity(packages[0].recipient) : '';
+        const allSame = Boolean(firstIdentity) && packages.every(item => (
+          item.recipient && recipientIdentity(item.recipient) === firstIdentity
+        ));
+        if (!allSame) {
+          setError('Guarda el destinatario común para todos los paquetes.');
+          return false;
+        }
       }
     }
     if (currentStep === 5 && payment.method === 'transferencia' && !payment.provider) {
@@ -573,116 +627,162 @@ export default function ShippingRoutePage() {
       setLocationConfirmOpen(true);
       return;
     }
-    if (step === 4) {
-      const lookupError = await lookupRegisteredRecipient(recipient.email.trim());
-      if (lookupError) {
-        setError(lookupError);
-        return;
-      }
-    }
     setFieldErrors({});
+    if (step === 3) {
+      setStep(5);
+      return;
+    }
     if (step < STEPS.length) setStep(step + 1);
   };
 
   const goBack = () => {
     setFieldErrors({});
     setError('');
+    if (step === 5) {
+      setStep(3);
+      return;
+    }
     if (step > 1) setStep(step - 1);
   };
 
-  const resetForAnotherRecipient = () => {
-    setStep(2);
-    setPackages([]);
-    packageSequenceRef.current = 0;
-    setPackageDraft(EMPTY_PACKAGE);
-    setRecipient(EMPTY_RECIPIENT);
-    setError('');
-  };
-
-  const finishRoute = async () => {
-    if (saving) return;
-    if (!routeId) {
-      setAskAnotherRecipient(false);
-      navigate('/app/rutas');
+  const saveRecipientModal = async () => {
+    if (!recipientModalTarget || recipientModalSaving) return;
+    const missingFields: string[] = [];
+    const recipientPhoneValue = recipient.phone.trim();
+    if (!recipient.name.trim()) missingFields.push('recipientName');
+    if (!recipient.email.trim()) missingFields.push('recipientEmail');
+    if (recipientPhoneValue && !isValidPhone(recipientPhoneValue)) missingFields.push('recipientPhone');
+    if (!recipient.department.trim() || !recipient.city.trim() || !recipient.address.trim()) {
+      missingFields.push('recipientAddress');
+    }
+    if (missingFields.length > 0) {
+      markFieldErrors(missingFields);
+      setRecipientModalError(
+        missingFields.includes('recipientName')
+          ? 'Ingresa el nombre del destinatario.'
+          : missingFields.includes('recipientEmail')
+            ? 'Ingresa el correo del destinatario.'
+            : missingFields.includes('recipientPhone')
+              ? PHONE_VALIDATION_MESSAGE
+              : 'Completa la dirección de entrega del destinatario.',
+      );
       return;
     }
-    const session = getSession();
-    if (!session) {
-      setError('Tu sesión expiró. Inicia sesión nuevamente.');
+    if (!validateAddress(recipient.address).isValid || !recipientAddressStandardized) {
+      markFieldErrors(['recipientAddress']);
+      setRecipientModalError(ADDRESS_STANDARD_MESSAGE);
       return;
     }
-    setSaving(true);
-    setError('');
-    try {
-      await publishShippingRoute(session, routeId);
-      setAskAnotherRecipient(false);
-      navigate('/app/rutas');
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'No fue posible publicar la ruta.');
-    } finally {
-      setSaving(false);
+    setRecipientModalSaving(true);
+    setRecipientModalError('');
+    const lookupError = await lookupRegisteredRecipient(recipient.email.trim());
+    if (lookupError) {
+      setRecipientModalSaving(false);
+      setRecipientModalError(lookupError);
+      return;
     }
-  };
-
-  const addAnotherRecipient = () => {
-    setAskAnotherRecipient(false);
-    resetForAnotherRecipient();
+    const saved: RecipientDraft = {
+      name: recipient.name.trim(),
+      email: recipient.email.trim().toLowerCase(),
+      phone: recipient.phone.trim(),
+      department: recipient.department.trim(),
+      city: recipient.city.trim(),
+      address: recipient.address.trim(),
+      distance: recipient.distance.trim(),
+    };
+    if (recipientModalTarget === 'shared') {
+      setSharedRecipient(saved);
+      setPackages(current => current.map(item => ({ ...item, recipient: { ...saved } })));
+    } else {
+      setPackages(current => current.map(item => (
+        item.localId === recipientModalTarget ? { ...item, recipient: { ...saved } } : item
+      )));
+    }
+    setRecipientModalTarget(null);
+    setRecipientModalSaving(false);
+    setFieldErrors({});
+    setError('');
   };
 
   const submitRecipient = async () => {
-    if (!validateStep(4)) {
-      setStep(4);
+    if (!validateStep(5)) return;
+    if (packages.length === 0 || packages.some(item => !item.recipient)) {
+      setError('Adiciona el destinatario a todos los paquetes.');
       return;
     }
-    if (!validateStep(5)) return;
     const session = getSession();
     if (!session) {
       setError('Tu sesión expiró. Inicia sesión nuevamente.');
       return;
     }
-    const recipientPayload: ShippingRouteRecipientInput = {
-      recipient_name: recipient.name.trim(),
-      recipient_email: recipient.email.trim().toLowerCase(),
-      recipient_phone: recipient.phone.trim(),
-      address: {
-        country_code: 'CO',
-        department: recipient.department.trim(),
-        city: recipient.city.trim(),
-        address_line: recipient.address.trim(),
-      },
-      packages: packages.map(({ localId, attachments, ...item }) => ({
-        ...item,
-        distancia_km: toNumber(recipient.distance),
-      })),
-    };
+    const groups = new Map<string, ShippingRouteRecipientInput>();
+    for (const item of packages) {
+      const tripRecipient = item.recipient;
+      if (!tripRecipient) continue;
+      const key = recipientIdentity(tripRecipient);
+      let group = groups.get(key);
+      if (!group) {
+        group = {
+          recipient_name: tripRecipient.name.trim(),
+          recipient_email: tripRecipient.email.trim().toLowerCase(),
+          recipient_phone: tripRecipient.phone.trim(),
+          address: {
+            country_code: 'CO',
+            department: tripRecipient.department.trim(),
+            city: tripRecipient.city.trim(),
+            address_line: tripRecipient.address.trim(),
+          },
+          packages: [],
+        };
+        groups.set(key, group);
+      }
+      const { localId: _localId, attachments: _attachments, recipient: _recipient, ...packageInput } = item;
+      group.packages.push({
+        ...packageInput,
+        distancia_km: toNumber(tripRecipient.distance),
+      });
+    }
     setSaving(true);
     setError('');
     try {
-      const result = routeId
-        ? await appendShippingRouteRecipient(session, routeId, recipientPayload)
-        : await createShippingRoute(session, {
-            origin_contact: sender.contact.trim(),
-            origin_phone: sender.phone.trim(),
-            origin_address: {
-              country_code: 'CO',
-              department: sender.department.trim(),
-              city: sender.city.trim(),
-              address_line: sender.address.trim(),
-            },
-            payment_timing: payment.timing,
-            payment_method: payment.method,
-            payment_provider: payment.method === 'transferencia' ? payment.provider : null,
-            recipients: [recipientPayload],
-            publish: false,
-          });
-      setRouteId(result.id);
-      setRouteCode(result.code);
+      const checkedEmails = new Set<string>();
+      for (const group of groups.values()) {
+        const email = group.recipient_email.toLowerCase();
+        if (checkedEmails.has(email)) continue;
+        checkedEmails.add(email);
+        const lookupError = await lookupRegisteredRecipient(email);
+        if (lookupError) {
+          setError(lookupError);
+          setSaving(false);
+          return;
+        }
+      }
+      const result = await createShippingRoute(session, {
+        origin_contact: sender.contact.trim(),
+        origin_phone: sender.phone.trim(),
+        origin_address: {
+          country_code: 'CO',
+          department: sender.department.trim(),
+          city: sender.city.trim(),
+          address_line: sender.address.trim(),
+        },
+        payment_timing: payment.timing,
+        payment_method: payment.method,
+        payment_provider: payment.method === 'transferencia' ? payment.provider : null,
+        recipients: [...groups.values()],
+        publish: true,
+      });
 
-      const lastRecipient = result.recipients[result.recipients.length - 1];
-      for (let index = 0; index < packages.length; index += 1) {
-        const targetShipment = lastRecipient?.packages[index]?.shipment_id;
+      const shipmentByDescription = new Map<string, string>();
+      result.recipients.forEach(routeRecipient => {
+        routeRecipient.packages.forEach(routePackage => {
+          shipmentByDescription.set(routePackage.description, routePackage.shipment_id);
+        });
+      });
+      for (const item of packages) {
+        const targetShipment = shipmentByDescription.get(item.description);
         if (!targetShipment) continue;
-        for (const attachment of packages[index].attachments) {
+        for (const attachment of item.attachments) {
           try {
             await uploadShipmentAttachment(session, targetShipment, attachment);
           } catch {
@@ -691,7 +791,7 @@ export default function ShippingRoutePage() {
         }
       }
 
-      setAskAnotherRecipient(true);
+      navigate('/app/rutas');
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'No fue posible guardar la ruta.');
     } finally {
@@ -726,7 +826,6 @@ export default function ShippingRoutePage() {
           <h1 className="shipping-route-step-title">{STEPS[step - 1]}</h1>
         </div>
         <div className="shipping-route-header-actions">
-          {routeCode && <span className="shipping-route-code">Ruta {routeCode}</span>}
           <button type="button" className="shipping-route-link" onClick={() => navigate('/app/rutas')}>
             Ver rutas
           </button>
@@ -747,9 +846,9 @@ export default function ShippingRoutePage() {
                 <span>Correo del remitente</span>
                 <span className="shipping-route-static-value shipping-route-static-value-bordered">{senderEmail || '—'}</span>
               </div>
-              <label className="shipping-route-field">Teléfono
-                <input className={fieldClass('senderPhone')} type="tel" inputMode="numeric" maxLength={10} value={sender.phone} onChange={event => updateSender('phone', event.target.value)} placeholder="3001234567" />
-              </label>
+              <FloatingField htmlFor="shippingRouteSenderPhone" label="Teléfono" hasValue={Boolean(sender.phone)} className="shipping-route-field">
+                <input id="shippingRouteSenderPhone" className={fieldClass('senderPhone')} type="tel" inputMode="numeric" maxLength={10} value={sender.phone} onChange={event => updateSender('phone', event.target.value)} placeholder="3001234567" />
+              </FloatingField>
             </div>
             <div className="shipping-route-section-separator" role="separator" aria-label="Dirección para recogida">
               Dirección para recogida
@@ -763,9 +862,9 @@ export default function ShippingRoutePage() {
                 <span>Ciudad</span>
                 <span className="shipping-route-static-value shipping-route-static-value-bordered">{sender.city || '—'}</span>
               </div>
-              <label className="shipping-route-field">Dirección de recogida
+              <FloatingField htmlFor="shippingRouteSenderAddress" label="Dirección de recogida" hasValue={Boolean(sender.address)} className="shipping-route-field">
                 <input id="shippingRouteSenderAddress" className={fieldClass('senderAddress')} value={sender.address} onChange={event => { updateSender('address', event.target.value); setSenderAddressStandardized(false); }} onBlur={handleLocationBlur} placeholder="Calle 10 # 20-30" />
-              </label>
+              </FloatingField>
               <button
                 type="button"
                 className="shipping-route-validate"
@@ -781,29 +880,47 @@ export default function ShippingRoutePage() {
         {step === 2 && (
           <div className="shipping-route-packages">
             <div className="shipping-route-grid">
-              <label className="shipping-route-field shipping-route-field-wide">Contenido del paquete
-                <input className={fieldClass('packageDescription')} value={packageDraft.description} onChange={event => updatePackageDraft('description', event.target.value)} placeholder="Documentos, repuestos, caja..." />
-              </label>
+              <FloatingField htmlFor="shippingRoutePackageDescription" label="Contenido del paquete" hasValue={Boolean(packageDraft.description)} className="shipping-route-field shipping-route-field-wide">
+                <input id="shippingRoutePackageDescription" className={fieldClass('packageDescription')} value={packageDraft.description} onChange={event => updatePackageDraft('description', event.target.value)} placeholder="Documentos, repuestos, caja..." />
+              </FloatingField>
               <div className="shipping-route-row shipping-route-row-four shipping-route-package-dims">
-                <label className="shipping-route-field">Peso (kg)
-                  <input className={fieldClass('packageWeight')} type="number" min="0" step="0.1" value={packageDraft.weight} onChange={event => updatePackageDraft('weight', event.target.value)} />
-                </label>
-                <label className="shipping-route-field">Largo (cm)
-                  <input className={fieldClass('packageLength')} type="number" min="0" step="0.1" value={packageDraft.length} onChange={event => updatePackageDraft('length', event.target.value)} />
-                </label>
-                <label className="shipping-route-field">Ancho (cm)
-                  <input className={fieldClass('packageWidth')} type="number" min="0" step="0.1" value={packageDraft.width} onChange={event => updatePackageDraft('width', event.target.value)} />
-                </label>
-                <label className="shipping-route-field">Alto (cm)
-                  <input className={fieldClass('packageHeight')} type="number" min="0" step="0.1" value={packageDraft.height} onChange={event => updatePackageDraft('height', event.target.value)} />
-                </label>
+                <FloatingField htmlFor="shippingRoutePackageWeight" label="Peso (kg)" hasValue={Boolean(packageDraft.weight)} className="shipping-route-field">
+                  <input id="shippingRoutePackageWeight" className={fieldClass('packageWeight')} type="number" min="0" step="0.1" placeholder="0" value={packageDraft.weight} onChange={event => updatePackageDraft('weight', event.target.value)} />
+                </FloatingField>
+                <FloatingField htmlFor="shippingRoutePackageLength" label="Largo (cm)" hasValue={Boolean(packageDraft.length)} className="shipping-route-field">
+                  <input id="shippingRoutePackageLength" className={fieldClass('packageLength')} type="number" min="0" step="0.1" placeholder="0" value={packageDraft.length} onChange={event => updatePackageDraft('length', event.target.value)} />
+                </FloatingField>
+                <FloatingField htmlFor="shippingRoutePackageWidth" label="Ancho (cm)" hasValue={Boolean(packageDraft.width)} className="shipping-route-field">
+                  <input id="shippingRoutePackageWidth" className={fieldClass('packageWidth')} type="number" min="0" step="0.1" placeholder="0" value={packageDraft.width} onChange={event => updatePackageDraft('width', event.target.value)} />
+                </FloatingField>
+                <FloatingField htmlFor="shippingRoutePackageHeight" label="Alto (cm)" hasValue={Boolean(packageDraft.height)} className="shipping-route-field">
+                  <input id="shippingRoutePackageHeight" className={fieldClass('packageHeight')} type="number" min="0" step="0.1" placeholder="0" value={packageDraft.height} onChange={event => updatePackageDraft('height', event.target.value)} />
+                </FloatingField>
               </div>
-              <div className="shipping-route-package-add-row">
-                <label className="shipping-route-field">Valor declarado (COP)
-                  <input className={fieldClass('packageDeclaredValue')} type="number" min="0" step="1" value={packageDraft.declaredValue} onChange={event => updatePackageDraft('declaredValue', event.target.value)} />
-                </label>
-                <label className="shipping-route-field">Paquetes iguales
+              <div className="shipping-route-package-add-row shipping-route-package-add-row-route">
+                <div className="shipping-route-field" title="El valor declarado total se dividirá entre el número de paquetes iguales">
+                  <FloatingField htmlFor="shippingRoutePackageDeclaredValue" label="Valor declarado (COP)" hasValue={Boolean(packageDraft.declaredValue)}>
+                    <input
+                      id="shippingRoutePackageDeclaredValue"
+                      className={fieldClass('packageDeclaredValue')}
+                      type="text"
+                      inputMode="numeric"
+                      autoComplete="off"
+                      placeholder="$ 2.500.000"
+                      value={packageDraft.declaredValue}
+                      onChange={event => updatePackageDraft('declaredValue', event.target.value)}
+                    />
+                  </FloatingField>
+                  <span
+                    className={`shipping-route-hint shipping-route-declared-hint${declaredValuePerPackagePreview === null ? ' shipping-route-hint-placeholder' : ''}`}
+                    aria-hidden={declaredValuePerPackagePreview === null}
+                  >
+                    Valor por paquete: {declaredValuePerPackagePreview != null ? formatCop(declaredValuePerPackagePreview) : '$ 0'}
+                  </span>
+                </div>
+                <FloatingField htmlFor="shippingRoutePackageQuantity" label="Paquetes iguales" hasValue={Boolean(packageDraft.paquetesIguales)} className="shipping-route-field">
                   <input
+                    id="shippingRoutePackageQuantity"
                     className={fieldClass('packageQuantity')}
                     type="number"
                     min="1"
@@ -814,14 +931,28 @@ export default function ShippingRoutePage() {
                     onChange={event => updatePackageDraft('paquetesIguales', event.target.value)}
                     placeholder="1 a 10"
                   />
-                </label>
+                </FloatingField>
                 <button type="button" className="shipping-route-add" onClick={addPackage}>
                   + Adicionar Paquete
                 </button>
               </div>
+              <div className="shipping-route-checkbox-line">
+                <label className="shipping-route-checkbox">
+                  <input
+                    id="shippingRouteSameRecipient"
+                    type="checkbox"
+                    checked={sameRecipient}
+                    onChange={event => handleSameRecipientChange(event.target.checked)}
+                  />
+                  <span>Mismo Destinatario</span>
+                </label>
+                <span className="shipping-route-checkbox-hint">
+                  Si lo marcas, pediremos los datos del destinatario al adicionar los paquetes.
+                </span>
+              </div>
             </div>
             <div className="shipping-route-package-list">
-              <h2>Paquetes de este destinatario</h2>
+              <h2>Paquetes adicionados</h2>
               {packages.length === 0 ? (
                 <p className="shipping-route-empty">Todavía no has adicionado paquetes.</p>
               ) : (
@@ -832,11 +963,34 @@ export default function ShippingRoutePage() {
                         <strong>{item.description}</strong>
                         <span>
                           {item.weight_kg} kg
-                          {item.declared_value ? ` · $${item.declared_value.toLocaleString('es-CO')}` : ''}
+                          {item.declared_value != null ? ` · ${formatCop(item.declared_value)}` : ''}
                           {item.attachments.length > 0 ? ` · ${item.attachments.length} adjunto${item.attachments.length === 1 ? '' : 's'}` : ''}
                         </span>
+                        {item.recipient && (
+                          <span className="shipping-route-trip-recipient">
+                            Destinatario: {item.recipient.name} · {item.recipient.city}
+                          </span>
+                        )}
+                        {!item.recipient && (
+                          <span className="shipping-route-trip-recipient shipping-route-trip-recipient-pending">
+                            Sin destinatario asignado
+                          </span>
+                        )}
                       </div>
                       <div className="shipping-route-package-actions">
+                        <button
+                          type="button"
+                          className="shipping-route-package-recipient shipping-route-icon-button"
+                          onClick={() => openRecipientModal(sameRecipient ? 'shared' : item.localId)}
+                          aria-label={`${item.recipient ? 'Cambiar' : 'Adicionar'} destinatario del paquete ${item.description}`}
+                          title={item.recipient ? 'Cambiar destinatario' : 'Adicionar destinatario'}
+                        >
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                            <circle cx="12" cy="7" r="4" />
+                          </svg>
+                          <span>{item.recipient ? 'Cambiar destinatario' : 'Adicionar destinatario'}</span>
+                        </button>
                         <button
                           type="button"
                           className="shipping-route-package-attach shipping-route-icon-button"
@@ -902,11 +1056,7 @@ export default function ShippingRoutePage() {
                         </div>
                         <div>
                           <dt>Valor declarado</dt>
-                          <dd>
-                            {item.declared_value != null
-                              ? `$${item.declared_value.toLocaleString('es-CO')} ${item.declared_value_currency || 'COP'}`
-                              : '—'}
-                          </dd>
+                          <dd>{item.declared_value != null ? formatCop(item.declared_value) : '—'}</dd>
                         </div>
                         <div>
                           <dt>Adjuntos</dt>
@@ -930,55 +1080,6 @@ export default function ShippingRoutePage() {
                 ))}
               </ul>
             )}
-          </div>
-        )}
-
-        {step === 4 && (
-          <div className="shipping-route-recipient-step">
-            <div className="shipping-route-step-actions">
-              <button type="button" className="shipping-route-secondary" onClick={() => void openPreviousShipments()}>
-                ENVÍOS ANTERIORES
-              </button>
-            </div>
-            <div className="shipping-route-grid">
-              <div className="shipping-route-row shipping-route-row-four">
-                <label className="shipping-route-field">Nombre del destinatario
-                  <input className={fieldClass('recipientName')} value={recipient.name} onChange={event => updateRecipient('name', event.target.value)} placeholder="Nombre completo" />
-                </label>
-                <label className="shipping-route-field">Correo
-                  <input className={fieldClass('recipientEmail')} type="email" value={recipient.email} onChange={event => updateRecipient('email', event.target.value)} placeholder="destinatario@correo.com" />
-                </label>
-                <label className="shipping-route-field">Teléfono
-                  <input className={fieldClass('recipientPhone')} type="tel" inputMode="numeric" maxLength={10} value={recipient.phone} onChange={event => updateRecipient('phone', event.target.value)} placeholder="3001234567" />
-                </label>
-                <label className="shipping-route-field">Distancia (km)
-                  <input className={fieldClass('recipientDistance')} type="number" min="0" step="0.1" value={recipient.distance} onChange={event => updateRecipient('distance', event.target.value)} />
-                </label>
-              </div>
-              <div className="shipping-route-section-separator" role="separator" aria-label="Dirección de entrega">
-                Dirección de entrega
-              </div>
-              <div className="shipping-route-sender-address-row">
-                <div className="shipping-route-field">
-                  <span>Departamento</span>
-                  <span className="shipping-route-static-value">{recipient.department || '—'}</span>
-                </div>
-                <div className="shipping-route-field">
-                  <span>Ciudad</span>
-                  <span className="shipping-route-static-value">{recipient.city || '—'}</span>
-                </div>
-                <label className="shipping-route-field">Dirección de entrega
-                  <input id="shippingRouteRecipientAddress" className={fieldClass('recipientAddress')} value={recipient.address} onChange={event => { updateRecipient('address', event.target.value); setRecipientAddressStandardized(false); }} onBlur={handleRecipientAddressBlur} placeholder="Carrera 45 # 10-20" />
-                </label>
-                <button
-                  type="button"
-                  className="shipping-route-validate"
-                  onClick={() => setRecipientAddressModalOpen(true)}
-                >
-                  Validar Estándar
-                </button>
-              </div>
-            </div>
           </div>
         )}
 
@@ -1007,13 +1108,13 @@ export default function ShippingRoutePage() {
               </label>
             </fieldset>
             {payment.method === 'transferencia' && (
-              <label className="shipping-route-field">Plataforma
-                <select className={fieldClass('paymentProvider')} value={payment.provider} onChange={event => { clearFieldError('paymentProvider'); setPayment(current => ({ ...current, provider: event.target.value as typeof payment.provider })); }}>
+              <FloatingField htmlFor="shippingRoutePaymentProvider" label="Plataforma" alwaysFloat className="shipping-route-field">
+                <select id="shippingRoutePaymentProvider" className={fieldClass('paymentProvider')} value={payment.provider} onChange={event => { clearFieldError('paymentProvider'); setPayment(current => ({ ...current, provider: event.target.value as typeof payment.provider })); }}>
                   <option value="nequi">Nequi</option>
                   <option value="daviplata">Daviplata</option>
                   <option value="otros">Otros</option>
                 </select>
-              </label>
+              </FloatingField>
             )}
           </div>
         )}
@@ -1029,7 +1130,7 @@ export default function ShippingRoutePage() {
           </button>
         ) : (
           <button type="button" className="shipping-route-primary" onClick={() => void submitRecipient()} disabled={saving}>
-            {saving ? 'Guardando…' : 'Guardar destinatario'}
+            {saving ? 'Guardando…' : 'Guardar ruta'}
           </button>
         )}
       </footer>
@@ -1046,37 +1147,117 @@ export default function ShippingRoutePage() {
         }}
       />
 
-      {askAnotherRecipient && (
+      {recipientModalTarget && createPortal(
         <div
           className="shipping-route-modal-overlay"
           role="presentation"
           onMouseDown={event => {
-            if (event.target === event.currentTarget) void finishRoute();
+            if (event.target === event.currentTarget) closeRecipientModal();
           }}
         >
           <section
-            className="shipping-route-modal"
+            className="shipping-route-modal shipping-route-recipient-modal"
             role="dialog"
             aria-modal="true"
-            aria-labelledby="askAnotherRecipientTitle"
+            aria-labelledby="shippingRouteRecipientModalTitle"
           >
-            <h2 id="askAnotherRecipientTitle">Nuevo destinatario</h2>
-            <p>¿Desea adicionar destinatario?</p>
-            <div className="shipping-route-modal-actions">
-              <button type="button" className="shipping-route-secondary" onClick={finishRoute}>
-                No, publicar y finalizar
+            <div className="shipping-route-recipient-modal-header">
+              <div>
+                <h2 id="shippingRouteRecipientModalTitle">
+                  {recipientModalTarget === 'shared' ? 'Datos del destinatario' : 'Destinatario del paquete'}
+                </h2>
+                <p>
+                  {recipientModalTarget === 'shared'
+                    ? 'Se aplicará a todos los paquetes de la ruta.'
+                    : packages.find(item => item.localId === recipientModalTarget)?.description || 'Completa los datos del destinatario.'}
+                </p>
+              </div>
+              <button
+                type="button"
+                className="shipping-route-modal-close"
+                onClick={closeRecipientModal}
+                aria-label="Cerrar"
+              >
+                ×
               </button>
-              <button type="button" className="shipping-route-primary" onClick={addAnotherRecipient}>
-                Sí, adicionar
+            </div>
+            <div className="shipping-route-recipient-modal-body">
+              <div className="shipping-route-step-actions">
+                <button type="button" className="shipping-route-secondary" onClick={() => void openPreviousShipments()}>
+                  ENVÍOS ANTERIORES
+                </button>
+              </div>
+              <div className="shipping-route-grid">
+                <div className="shipping-route-row shipping-route-row-two">
+                  <FloatingField htmlFor="shippingRouteRecipientName" label="Nombre del destinatario" hasValue={Boolean(recipient.name)} className="shipping-route-field">
+                    <input id="shippingRouteRecipientName" className={fieldClass('recipientName')} value={recipient.name} onChange={event => updateRecipient('name', event.target.value)} placeholder="Nombre completo" />
+                  </FloatingField>
+                  <FloatingField htmlFor="shippingRouteRecipientEmail" label="Correo" hasValue={Boolean(recipient.email)} className="shipping-route-field">
+                    <input id="shippingRouteRecipientEmail" className={fieldClass('recipientEmail')} type="email" value={recipient.email} onChange={event => updateRecipient('email', event.target.value)} placeholder="destinatario@correo.com" />
+                  </FloatingField>
+                </div>
+                <div className="shipping-route-row shipping-route-row-two">
+                  <FloatingField htmlFor="shippingRouteRecipientPhone" label="Teléfono" hasValue={Boolean(recipient.phone)} className="shipping-route-field">
+                    <input id="shippingRouteRecipientPhone" className={fieldClass('recipientPhone')} type="tel" inputMode="numeric" maxLength={10} value={recipient.phone} onChange={event => updateRecipient('phone', event.target.value)} placeholder="3001234567" />
+                  </FloatingField>
+                  <FloatingField htmlFor="shippingRouteRecipientDistance" label="Distancia (km)" hasValue={Boolean(recipient.distance)} className="shipping-route-field">
+                    <input id="shippingRouteRecipientDistance" className={fieldClass('recipientDistance')} type="number" min="0" step="0.1" placeholder="0" value={recipient.distance} onChange={event => updateRecipient('distance', event.target.value)} />
+                  </FloatingField>
+                </div>
+                <div className="shipping-route-section-separator" role="separator" aria-label="Dirección de entrega">
+                  Dirección de entrega
+                </div>
+                <div className="shipping-route-sender-address-row">
+                  <div className="shipping-route-field">
+                    <span>Departamento</span>
+                    <span className="shipping-route-static-value">{recipient.department || '—'}</span>
+                  </div>
+                  <div className="shipping-route-field">
+                    <span>Ciudad</span>
+                    <span className="shipping-route-static-value">{recipient.city || '—'}</span>
+                  </div>
+                  <FloatingField htmlFor="shippingRouteRecipientAddress" label="Dirección de entrega" hasValue={Boolean(recipient.address)} className="shipping-route-field">
+                    <input id="shippingRouteRecipientAddress" className={fieldClass('recipientAddress')} value={recipient.address} onChange={event => { updateRecipient('address', event.target.value); setRecipientAddressStandardized(false); }} onBlur={handleRecipientAddressBlur} placeholder="Carrera 45 # 10-20" />
+                  </FloatingField>
+                  <button
+                    type="button"
+                    className="shipping-route-validate"
+                    onClick={() => setRecipientAddressModalOpen(true)}
+                  >
+                    Validar Estándar
+                  </button>
+                </div>
+              </div>
+              {recipientModalError && (
+                <p className="shipping-route-error" role="alert">{recipientModalError}</p>
+              )}
+            </div>
+            <div className="shipping-route-modal-actions">
+              <button
+                type="button"
+                className="shipping-route-secondary"
+                onClick={closeRecipientModal}
+                disabled={recipientModalSaving}
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                className="shipping-route-primary"
+                onClick={() => void saveRecipientModal()}
+                disabled={recipientModalSaving}
+              >
+                {recipientModalSaving ? 'Guardando…' : 'Guardar destinatario'}
               </button>
             </div>
           </section>
-        </div>
+        </div>,
+        document.body,
       )}
 
-      {previousOpen && (
+      {previousOpen && createPortal(
         <div
-          className="shipping-route-modal-overlay"
+          className="shipping-route-modal-overlay shipping-route-previous-overlay"
           role="presentation"
           onMouseDown={event => {
             if (event.target === event.currentTarget) setPreviousOpen(false);
@@ -1123,7 +1304,8 @@ export default function ShippingRoutePage() {
               )}
             </div>
           </section>
-        </div>
+        </div>,
+        document.body,
       )}
 
       {packageToRemove && (
@@ -1172,7 +1354,7 @@ export default function ShippingRoutePage() {
                 <div className="uf-delete-meta">
                   <div><span>Peso</span><strong>{packageToRemove.weight_kg} kg</strong></div>
                   <div><span>Dimensiones</span><strong>{packageToRemove.dimension_length_cm ?? '—'} × {packageToRemove.dimension_width_cm ?? '—'} × {packageToRemove.dimension_height_cm ?? '—'} cm</strong></div>
-                  <div><span>Valor declarado</span><strong>{packageToRemove.declared_value != null ? `$${packageToRemove.declared_value.toLocaleString('es-CO')}` : '—'}</strong></div>
+                  <div><span>Valor declarado</span><strong>{packageToRemove.declared_value != null ? formatCop(packageToRemove.declared_value) : '—'}</strong></div>
                   <div><span>Adjuntos</span><strong>{packageToRemove.attachments.length}</strong></div>
                 </div>
               </div>
@@ -1213,7 +1395,6 @@ export default function ShippingRoutePage() {
               <UploadFiles
                 key={attachmentPackageId}
                 ref={packageUploadRef}
-                shipmentCode={routeCode || undefined}
                 initialAttachments={attachmentPackage.attachments}
               />
             </div>

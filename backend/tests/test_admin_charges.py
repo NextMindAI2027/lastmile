@@ -21,6 +21,7 @@ from app.auth.security import get_current_user
 from app.commissions import admin_service
 from app.commissions.models import (
     CommissionAccount,
+    CommissionCollection,
     CommissionSettlement,
     CommissionSettlementItem,
     CommissionVasUsage,
@@ -81,6 +82,7 @@ class AdminChargesTests(unittest.TestCase):
             City.__table__,
             AppUser.__table__,
             CommissionAccount.__table__,
+            CommissionCollection.__table__,
             CommissionSettlement.__table__,
             CommissionSettlementItem.__table__,
             CommissionVasUsage.__table__,
@@ -288,6 +290,11 @@ class AdminChargesTests(unittest.TestCase):
         self.assertEqual("Actor Remitente", master["sender_name"])
         self.assertEqual("Actor Transportador", master["carrier_name"])
         self.assertEqual("Actor Receptor", master["recipient_name"])
+        charged = {row["user_email"]: row for row in master["charged_users"]}
+        self.assertEqual({"sender@example.com", "carrier@example.com"}, set(charged))
+        self.assertEqual("15000.00", charged["sender@example.com"]["total_charged"])
+        self.assertEqual("5000.00", charged["carrier@example.com"]["total_charged"])
+        self.assertEqual("remitente", charged["sender@example.com"]["user_role"])
 
         filtered = self.client.get("/api/v1/admin/commissions/shipments?query=remitente")
         self.assertEqual(200, filtered.status_code)
@@ -308,9 +315,56 @@ class AdminChargesTests(unittest.TestCase):
         self.assertEqual("Envío estándar", by_kind["freight"]["items"][0]["tariff_name"])
         self.assertEqual("tracking", by_kind["vas"]["vas_service"])
         self.assertEqual("carrier@example.com", by_kind["vas"]["user_email"])
+        charged = {row["user_email"]: row for row in detail["charged_users"]}
+        self.assertEqual({"sender@example.com", "carrier@example.com"}, set(charged))
 
         missing = self.client.get(f"/api/v1/admin/commissions/shipments/{uuid4()}")
         self.assertEqual(404, missing.status_code)
+
+    def test_vas_settlement_detail_counts_usages(self) -> None:
+        now = datetime.now(timezone.utc)
+        with self.Session() as db:
+            db.add_all(
+                [
+                    CommissionVasUsage(
+                        id=uuid4(),
+                        shipment_id=self.shipment_id,
+                        user_id=CARRIER_ID,
+                        service="tracking",
+                        sequence=sequence,
+                        reference_id=None,
+                        free_limit=2,
+                        billable=sequence > 2,
+                        tariff_id="v-tracking-add",
+                        tariff_name="Tracking Envío Adicional",
+                        tariff_type="fijo",
+                        tariff_value=Decimal("1.25"),
+                        amount=Decimal("5000.00") if sequence > 2 else Decimal("0.00"),
+                        currency="COP",
+                        settlement_id=self.vas_settlement_id if sequence == 3 else None,
+                        occurred_at=now,
+                        created_at=now,
+                    )
+                    for sequence in (1, 2, 3)
+                ]
+            )
+            db.commit()
+
+        response = self.client.get(f"/api/v1/admin/commissions/shipments/{self.shipment_id}")
+        self.assertEqual(200, response.status_code, response.text)
+        vas = next(row for row in response.json()["settlements"] if row["charge_kind"] == "vas")
+        detail = vas["vas_detail"]
+        self.assertEqual("Tracking Envío Adicional", detail["service_label"])
+        self.assertEqual("Consultas de tracking realizadas", detail["total_label"])
+        self.assertEqual("Consultas de tracking adicionales realizadas", detail["additional_label"])
+        self.assertEqual(3, detail["total_usages"])
+        self.assertEqual(1, detail["additional_usages"])
+        self.assertEqual(2, detail["free_usages"])
+        self.assertEqual(2, detail["free_limit"])
+        self.assertEqual(3, detail["current_sequence"])
+        self.assertEqual(3, len(detail["usages"]))
+        self.assertEqual(1, sum(1 for row in detail["usages"] if row["is_current"]))
+        self.assertTrue(detail["usages"][-1]["is_current"])
 
     def test_generates_and_emails_account_statement_to_actor_with_pdf(self) -> None:
         sent_calls: list[dict] = []
@@ -345,6 +399,63 @@ class AdminChargesTests(unittest.TestCase):
         self.assertTrue(attachments[0].content.startswith(b"%PDF"))
         self.assertTrue(attachments[0].filename.endswith(".pdf"))
         self.assertEqual("application/pdf", attachments[0].mime_type)
+
+    def test_generates_and_emails_account_statement_by_user(self) -> None:
+        sent_calls: list[dict] = []
+        environment = Environment(autoescape=True, undefined=StrictUndefined)
+
+        def fake_send_email(**kwargs):
+            environment.from_string(kwargs["template"]).render(kwargs["context"])
+            sent_calls.append(kwargs)
+            return SimpleNamespace(message_id="<user-msg-1@example.com>")
+
+        with patch.object(admin_service, "send_email", side_effect=fake_send_email):
+            response = self.client.post(
+                f"/api/v1/admin/commissions/users/{SENDER_ID}/account-statement"
+            )
+        self.assertEqual(200, response.status_code, response.text)
+        body = response.json()
+        self.assertTrue(body["sent"])
+        self.assertEqual(str(SENDER_ID), body["user_id"])
+        self.assertEqual("sender@example.com", body["recipient"])
+        self.assertEqual("Actor Remitente", body["actor_name"])
+        self.assertEqual("15000.00", body["billed_total"])
+        self.assertEqual("0.00", body["collected_total"])
+        self.assertEqual("15000.00", body["outstanding_total"])
+        self.assertEqual(1, body["settlement_count"])
+        self.assertTrue(body["statement_number"].startswith("CC-USR-"))
+        self.assertEqual("<user-msg-1@example.com>", body["message_id"])
+
+        self.assertEqual(1, len(sent_calls))
+        call = sent_calls[0]
+        self.assertEqual("sender@example.com", call["to"])
+        self.assertIn(body["statement_number"], call["subject"])
+        self.assertEqual("Actor Remitente", call["context"]["NOMBRE_ACTOR"])
+        self.assertEqual("COP 15.000,00", call["context"]["TOTAL_LIQUIDADO"])
+        self.assertEqual("COP 0,00", call["context"]["TOTAL_RECAUDADO"])
+        self.assertEqual("COP 15.000,00", call["context"]["CARTERA_PENDIENTE"])
+        self.assertEqual(1, len(call["context"]["ITEMS"]))
+        self.assertEqual("Comisión de flete · Entrega", call["context"]["ITEMS"][0]["concept"])
+        self.assertTrue(call["context"]["ITEMS"][0]["code"])
+        attachments = call["attachments"]
+        self.assertEqual(1, len(attachments))
+        self.assertTrue(attachments[0].content.startswith(b"%PDF"))
+        self.assertTrue(attachments[0].filename.endswith(".pdf"))
+        self.assertEqual("application/pdf", attachments[0].mime_type)
+
+        missing = self.client.post(
+            f"/api/v1/admin/commissions/users/{uuid4()}/account-statement"
+        )
+        self.assertEqual(404, missing.status_code)
+
+        with self.Session() as db:
+            recipient = db.get(AppUser, RECIPIENT_ID)
+            recipient.email = ""
+            db.commit()
+        no_email = self.client.post(
+            f"/api/v1/admin/commissions/users/{RECIPIENT_ID}/account-statement"
+        )
+        self.assertEqual(409, no_email.status_code)
 
     def test_statement_email_returns_error_when_email_service_fails(self) -> None:
         from app.email.service import EmailConfigurationError

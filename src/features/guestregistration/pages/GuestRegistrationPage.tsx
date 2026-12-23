@@ -66,14 +66,31 @@ function CheckIcon({ size = 16, strokeWidth = 3 }: { size?: number; strokeWidth?
   );
 }
 
+type IntroStage = 'name' | 'video' | 'page';
+
+function normalizeGuestName(value: string | null): string {
+  return (value || '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLocaleUpperCase('es-CO');
+}
+
 export default function GuestRegistrationPage() {
   const navigate = useNavigate();
   const { search } = useLocation();
   const pageRef = useRef<HTMLDivElement>(null);
+  const introVideoRef = useRef<HTMLVideoElement>(null);
   const [theme, setTheme] = useState<'light' | 'dark'>(() =>
     document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light',
   );
   const [showBackToTop, setShowBackToTop] = useState(() => window.scrollY > 320);
+  const guestName = useMemo(
+    () => normalizeGuestName(new URLSearchParams(search).get('guest_name')),
+    [search],
+  );
+  const [stage, setStage] = useState<IntroStage>(() => (guestName ? 'name' : 'video'));
+  const [introMuted, setIntroMuted] = useState(true);
+  const [introProgress, setIntroProgress] = useState(0);
 
   const inviterName = useMemo(() => {
     const invitedBy = new URLSearchParams(search).get('invite_name')?.trim();
@@ -94,6 +111,25 @@ export default function GuestRegistrationPage() {
   }, [theme]);
 
   useEffect(() => {
+    document.body.classList.toggle('guest-intro-active', stage !== 'page');
+    return () => document.body.classList.remove('guest-intro-active');
+  }, [stage]);
+
+  useEffect(() => {
+    if (stage !== 'name') return undefined;
+    const timer = window.setTimeout(() => setStage('video'), 3000);
+    return () => window.clearTimeout(timer);
+  }, [stage]);
+
+  useEffect(() => {
+    if (stage !== 'video') return;
+    const video = introVideoRef.current;
+    if (!video) return;
+    video.muted = introMuted;
+    void video.play().catch(() => undefined);
+  }, [stage, introMuted]);
+
+  useEffect(() => {
     const updateBackToTop = () => setShowBackToTop(window.scrollY > 320);
     updateBackToTop();
     window.addEventListener('scroll', updateBackToTop, { passive: true });
@@ -101,6 +137,7 @@ export default function GuestRegistrationPage() {
   }, []);
 
   useEffect(() => {
+    if (stage !== 'page') return;
     const root = pageRef.current;
     if (!root) return;
     const revealElements = Array.from(root.querySelectorAll<HTMLElement>('.reveal'));
@@ -124,7 +161,7 @@ export default function GuestRegistrationPage() {
 
     revealElements.forEach(element => observer.observe(element));
     return () => observer.disconnect();
-  }, []);
+  }, [stage]);
 
   const toggleTheme = () => {
     setTheme(current => {
@@ -142,6 +179,105 @@ export default function GuestRegistrationPage() {
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
+
+  const finishIntro = () => {
+    const video = introVideoRef.current;
+    if (video) {
+      video.pause();
+      video.currentTime = 0;
+    }
+    setStage('page');
+    setShowBackToTop(false);
+    window.scrollTo({ top: 0 });
+  };
+
+  if (stage === 'name') {
+    return (
+      <div className="guest-registration-host guest-intro-host">
+        <div
+          className="guest-name-intro"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Una invitación de: ${guestName}`}
+        >
+          <div className="guest-name-intro-glow" aria-hidden="true" />
+          <div className="guest-name-intro-content">
+            <p className="guest-name-intro-kicker">Una invitación de:</p>
+            <h1 className="guest-name-intro-name">{guestName}</h1>
+            <span className="guest-name-intro-line" aria-hidden="true" />
+            <p className="guest-name-intro-sub">Bienvenido a tu Círculo de Confianza</p>
+          </div>
+          <div className="guest-intro-controls">
+            <span className="guest-name-intro-brand">Envío Fácil</span>
+            <button
+              type="button"
+              className="guest-intro-control guest-name-intro-continue"
+              onClick={() => setStage('video')}
+            >
+              Continuar
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (stage === 'video') {
+    return (
+      <div className="guest-registration-host guest-intro-host">
+        <div className="guest-intro" role="dialog" aria-modal="true" aria-label="Video de bienvenida">
+          <video
+            ref={introVideoRef}
+            className="guest-intro-video"
+            src="/video.mp4"
+            autoPlay
+            muted={introMuted}
+            playsInline
+            preload="auto"
+            disablePictureInPicture
+            onTimeUpdate={event => {
+              const video = event.currentTarget;
+              if (video.duration > 0) {
+                setIntroProgress(Math.min(100, (video.currentTime / video.duration) * 100));
+              }
+            }}
+            onEnded={finishIntro}
+            onError={finishIntro}
+          />
+          <div className="guest-intro-progress" aria-hidden="true">
+            <span style={{ width: `${introProgress}%` }} />
+          </div>
+          <div className="guest-intro-controls">
+            <button
+              type="button"
+              className="guest-intro-control"
+              aria-pressed={!introMuted}
+              aria-label={introMuted ? 'Activar sonido' : 'Silenciar'}
+              onClick={() => setIntroMuted(current => !current)}
+            >
+              {introMuted ? (
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                  <line x1="23" y1="9" x2="17" y2="15" />
+                  <line x1="17" y1="9" x2="23" y2="15" />
+                </svg>
+              ) : (
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                  <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                  <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+                </svg>
+              )}
+              <span>{introMuted ? 'Activar sonido' : 'Silenciar'}</span>
+            </button>
+            <button type="button" className="guest-intro-control guest-intro-skip" onClick={finishIntro}>
+              Saltar intro
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="guest-registration-host">

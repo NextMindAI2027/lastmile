@@ -8,7 +8,7 @@ import {
 
 test.setTimeout(120_000);
 
-test('multiple recipients route wizard creates a two-stop route', async ({ page, request }) => {
+test('multiple recipients route wizard creates a two-stop route with recipient per package', async ({ page, request }) => {
   const sender = await registerBusinessSender(request);
   const recipientA = await registerRecipient(request);
   const recipientB = await registerRecipient(request);
@@ -37,49 +37,68 @@ test('multiple recipients route wizard creates a two-stop route', async ({ page,
   }
   await expect(page.getByRole('heading', { name: 'INFORMACIÓN DE PAQUETES' })).toBeVisible();
 
-  // Un paquete por destinatario debe ser válido en "Varios destinatarios".
-  await page.locator('input[placeholder="Documentos, repuestos, caja..."]').fill('Caja A E2E');
-  await page.locator('.shipping-route-package-dims input').first().fill('5');
-  await page.locator('input[placeholder="1 a 10"]').fill('1');
-  await page.getByRole('button', { name: '+ Adicionar Paquete' }).click();
-  await expect(page.locator('.shipping-route-package-list li')).toHaveCount(1);
-
-  const addRecipient = async (email: string, name: string, address: string) => {
-    await page.getByRole('button', { name: 'Siguiente' }).click();
-    await expect(page.getByRole('heading', { name: 'ADJUNTOS ENVÍO' })).toBeVisible();
-    await page.getByRole('button', { name: 'Siguiente' }).click();
-    await expect(page.getByRole('heading', { name: 'DATOS DEL DESTINATARIO' })).toBeVisible();
-    await page.getByPlaceholder('Nombre completo').fill(name);
-    await page.getByPlaceholder('destinatario@correo.com').fill(email);
-    await page.getByPlaceholder('3001234567').fill('3007654321');
-    await page.getByPlaceholder('Carrera 45 # 10-20').fill(address);
-    await page.locator('.shipping-route-recipient-step .shipping-route-validate').click();
+  const fillRecipientModal = async (email: string, name: string, address: string) => {
+    await expect(page.locator('.shipping-route-recipient-modal')).toBeVisible();
+    await page.locator('#shippingRouteRecipientName').fill(name);
+    await page.locator('#shippingRouteRecipientEmail').fill(email);
+    await page.locator('#shippingRouteRecipientPhone').fill('3007654321');
+    await page.locator('#shippingRouteRecipientDistance').fill('5');
+    await page.locator('#shippingRouteRecipientAddress').fill(address);
+    await page.locator('.shipping-route-recipient-modal .shipping-route-validate').click();
     await expect(page.locator('.location-overlay')).toBeVisible();
-    const recipientAddress = page.locator('.location-overlay input[placeholder="Ej: CL 100 # 15-20"]');
-    if (!(await recipientAddress.inputValue())) {
-      await recipientAddress.fill(address);
+    const modalAddress = page.locator('.location-overlay input[placeholder="Ej: CL 100 # 15-20"]');
+    if (!(await modalAddress.inputValue())) {
+      await modalAddress.fill(address);
     }
     await page.getByRole('button', { name: 'Validar Dirección' }).click();
     await page.getByRole('button', { name: '✓ Aceptar Dirección' }).click();
-    await page.getByRole('button', { name: 'Siguiente' }).click();
-    await expect(page.getByRole('heading', { name: 'PAGO DEL FLETE' })).toBeVisible();
-    await page.getByRole('button', { name: 'Guardar destinatario' }).click();
+    await page.locator('.shipping-route-recipient-modal').getByRole('button', { name: 'Guardar destinatario' }).click();
+    await expect(page.locator('.shipping-route-recipient-modal')).toHaveCount(0);
   };
 
-  await addRecipient(recipientA.email, 'Destinatario A E2E', 'Carrera 15 # 20-30');
-  await expect(page.getByRole('heading', { name: 'Nuevo destinatario' })).toBeVisible();
-  await page.getByRole('button', { name: 'Sí, adicionar' }).click();
-  await expect(page.getByRole('heading', { name: 'INFORMACIÓN DE PAQUETES' })).toBeVisible();
+  const sameRecipient = page.locator('#shippingRouteSameRecipient');
+  await expect(sameRecipient).not.toBeChecked();
+  await expect(page.locator('.shipping-route-checkbox-line')).toContainText('Mismo Destinatario');
 
+  // 1) Mismo destinatario: al agregar paquetes iguales se solicitan sus datos.
+  await sameRecipient.check();
+  await expect(page.locator('.shipping-route-recipient-modal')).toHaveCount(0);
+  await page.locator('input[placeholder="Documentos, repuestos, caja..."]').fill('Caja A E2E');
+  await page.locator('.shipping-route-package-dims input').first().fill('5');
+  await page.locator('#shippingRoutePackageDeclaredValue').fill('1000000');
+  await expect(page.locator('#shippingRoutePackageDeclaredValue')).toHaveValue('$ 1.000.000');
+  await page.locator('#shippingRoutePackageQuantity').fill('2');
+  await page.getByRole('button', { name: '+ Adicionar Paquete' }).click();
+  await expect(page.locator('.shipping-route-recipient-modal-header')).toContainText('Datos del destinatario');
+  await fillRecipientModal(recipientA.email, 'Destinatario A E2E', 'Carrera 15 # 20-30');
+  await expect(page.locator('.shipping-route-package-list li')).toHaveCount(2);
+  await expect(page.locator('.shipping-route-package-list li').nth(0)).toContainText('Destinatario: Destinatario A E2E');
+  await expect(page.locator('.shipping-route-package-list li').nth(0)).toContainText('$ 500.000');
+  await expect(page.locator('.shipping-route-package-list li').nth(1)).toContainText('$ 500.000');
+
+  // 2) Distintos destinatarios: cada paquete tiene su botón para adicionar destinatario.
+  await sameRecipient.uncheck();
   await page.locator('input[placeholder="Documentos, repuestos, caja..."]').fill('Caja B E2E');
   await page.locator('.shipping-route-package-dims input').first().fill('7');
-  await page.locator('input[placeholder="1 a 10"]').fill('1');
+  await page.locator('#shippingRoutePackageDeclaredValue').fill('250000');
+  await expect(page.locator('#shippingRoutePackageDeclaredValue')).toHaveValue('$ 250.000');
+  await page.locator('#shippingRoutePackageQuantity').fill('1');
   await page.getByRole('button', { name: '+ Adicionar Paquete' }).click();
-  await expect(page.locator('.shipping-route-package-list li')).toHaveCount(1);
+  await expect(page.locator('.shipping-route-package-list li')).toHaveCount(3);
+  const thirdPackage = page.locator('.shipping-route-package-list li').nth(2);
+  await expect(thirdPackage).toContainText('Sin destinatario asignado');
+  await thirdPackage.getByRole('button', { name: /Adicionar destinatario/ }).click();
+  await expect(page.locator('.shipping-route-recipient-modal-header')).toContainText('Destinatario del paquete');
+  await fillRecipientModal(recipientB.email, 'Destinatario B E2E', 'Calle 45 # 10-20');
+  await expect(page.locator('.shipping-route-package-list li').nth(0)).toContainText('Destinatario: Destinatario A E2E');
+  await expect(page.locator('.shipping-route-package-list li').nth(1)).toContainText('Destinatario: Destinatario A E2E');
+  await expect(page.locator('.shipping-route-package-list li').nth(2)).toContainText('Destinatario: Destinatario B E2E');
 
-  await addRecipient(recipientB.email, 'Destinatario B E2E', 'Calle 45 # 10-20');
-  await expect(page.getByRole('heading', { name: 'Nuevo destinatario' })).toBeVisible();
-  await page.getByRole('button', { name: 'No, publicar y finalizar' }).click();
+  await page.getByRole('button', { name: 'Siguiente' }).click();
+  await expect(page.getByRole('heading', { name: 'ADJUNTOS ENVÍO' })).toBeVisible();
+  await page.getByRole('button', { name: 'Siguiente' }).click();
+  await expect(page.getByRole('heading', { name: 'PAGO DEL FLETE' })).toBeVisible();
+  await page.getByRole('button', { name: 'Guardar ruta' }).click();
   await expect(page).toHaveURL(/\/app\/rutas/);
 
   const token = await page.evaluate(() => {
@@ -87,9 +106,8 @@ test('multiple recipients route wizard creates a two-stop route', async ({ page,
     return raw ? String(JSON.parse(raw).access_token || '') : '';
   });
   expect(token).toBeTruthy();
-  const response = await request.get('/api/v1/shipping-routes', {
-    headers: { Authorization: `Bearer ${token}` },
-  });
+  const headers = { Authorization: `Bearer ${token}` };
+  const response = await request.get('/api/v1/shipping-routes', { headers });
   expect(response.status()).toBe(200);
   const routes = await response.json();
   const route = routes.find((item: { recipients: Array<{ packages: Array<{ description: string }> }> }) =>
@@ -99,8 +117,36 @@ test('multiple recipients route wizard creates a two-stop route', async ({ page,
   );
   expect(route).toBeTruthy();
   expect(route.total_recipients).toBe(2);
-  expect(route.total_packages).toBe(2);
+  expect(route.total_packages).toBe(3);
   expect(route.status).toBe('EN_PUJA');
+
+  const routePackages = route.recipients.flatMap((recipientItem: {
+    name: string;
+    packages: Array<{ shipment_id: string; description: string }>;
+  }) => recipientItem.packages.map(pkg => ({ ...pkg, recipientName: recipientItem.name })));
+  const packagesA = routePackages.filter((pkg: { description: string }) => pkg.description.includes('Caja A E2E'));
+  const packagesB = routePackages.filter((pkg: { description: string }) => pkg.description.includes('Caja B E2E'));
+  expect(packagesA).toHaveLength(2);
+  expect(packagesB).toHaveLength(1);
+  expect(packagesA.every((pkg: { recipientName: string }) => pkg.recipientName === 'Destinatario A E2E')).toBe(true);
+  expect(packagesB[0].recipientName).toBe('Destinatario B E2E');
+  for (const [pkg, expectedValue, expectedWeight] of [
+    ...packagesA.map(pkg => [pkg, 500000, 5] as const),
+    ...packagesB.map(pkg => [pkg, 250000, 7] as const),
+  ]) {
+    const shipmentResponse = await request.get(
+      `/api/v1/shipments/visible?shipment_id=${pkg.shipment_id}`,
+      { headers },
+    );
+    expect(shipmentResponse.status()).toBe(200);
+    const rows = (await shipmentResponse.json()).filter(
+      (row: { id: string }) => String(row.id) === String(pkg.shipment_id),
+    );
+    expect(rows).toHaveLength(1);
+    expect(Number(rows[0].declared_value)).toBe(expectedValue);
+    expect(rows[0].declared_value_currency).toBe('COP');
+    expect(Number(rows[0].weight_kg)).toBe(expectedWeight);
+  }
   console.log('MULTI_RECIPIENT_ROUTE', JSON.stringify({
     id: route.id,
     code: route.code,

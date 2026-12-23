@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { getSession, getVisibleShipments, type VisibleShipment } from '../../../services/auth';
+import FloatingField from '../../../shared/components/FloatingField';
 
 export type RecipientDraft = {
   name: string;
@@ -94,18 +95,18 @@ export default function RecipientDetails({
         </div>
         <div className="shipping-route-grid">
           <div className="shipping-route-row shipping-route-row-four">
-            <label className="shipping-route-field">Nombre del destinatario
-              <input className={fieldClass('recipientName')} value={recipient.name} onChange={event => onRecipientChange('name', event.target.value)} placeholder="Nombre completo" />
-            </label>
-            <label className="shipping-route-field">Correo
-              <input className={fieldClass('recipientEmail')} type="email" value={recipient.email} onChange={event => onRecipientChange('email', event.target.value)} placeholder="destinatario@correo.com" />
-            </label>
-            <label className="shipping-route-field">Teléfono
-              <input className={fieldClass('recipientPhone')} type="tel" inputMode="numeric" maxLength={10} value={recipient.phone} onChange={event => onRecipientChange('phone', event.target.value)} placeholder="3001234567" />
-            </label>
-            <label className="shipping-route-field">Distancia (km)
-              <input className={fieldClass('recipientDistance')} type="number" min="0" step="0.1" value={recipient.distance} onChange={event => onRecipientChange('distance', event.target.value)} />
-            </label>
+            <FloatingField htmlFor="multipleCargoRecipientName" label="Nombre del destinatario" hasValue={Boolean(recipient.name)} className="shipping-route-field">
+              <input id="multipleCargoRecipientName" className={fieldClass('recipientName')} value={recipient.name} onChange={event => onRecipientChange('name', event.target.value)} placeholder="Nombre completo" />
+            </FloatingField>
+            <FloatingField htmlFor="multipleCargoRecipientEmail" label="Correo" hasValue={Boolean(recipient.email)} className="shipping-route-field">
+              <input id="multipleCargoRecipientEmail" className={fieldClass('recipientEmail')} type="email" value={recipient.email} onChange={event => onRecipientChange('email', event.target.value)} placeholder="destinatario@correo.com" />
+            </FloatingField>
+            <FloatingField htmlFor="multipleCargoRecipientPhone" label="Teléfono" hasValue={Boolean(recipient.phone)} className="shipping-route-field">
+              <input id="multipleCargoRecipientPhone" className={fieldClass('recipientPhone')} type="tel" inputMode="numeric" maxLength={10} value={recipient.phone} onChange={event => onRecipientChange('phone', event.target.value)} placeholder="3001234567" />
+            </FloatingField>
+            <FloatingField htmlFor="multipleCargoRecipientDistance" label="Distancia (km)" hasValue={Boolean(recipient.distance)} className="shipping-route-field">
+              <input id="multipleCargoRecipientDistance" className={fieldClass('recipientDistance')} type="number" min="0" step="0.1" value={recipient.distance} onChange={event => onRecipientChange('distance', event.target.value)} />
+            </FloatingField>
           </div>
           <div className="shipping-route-section-separator" role="separator" aria-label="Dirección de entrega">
             Dirección de entrega
@@ -119,7 +120,7 @@ export default function RecipientDetails({
               <span>Ciudad</span>
               <span className="shipping-route-static-value">{recipient.city || '—'}</span>
             </div>
-            <label className="shipping-route-field">Dirección de entrega
+            <FloatingField htmlFor={addressInputId || 'multipleCargoRecipientAddress'} label="Dirección de entrega" hasValue={Boolean(recipient.address)} className="shipping-route-field">
               <input
                 id={addressInputId}
                 className={fieldClass('recipientAddress')}
@@ -135,7 +136,7 @@ export default function RecipientDetails({
                 }}
                 placeholder="Carrera 45 # 10-20"
               />
-            </label>
+            </FloatingField>
             <button type="button" className="shipping-route-validate" onClick={onValidateAddress}>
               Validar Estándar
             </button>

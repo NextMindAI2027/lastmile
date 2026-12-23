@@ -69,17 +69,73 @@ export interface AdminDatabaseSettingsUpdate {
   ssl_mode?: AdminDatabaseSslMode;
 }
 
+export type MenuOptionKey =
+  | 'single_package'
+  | 'multi_package'
+  | 'cargo_single'
+  | 'cargo_multiple';
+export type MenuRoleKey = 'remitente' | 'transportista' | 'receptor';
+export type MenuAccountKey = 'freemium' | 'premium';
+export type MenuUsageKey = 'personal' | 'empresarial';
+
+export type MenuUsageSettings = Record<MenuUsageKey, boolean>;
+export type MenuAccountSettings = Record<MenuAccountKey, MenuUsageSettings>;
+export type MenuRoleSettings = Record<MenuRoleKey, MenuAccountSettings>;
+export type AdminMenuSettings = Record<MenuOptionKey, MenuRoleSettings>;
+
+export interface AdminMenuOptions {
+  single_package: boolean;
+  multi_package: boolean;
+  cargo_single: boolean;
+  cargo_multiple: boolean;
+}
+
 export interface AdminSystemSettings {
   email: AdminEmailSettings;
   global_variables: AdminGlobalSettings;
   database: AdminDatabaseSettings;
+  menu: AdminMenuSettings;
   updated_at: string | null;
   updated_by: string | null;
 }
 
+export const MENU_OPTION_KEYS: MenuOptionKey[] = [
+  'single_package',
+  'multi_package',
+  'cargo_single',
+  'cargo_multiple',
+];
+export const MENU_ROLE_KEYS: MenuRoleKey[] = ['remitente', 'transportista', 'receptor'];
+export const MENU_ACCOUNT_KEYS: MenuAccountKey[] = ['freemium', 'premium'];
+export const MENU_USAGE_KEYS: MenuUsageKey[] = ['personal', 'empresarial'];
+
 export interface AdminDatabaseTestResult {
   ok: boolean;
   message: string;
+}
+
+/** Configuración inicial equivalente a la visibilidad histórica del menú. */
+export function defaultMenuSettings(): AdminMenuSettings {
+  const settings = {} as AdminMenuSettings;
+  for (const option of MENU_OPTION_KEYS) {
+    settings[option] = {} as MenuRoleSettings;
+    for (const role of MENU_ROLE_KEYS) {
+      settings[option][role] = {} as MenuAccountSettings;
+      for (const account of MENU_ACCOUNT_KEYS) {
+        settings[option][role][account] = {} as MenuUsageSettings;
+        for (const usage of MENU_USAGE_KEYS) {
+          let enabled = true;
+          if (option === 'multi_package') {
+            enabled = account === 'premium' || usage === 'empresarial';
+          } else if (option === 'cargo_single' || option === 'cargo_multiple') {
+            enabled = usage === 'empresarial';
+          }
+          settings[option][role][account][usage] = enabled;
+        }
+      }
+    }
+  }
+  return settings;
 }
 
 function authHeaders(session: AuthSession): Record<string, string> {
@@ -92,6 +148,27 @@ export async function getAdminSettings(session: AuthSession): Promise<AdminSyste
   });
   if (!response.ok) throw new Error(await getErrorMessage(response));
   return (await response.json()) as AdminSystemSettings;
+}
+
+export async function updateAdminMenuSettings(
+  session: AuthSession,
+  input: AdminMenuSettings,
+): Promise<AdminMenuSettings> {
+  const response = await apiFetch(`${API_BASE_URL}/admin/settings/menu`, {
+    method: 'PUT',
+    headers: { ...authHeaders(session), 'Content-Type': 'application/json' },
+    body: JSON.stringify(input),
+  });
+  if (!response.ok) throw new Error(await getErrorMessage(response));
+  return (await response.json()) as AdminMenuSettings;
+}
+
+export async function getAdminMenuOptions(session: AuthSession): Promise<AdminMenuOptions> {
+  const response = await apiFetch(`${API_BASE_URL}/menu/options`, {
+    headers: authHeaders(session),
+  });
+  if (!response.ok) throw new Error(await getErrorMessage(response));
+  return (await response.json()) as AdminMenuOptions;
 }
 
 export async function updateAdminEmailSettings(

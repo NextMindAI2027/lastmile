@@ -105,6 +105,10 @@ class RoutePackageActionCommand(BaseModel):
     package_ids: list[UUID] = Field(min_length=1, max_length=100)
 
 
+class RoutePickupQrCommand(BaseModel):
+    shipment_ids: list[UUID] | None = Field(default=None, min_length=1, max_length=100)
+
+
 class RouteBidDeliveryOut(BaseModel):
     recipient_id: str
     recipient_name: str

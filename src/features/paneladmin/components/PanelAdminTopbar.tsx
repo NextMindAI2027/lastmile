@@ -1,5 +1,4 @@
 import PanelAdminIcon from './PanelAdminIcon';
-import NextMindLogo from '../../../shared/brand/NextMindLogo';
 
 type Props = {
   userName: string;
@@ -37,7 +36,6 @@ export default function PanelAdminTopbar({
             <PanelAdminIcon name="menu" />
           </button>
           <div className="brand">
-            <NextMindLogo className="panel-admin-nextmind-logo brand-nextmind-logo" />
             <div className="brand-logo corporate-brand">
               <img className="corporate-logo" src="/logo-logistica-pin-rojo.svg" width="32" height="32" alt="Logística Última Milla" />
             </div>

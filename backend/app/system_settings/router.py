@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 
 from app.auth.guards import require_admin
 from app.auth.schemas import AuthenticatedUser
+from app.auth.security import get_current_user
 from app.core.audit import audit_event, get_client_ip
 from app.db.session import get_db
 from app.system_settings import service
@@ -15,9 +16,12 @@ from app.system_settings.schemas import (
     EmailConfigUpdate,
     GlobalSettingsRead,
     GlobalSettingsUpdate,
+    MenuConfig,
+    MenuOptionsRead,
 )
 
 router = APIRouter(prefix="/admin/settings", tags=["configuración del sistema"])
+menu_router = APIRouter(prefix="/menu", tags=["menú"])
 
 
 def _handle_update_error(exc: service.SettingsUpdateError) -> HTTPException:
@@ -30,6 +34,31 @@ def get_system_settings(
     _admin: AuthenticatedUser = Depends(require_admin),
 ) -> AdminSystemSettingsRead:
     return service.get_settings(db)
+
+
+@router.put("/menu", response_model=MenuConfig)
+def update_menu_settings(
+    command: MenuConfig,
+    request: Request,
+    db: Session = Depends(get_db),
+    admin: AuthenticatedUser = Depends(require_admin),
+) -> MenuConfig:
+    result = service.update_menu_config(db, command, admin_id=admin.id)
+    audit_event(
+        "system_settings_menu_update",
+        "success",
+        admin_id=admin.id,
+        ip=get_client_ip(request),
+    )
+    return result
+
+
+@menu_router.get("/options", response_model=MenuOptionsRead)
+def get_menu_options(
+    db: Session = Depends(get_db),
+    user: AuthenticatedUser = Depends(get_current_user),
+) -> MenuOptionsRead:
+    return service.resolve_menu_options(db, user)
 
 
 @router.put("/email", response_model=EmailConfigRead)

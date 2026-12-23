@@ -6,15 +6,25 @@ import type {
   AdminEmailSettings,
   AdminEmailSettingsUpdate,
   AdminGlobalSettings,
+  AdminMenuSettings,
   AdminSystemSettings,
   AuthSession,
+  MenuAccountKey,
+  MenuOptionKey,
+  MenuRoleKey,
+  MenuUsageKey,
 } from '../../../services/auth';
 import {
+  MENU_ACCOUNT_KEYS,
+  MENU_ROLE_KEYS,
+  MENU_USAGE_KEYS,
+  defaultMenuSettings,
   getAdminSettings,
   testAdminDatabaseConnection,
   updateAdminDatabaseSettings,
   updateAdminEmailSettings,
   updateAdminGlobalSettings,
+  updateAdminMenuSettings,
 } from '../../../services/auth';
 import type { PanelAdminToastType } from '../models/paneladmin.model';
 import { errorMessage } from '../utils/paneladmin.helpers';
@@ -81,6 +91,54 @@ interface DatabaseFormState {
 
 const SSL_MODES: AdminDatabaseSslMode[] = ['disable', 'prefer', 'require', 'verify-ca', 'verify-full'];
 
+const MENU_OPTIONS: Array<{ key: MenuOptionKey; title: string; description: string }> = [
+  {
+    key: 'single_package',
+    title: 'Envío de Paquetería a un destinatario',
+    description: 'Un paquete para un solo destinatario.',
+  },
+  {
+    key: 'multi_package',
+    title: 'Envío de Paquetería varios paquetes a uno o varios destinatarios',
+    description: 'Varios paquetes para uno o varios destinatarios mediante ruta.',
+  },
+  {
+    key: 'cargo_single',
+    title: 'Envío de Carga un Viaje',
+    description: 'Carga para un solo viaje.',
+  },
+  {
+    key: 'cargo_multiple',
+    title: 'Envío de Carga Varios Viajes a uno o varios destinatarios',
+    description: 'Carga para varios viajes y destinatarios.',
+  },
+];
+
+const MENU_ROLES: Array<{ key: MenuRoleKey; label: string }> = [
+  { key: 'remitente', label: 'Remitente' },
+  { key: 'transportista', label: 'Transportador' },
+  { key: 'receptor', label: 'Receptor' },
+];
+
+const MENU_ACCOUNT_LABELS: Record<MenuAccountKey, string> = {
+  freemium: 'Freemium',
+  premium: 'Premium',
+};
+
+const MENU_USAGE_LABELS: Record<MenuUsageKey, string> = {
+  personal: 'Personal',
+  empresarial: 'Empresarial',
+};
+
+const MENU_MATRIX_COLUMNS: Array<{ account: MenuAccountKey; usage: MenuUsageKey }> =
+  MENU_ACCOUNT_KEYS.flatMap(account =>
+    MENU_USAGE_KEYS.map(usage => ({ account, usage })),
+  );
+
+function cloneMenuSettings(value: AdminMenuSettings): AdminMenuSettings {
+  return JSON.parse(JSON.stringify(value)) as AdminMenuSettings;
+}
+
 function emailFormFrom(settings: AdminEmailSettings): EmailFormState {
   return {
     enabled: settings.enabled,
@@ -124,9 +182,10 @@ export default function AdminSettingsView({ session, onNotify }: Props) {
   const [emailForm, setEmailForm] = useState<EmailFormState | null>(null);
   const [globalForm, setGlobalForm] = useState<GlobalFormState | null>(null);
   const [databaseForm, setDatabaseForm] = useState<DatabaseFormState | null>(null);
+  const [menuForm, setMenuForm] = useState<AdminMenuSettings | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [savingSection, setSavingSection] = useState<'email' | 'global' | 'database' | null>(null);
+  const [savingSection, setSavingSection] = useState<'email' | 'global' | 'database' | 'menu' | null>(null);
   const [testingDatabase, setTestingDatabase] = useState(false);
   const [databaseTest, setDatabaseTest] = useState<AdminDatabaseTestResult | null>(null);
 
@@ -135,6 +194,7 @@ export default function AdminSettingsView({ session, onNotify }: Props) {
     setEmailForm(emailFormFrom(data.email));
     setGlobalForm(globalFormFrom(data.global_variables));
     setDatabaseForm(databaseFormFrom(data.database));
+    setMenuForm(cloneMenuSettings(data.menu ?? defaultMenuSettings()));
   }, []);
 
   const loadSettings = useCallback(async () => {
@@ -206,6 +266,52 @@ export default function AdminSettingsView({ session, onNotify }: Props) {
     }
   };
 
+  const saveMenu = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!menuForm) return;
+    setSavingSection('menu');
+    try {
+      const updated = await updateAdminMenuSettings(session, menuForm);
+      setSettings(current => (current ? { ...current, menu: updated } : current));
+      setMenuForm(cloneMenuSettings(updated));
+      onNotify('Configuración del menú guardada correctamente', 'success');
+    } catch (cause) {
+      onNotify(errorMessage(cause, 'No fue posible guardar la configuración del menú'), 'error');
+    } finally {
+      setSavingSection(null);
+    }
+  };
+
+  const toggleMenuItem = (
+    option: MenuOptionKey,
+    role: MenuRoleKey,
+    account: MenuAccountKey,
+    usage: MenuUsageKey,
+    checked: boolean,
+  ) => {
+    setMenuForm(current => {
+      if (!current) return current;
+      const next = cloneMenuSettings(current);
+      next[option][role][account][usage] = checked;
+      return next;
+    });
+  };
+
+  const setMenuOptionAll = (option: MenuOptionKey, enabled: boolean) => {
+    setMenuForm(current => {
+      if (!current) return current;
+      const next = cloneMenuSettings(current);
+      for (const role of MENU_ROLE_KEYS) {
+        for (const account of MENU_ACCOUNT_KEYS) {
+          for (const usage of MENU_USAGE_KEYS) {
+            next[option][role][account][usage] = enabled;
+          }
+        }
+      }
+      return next;
+    });
+  };
+
   const databasePayload = () => {
     if (!databaseForm) return null;
     const payload = {
@@ -264,7 +370,7 @@ export default function AdminSettingsView({ session, onNotify }: Props) {
     );
   }
 
-  if (error || !settings || !emailForm || !globalForm || !databaseForm) {
+  if (error || !settings || !emailForm || !globalForm || !databaseForm || !menuForm) {
     return (
       <div className="glass-card admin-settings-state">
         <div className="admin-settings-error" role="alert">{error || 'No hay configuración disponible'}</div>
@@ -523,6 +629,105 @@ export default function AdminSettingsView({ session, onNotify }: Props) {
         <div className="admin-settings-actions">
           <button className="btn btn-primary" id="saveGlobalSettings" type="submit" disabled={savingSection !== null}>
             {savingSection === 'global' ? 'Guardando...' : 'Guardar variables globales'}
+          </button>
+        </div>
+      </form>
+
+      <form className="glass-card admin-settings-card admin-settings-span-2" id="adminMenuSettingsForm" onSubmit={event => void saveMenu(event)}>
+        <div className="card-header">
+          <div>
+            <div className="card-title">
+              <span className="icon">📋</span>
+              <span>Menú</span>
+            </div>
+            <div className="card-subtitle">
+              Activa o desactiva las opciones de creación de envíos por rol, tipo de cuenta y tipo de uso
+            </div>
+          </div>
+        </div>
+
+        <div className="admin-menu-options">
+          {MENU_OPTIONS.map((option, index) => (
+            <section className="admin-menu-option" key={option.key}>
+              <div className="admin-menu-option-header">
+                <div className="admin-menu-option-title">
+                  <span className="admin-menu-option-number">{index + 1}</span>
+                  <div>
+                    <strong>{option.title}</strong>
+                    <small>{option.description}</small>
+                  </div>
+                </div>
+                <div className="admin-menu-option-actions">
+                  <button
+                    type="button"
+                    className="admin-menu-bulk-btn"
+                    onClick={() => setMenuOptionAll(option.key, true)}
+                  >
+                    Activar todo
+                  </button>
+                  <button
+                    type="button"
+                    className="admin-menu-bulk-btn"
+                    onClick={() => setMenuOptionAll(option.key, false)}
+                  >
+                    Desactivar todo
+                  </button>
+                </div>
+              </div>
+
+              <div className="admin-menu-table-wrap">
+                <table className="admin-menu-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Rol</th>
+                      {MENU_MATRIX_COLUMNS.map(column => (
+                        <th key={`${column.account}-${column.usage}`} scope="col">
+                          {MENU_ACCOUNT_LABELS[column.account]} · {MENU_USAGE_LABELS[column.usage]}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {MENU_ROLES.map(role => (
+                      <tr key={role.key}>
+                        <th scope="row" className="admin-menu-role-label">{role.label}</th>
+                        {MENU_MATRIX_COLUMNS.map(column => {
+                          const checked = Boolean(
+                            menuForm[option.key][role.key][column.account][column.usage],
+                          );
+                          const accessibleLabel = `${option.title}: ${role.label}, ${MENU_ACCOUNT_LABELS[column.account]}, ${MENU_USAGE_LABELS[column.usage]}`;
+                          return (
+                            <td key={`${role.key}-${column.account}-${column.usage}`}>
+                              <label className="admin-menu-check">
+                                <input
+                                  type="checkbox"
+                                  checked={checked}
+                                  aria-label={accessibleLabel}
+                                  title={accessibleLabel}
+                                  onChange={event => toggleMenuItem(
+                                    option.key,
+                                    role.key,
+                                    column.account,
+                                    column.usage,
+                                    event.target.checked,
+                                  )}
+                                />
+                              </label>
+                            </td>
+                          );
+                        })}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          ))}
+        </div>
+
+        <div className="admin-settings-actions">
+          <button className="btn btn-primary" id="saveMenuSettings" type="submit" disabled={savingSection !== null}>
+            {savingSection === 'menu' ? 'Guardando...' : 'Guardar menú'}
           </button>
         </div>
       </form>
