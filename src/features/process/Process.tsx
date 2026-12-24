@@ -330,6 +330,29 @@ function actorClass(actor: ProcessActor): string {
   return `process-actor actor-${actor.toLowerCase()}`;
 }
 
+function ProcessTypeIcon({ typeId }: { typeId: string }) {
+  if (typeId === 'single_package') {
+    return <span className="process-type-icon package single" aria-hidden="true">📦</span>;
+  }
+  if (typeId === 'multi_package') {
+    return <span className="process-type-icon package multiple" aria-hidden="true">📦📦</span>;
+  }
+  const multiple = typeId === 'cargo_multiple';
+  const truck = (key: string) => (
+    <svg key={key} viewBox="0 0 32 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="2" y="4" width="15" height="8" rx="1" />
+      <path d="M17 6h5l5 4v2H17z" />
+      <circle cx="7" cy="13" r="1.9" />
+      <circle cx="23.5" cy="13" r="1.9" />
+    </svg>
+  );
+  return (
+    <span className={`process-type-icon cargo${multiple ? ' cargo-multiple' : ''}`} aria-hidden="true">
+      {multiple ? [truck('a'), truck('b')] : truck('only')}
+    </span>
+  );
+}
+
 function ProcessCreationTimeline({
   selectedTypeId,
   onSelectType,
@@ -371,7 +394,10 @@ function ProcessCreationTimeline({
                   onClick={() => onSelectType(type.id)}
                 >
                   <span className="process-type-top">
-                    <strong>{type.title}</strong>
+                    <span className="process-type-title-wrap">
+                      <ProcessTypeIcon typeId={type.id} />
+                      <strong>{type.title}</strong>
+                    </span>
                     <span className="process-type-badge">{type.short}</span>
                   </span>
                   <small>{type.description}</small>

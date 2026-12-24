@@ -431,11 +431,84 @@ html[data-theme="light"] .process-actor.actor-sistema { background: #e2e8f0; bor
   gap: 8px;
 }
 
+.process-type-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
 .process-type-top strong {
   color: var(--process-text);
   font-size: 12.5px;
   font-weight: 700;
   line-height: 1.35;
+}
+
+.process-type-icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--process-border);
+  border-radius: 9px;
+  background: var(--process-chip);
+  color: var(--process-text);
+  font-size: 15px;
+  line-height: 1;
+}
+
+.process-type-icon.package.single {
+  border-color: rgba(99, 102, 241, 0.3);
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.2), rgba(6, 182, 212, 0.15));
+}
+
+.process-type-icon.package.multiple {
+  border-color: rgba(236, 72, 153, 0.3);
+  background: linear-gradient(135deg, rgba(236, 72, 153, 0.2), rgba(139, 92, 246, 0.15));
+  font-size: 12px;
+  letter-spacing: -2px;
+}
+
+.process-type-icon.cargo {
+  flex-direction: column;
+  gap: 1px;
+  padding: 4px 0;
+  border-color: rgba(16, 185, 129, 0.32);
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.2), rgba(6, 182, 212, 0.15));
+  color: #34d399;
+}
+
+.process-type-icon.cargo svg {
+  width: 26px;
+  height: 13px;
+  max-width: none;
+}
+
+.process-type-icon.cargo.cargo-multiple {
+  gap: 1px;
+}
+
+.process-type-icon.cargo.cargo-multiple svg {
+  height: 11px;
+}
+
+html[data-theme="light"] .process-type-icon.package.single {
+  border-color: rgba(79, 70, 229, 0.22);
+  background: linear-gradient(135deg, #eef2ff, #ecfeff);
+}
+
+html[data-theme="light"] .process-type-icon.package.multiple {
+  border-color: rgba(190, 24, 93, 0.22);
+  background: linear-gradient(135deg, #fdf2f8, #f5f3ff);
+}
+
+html[data-theme="light"] .process-type-icon.cargo {
+  border-color: #a7f3d0;
+  background: linear-gradient(135deg, #ecfdf5 0%, #ecfeff 100%);
+  color: #047857;
 }
 
 .process-type-badge {
