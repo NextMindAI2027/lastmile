@@ -118,7 +118,7 @@ export default function RegistroPage() {
     : ['profile', 'contact', 'security'];
   const currentStepIndex = registrationSteps.indexOf(registrationStep);
   const isLastStep = registrationStep === 'security';
-  const companyRequired = Boolean(isBusinessUsage || isCarrier);
+  const companyRequired = isBusinessUsage;
   const phoneRequired = Boolean(isBusinessUsage || isCarrier);
   const phoneRequiredMessage = isBusinessUsage
     ? 'Ingresa el teléfono para el uso empresarial'
@@ -535,7 +535,7 @@ export default function RegistroPage() {
                   className={`form-input input-with-icon${errors.company ? ' error' : ''}`}
                   placeholder="Nombre de tu empresa"
                   autoComplete="organization"
-                  maxLength={180}
+                  maxLength={160}
                   aria-invalid={errors.company}
                   value={company}
                   onChange={event => { setCompany(event.target.value); clearError('company'); }}

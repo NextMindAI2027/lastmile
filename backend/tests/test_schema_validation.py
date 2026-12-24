@@ -56,6 +56,36 @@ class ValidationAlignmentTests(unittest.TestCase):
         with self.assertRaises(ValidationError):
             RegisterCommand(**register_payload(address="por la esquina"))
 
+    def test_register_allows_empty_company_for_personal_usage_in_all_roles(self) -> None:
+        vehicle = {
+            "vehicle_type": "camion",
+            "plate": "ABC-123",
+            "capacity_kg": 1000,
+            "model": "2024",
+        }
+        for role in ("remitente", "transportista", "receptor"):
+            with self.subTest(role=role):
+                overrides = {"role": role, "usage_type": "personal", "company": ""}
+                if role == "transportista":
+                    overrides["vehicles"] = [vehicle]
+                command = RegisterCommand(**register_payload(**overrides))
+                self.assertEqual("", command.company.strip())
+
+    def test_register_requires_company_for_business_usage_in_all_roles(self) -> None:
+        vehicle = {
+            "vehicle_type": "camion",
+            "plate": "ABC-123",
+            "capacity_kg": 1000,
+            "model": "2024",
+        }
+        for role in ("remitente", "transportista", "receptor"):
+            with self.subTest(role=role):
+                overrides = {"role": role, "usage_type": "empresarial", "company": "  "}
+                if role == "transportista":
+                    overrides["vehicles"] = [vehicle]
+                with self.assertRaisesRegex(ValidationError, "empresa es obligatoria"):
+                    RegisterCommand(**register_payload(**overrides))
+
     def test_profile_update_respects_column_limits(self) -> None:
         command = UserProfileUpdateCommand(
             name="A" * 160,
