@@ -48,6 +48,7 @@ import {
 } from '../../ratemanagement/services/ratemanagement.service';
 import Fas from '../../fas/Fas';
 import Process from '../../process/Process';
+import Terms from '../../registro/components/Terms';
 import Support from '../../support/Support';
 import MainNavigationToast, { useToast } from '../components/Toast';
 import SettingsMarkup from './SettingsMarkup';
@@ -1121,6 +1122,7 @@ export default function SettingsView() {
   const [vehiclesModalOpen, setVehiclesModalOpen] = useState(false);
   const [fasOpen, setFasOpen] = useState(false);
   const [processOpen, setProcessOpen] = useState(false);
+  const [termsOpen, setTermsOpen] = useState(false);
   const [supportOpen, setSupportOpen] = useState(false);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [profilePhotoUrl, setProfilePhotoUrl] = useState<string | null>(null);
@@ -1443,6 +1445,21 @@ export default function SettingsView() {
         openSupport();
       });
     }
+    const termsTrigger = query<HTMLElement>('[data-terms-action="open"]');
+    if (termsTrigger) {
+      const openTerms = () => setTermsOpen(true);
+      addListener(termsTrigger, 'click', event => {
+        event.preventDefault();
+        event.stopPropagation();
+        openTerms();
+      });
+      addListener(termsTrigger, 'keydown', event => {
+        const key = (event as KeyboardEvent).key;
+        if (key !== 'Enter' && key !== ' ') return;
+        event.preventDefault();
+        openTerms();
+      });
+    }
     const openProfileEdit = () => {
       if (!profileRef.current) {
         showToast('Cargando tu información...', 'info');
@@ -1469,6 +1486,7 @@ export default function SettingsView() {
   const closeVehiclesModal = useCallback(() => setVehiclesModalOpen(false), []);
   const closeFas = useCallback(() => setFasOpen(false), []);
   const closeProcess = useCallback(() => setProcessOpen(false), []);
+  const closeTerms = useCallback(() => setTermsOpen(false), []);
   const closeSupport = useCallback(() => setSupportOpen(false), []);
   const closeProfileEditModal = useCallback(() => setProfileEditOpen(false), []);
 
@@ -1566,6 +1584,9 @@ export default function SettingsView() {
       <VehiclesModal open={vehiclesModalOpen} onClose={closeVehiclesModal} />
       <Fas open={fasOpen} onClose={closeFas} />
       <Process open={processOpen} onClose={closeProcess} />
+      {termsOpen && (
+        <Terms accepted={false} onAccepted={closeTerms} onClose={closeTerms} />
+      )}
       <Support open={supportOpen} onClose={closeSupport} />
       <ProfileEditModal
         open={profileEditOpen}
