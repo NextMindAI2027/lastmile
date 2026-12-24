@@ -864,5 +864,312 @@
         ::-webkit-scrollbar-track { background: transparent; }
         ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.1); border-radius: 4px; }
         ::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.2); }
-    
+
+html[data-theme="light"] body.notifications-page {
+    background:
+        radial-gradient(900px 600px at 5% -10%, rgba(99, 102, 241, 0.14), transparent 60%),
+        radial-gradient(700px 500px at 110% 10%, rgba(6, 182, 212, 0.1), transparent 60%),
+        #f4f7fb;
+    color: #172033;
+}
+
+html[data-theme="light"] body.notifications-page::before {
+    background-image:
+        linear-gradient(rgba(15, 23, 42, 0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(15, 23, 42, 0.035) 1px, transparent 1px);
+}
+
+html[data-theme="light"] body.notifications-page .bg-blob {
+    opacity: 0.16;
+}
+
+html[data-theme="light"] .notification-page,
+html[data-theme="light"] .notifications-popup {
+    --text: #172033;
+    --text-muted: #52607a;
+    --glass-bg: rgba(255, 255, 255, 0.86);
+    --glass-border: rgba(15, 23, 42, 0.12);
+    --glass-hover: rgba(15, 23, 42, 0.06);
+    --primary: #4f46e5;
+    --primary-light: #4f46e5;
+    --primary-dark: #4338ca;
+    --accent: #0891b2;
+    --success: #059669;
+    --warning: #b45309;
+    --danger: #dc2626;
+    --info: #2563eb;
+    --pink: #db2777;
+    --purple: #7c3aed;
+}
+
+html[data-theme="light"] .notifications-popup {
+    background: rgba(255, 255, 255, 0.98);
+    border-color: rgba(15, 23, 42, 0.14);
+    box-shadow: 0 24px 70px rgba(15, 23, 42, 0.18);
+}
+
+html[data-theme="light"] .notifications-popup .notifications-popup-header {
+    background: rgba(255, 255, 255, 0.96);
+    border-bottom-color: rgba(15, 23, 42, 0.12);
+}
+
+html[data-theme="light"] .notifications-popup .notifications-popup-title {
+    color: #172033;
+}
+
+html[data-theme="light"] .notifications-popup .notifications-popup-close {
+    background: rgba(15, 23, 42, 0.04);
+    border-color: rgba(15, 23, 42, 0.14);
+    color: #172033;
+}
+
+html[data-theme="light"] .notifications-popup .notifications-popup-close:hover {
+    background: rgba(99, 102, 241, 0.12);
+    border-color: rgba(79, 70, 229, 0.35);
+    color: #4338ca;
+}
+
+html[data-theme="light"] .notifications-popup .notifications-popup-content {
+    background: #f4f7fb;
+}
+
+html[data-theme="light"] .notification-page .header {
+    background: rgba(255, 255, 255, 0.9);
+    border-bottom-color: rgba(15, 23, 42, 0.12);
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+}
+
+html[data-theme="light"] .notification-page .header-title {
+    background: none;
+    color: #172033;
+    -webkit-text-fill-color: #172033;
+}
+
+html[data-theme="light"] .notification-page .back-btn {
+    background: rgba(255, 255, 255, 0.86);
+    border-color: rgba(15, 23, 42, 0.14);
+    color: #172033;
+}
+
+html[data-theme="light"] .notification-page .back-btn:hover {
+    background: rgba(15, 23, 42, 0.06);
+    border-color: rgba(79, 70, 229, 0.28);
+    color: #4338ca;
+}
+
+html[data-theme="light"] .notification-page .mark-all-btn {
+    background: rgba(99, 102, 241, 0.1);
+    border-color: rgba(79, 70, 229, 0.28);
+    color: #4338ca;
+}
+
+html[data-theme="light"] .notification-page .mark-all-btn:hover {
+    background: rgba(99, 102, 241, 0.16);
+    border-color: rgba(79, 70, 229, 0.42);
+    color: #3730a3;
+}
+
+html[data-theme="light"] .notification-page .stat-mini,
+html[data-theme="light"] .notification-page .filters-card,
+html[data-theme="light"] .notification-page .notification-item,
+html[data-theme="light"] .notification-page .empty-state {
+    background: rgba(255, 255, 255, 0.86);
+    border-color: rgba(15, 23, 42, 0.12);
+    box-shadow: 0 10px 28px rgba(15, 23, 42, 0.06);
+}
+
+html[data-theme="light"] .notification-page .stat-mini::before,
+html[data-theme="light"] .notification-page .filters-card::before,
+html[data-theme="light"] .notification-page .notification-item::before {
+    background: linear-gradient(90deg, transparent, rgba(15, 23, 42, 0.1), transparent);
+}
+
+html[data-theme="light"] .notification-page .search-input {
+    background: rgba(255, 255, 255, 0.92);
+    border-color: rgba(15, 23, 42, 0.16);
+    color: #172033;
+    caret-color: #172033;
+}
+
+html[data-theme="light"] .notification-page .search-input::placeholder {
+    color: #7c8799;
+}
+
+html[data-theme="light"] .notification-page .search-input:focus {
+    background: #fff;
+    border-color: #4f46e5;
+    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15);
+}
+
+html[data-theme="light"] .notification-page .search-icon {
+    color: #64748b;
+}
+
+html[data-theme="light"] .notification-page .filter-chip {
+    background: rgba(255, 255, 255, 0.82);
+    border-color: rgba(15, 23, 42, 0.14);
+    color: #52607a;
+}
+
+html[data-theme="light"] .notification-page .filter-chip:hover {
+    background: #fff;
+    border-color: rgba(79, 70, 229, 0.25);
+    color: #172033;
+}
+
+html[data-theme="light"] .notification-page .filter-chip.active {
+    background: rgba(99, 102, 241, 0.12);
+    border-color: rgba(79, 70, 229, 0.38);
+    color: #4338ca;
+}
+
+html[data-theme="light"] .notification-page .filter-chip .count {
+    background: rgba(15, 23, 42, 0.06);
+    color: inherit;
+}
+
+html[data-theme="light"] .notification-page .filter-chip.active .count {
+    background: rgba(99, 102, 241, 0.2);
+}
+
+html[data-theme="light"] .notification-page .time-group-line {
+    background: linear-gradient(90deg, rgba(15, 23, 42, 0.14), transparent);
+}
+
+html[data-theme="light"] .notification-page .notification-item.unread {
+    background-color: #fff;
+    background-image: linear-gradient(135deg, rgba(236, 72, 153, 0.07), rgba(139, 92, 246, 0.05));
+    border-color: rgba(219, 39, 119, 0.28);
+}
+
+html[data-theme="light"] .notification-page .notification-item:hover {
+    background: #fff;
+    border-color: rgba(79, 70, 229, 0.24);
+    box-shadow: 0 12px 30px rgba(15, 23, 42, 0.1);
+}
+
+html[data-theme="light"] .notification-page .notification-title,
+html[data-theme="light"] .notification-page .notification-item.unread .notification-title {
+    color: #172033;
+}
+
+html[data-theme="light"] .notification-page .notification-description {
+    color: #52607a;
+}
+
+html[data-theme="light"] .notification-page .notification-description strong {
+    color: #172033;
+}
+
+html[data-theme="light"] .notification-page .notification-time {
+    color: #64748b;
+}
+
+html[data-theme="light"] .notification-page .notification-tag.new {
+    background: rgba(236, 72, 153, 0.12);
+    border-color: rgba(236, 72, 153, 0.3);
+    color: #be185d;
+}
+
+html[data-theme="light"] .notification-page .notification-tag.package {
+    background: rgba(16, 185, 129, 0.12);
+    border-color: rgba(16, 185, 129, 0.28);
+    color: #047857;
+}
+
+html[data-theme="light"] .notification-page .notification-tag.bid {
+    background: rgba(245, 158, 11, 0.14);
+    border-color: rgba(245, 158, 11, 0.3);
+    color: #b45309;
+}
+
+html[data-theme="light"] .notification-page .notification-tag.blockchain {
+    background: rgba(59, 130, 246, 0.12);
+    border-color: rgba(59, 130, 246, 0.28);
+    color: #1d4ed8;
+}
+
+html[data-theme="light"] .notification-page .notification-tag.signature {
+    background: rgba(100, 116, 139, 0.12);
+    border-color: rgba(100, 116, 139, 0.25);
+    color: #475569;
+}
+
+html[data-theme="light"] .notification-page .notification-action-btn {
+    background: rgba(255, 255, 255, 0.9);
+    border-color: rgba(15, 23, 42, 0.14);
+    color: #475569;
+}
+
+html[data-theme="light"] .notification-page .notification-action-btn:hover {
+    background: #fff;
+    border-color: rgba(15, 23, 42, 0.24);
+    color: #172033;
+}
+
+html[data-theme="light"] .notification-page .mark-read-btn {
+    background: rgba(255, 255, 255, 0.8);
+    border-color: rgba(15, 23, 42, 0.16);
+    color: #64748b;
+}
+
+html[data-theme="light"] .notification-page .mark-read-btn:hover {
+    background: rgba(99, 102, 241, 0.12);
+    border-color: rgba(79, 70, 229, 0.35);
+    color: #4338ca;
+}
+
+html[data-theme="light"] .notification-page .empty-state-title {
+    color: #172033;
+}
+
+html[data-theme="light"] .notification-page .empty-state-text {
+    color: #52607a;
+}
+
+html[data-theme="light"] .notification-page .toast {
+    border-color: rgba(255, 255, 255, 0.16);
+    color: #f8fafc;
+    box-shadow: 0 10px 30px rgba(15, 23, 42, 0.2);
+}
+
+html[data-theme="light"] .notification-page .toast.success {
+    border-color: rgba(16, 185, 129, 0.45);
+}
+
+html[data-theme="light"] .notification-page .toast.info {
+    border-color: rgba(99, 102, 241, 0.45);
+}
+
+html[data-theme="light"] .notification-page .live-notification {
+    background: rgba(255, 255, 255, 0.96);
+    border-color: rgba(219, 39, 119, 0.28);
+    box-shadow: 0 20px 50px rgba(15, 23, 42, 0.16);
+}
+
+html[data-theme="light"] .notification-page .live-notification-title {
+    color: #172033;
+}
+
+html[data-theme="light"] .notification-page .live-notification-text {
+    color: #52607a;
+}
+
+html[data-theme="light"] .notification-page .live-notification-close {
+    color: #64748b;
+}
+
+html[data-theme="light"] .notification-page .live-notification-close:hover {
+    background: rgba(15, 23, 42, 0.06);
+    color: #172033;
+}
+
+html[data-theme="light"] body.notifications-page::-webkit-scrollbar-thumb {
+    background: rgba(15, 23, 42, 0.18);
+}
+
+html[data-theme="light"] body.notifications-page::-webkit-scrollbar-thumb:hover {
+    background: rgba(15, 23, 42, 0.28);
+}
+
 

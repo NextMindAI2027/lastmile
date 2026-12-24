@@ -766,7 +766,7 @@
         html[data-theme="light"] .dashboard-receptor-page .status-badge.incidente { color: #b91c1c; }
         html[data-theme="light"] .dashboard-receptor-page .status-badge.incidente .status-dot { background: #dc2626; }
 
-        html[data-theme="light"] .dashboard-receptor-page .status-badge.no-entregado { color: #b45309; }
+        html[data-theme="light"] .dashboard-receptor-page .status-badge.no-entregado { color: #92400e; }
         html[data-theme="light"] .dashboard-receptor-page .status-badge.no-entregado .status-dot { background: #d97706; }
 
         html[data-theme="light"] .dashboard-receptor-page .package-rated {
