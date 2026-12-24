@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getSession } from '../../../services/auth';
+import BrandLogoWithVersion from '../../../shared/brand/BrandLogoWithVersion';
 import { GridShipmentCard } from '../components/GridShipmentCard';
 import {
   GRID_FILTER_TABS,
@@ -195,15 +196,7 @@ export default function GridEnviosPage() {
       <header className="header">
         <div className="header-content">
           <div className="brand">
-            <div className="brand-logo corporate-brand">
-              <img
-                className="corporate-logo"
-                src="/logo-logistica-pin-rojo.svg"
-                width="32"
-                height="32"
-                alt="Logística Última Milla"
-              />
-            </div>
+            <BrandLogoWithVersion wrapperClassName="brand-logo corporate-brand" width={32} height={32} />
             <span className="brand-text">Envío Fácil</span>
           </div>
           <div className="header-actions">

@@ -17,6 +17,7 @@ import LogoutConfirmModal from '../components/LogoutConfirmModal';
 import ShellCreationSheet from '../components/ShellCreationSheet';
 import ShellPickupModal from '../components/ShellPickupModal';
 import MainNavigationToast, { useToast } from '../components/Toast';
+import BrandLogoWithVersion from '../../../shared/brand/BrandLogoWithVersion';
 import type {
   MainNavigationSection,
   ShellBidsPanelState,
@@ -1159,9 +1160,7 @@ export default function MainNavigationPage() {
       <header className="header" style={{ marginBottom: 0 }}>
         <div className="header-content">
           <div className="brand">
-            <div className="brand-logo corporate-brand">
-              <img className="corporate-logo" src="/logo-logistica-pin-rojo.svg" width="32" height="32" alt="Logística Última Milla" />
-            </div>
+            <BrandLogoWithVersion wrapperClassName="brand-logo corporate-brand" width={32} height={32} />
             <span className="brand-name"><span className="brand-word-envio">Envío</span> <span className="brand-word-facil">Fácil</span></span>
           </div>
 

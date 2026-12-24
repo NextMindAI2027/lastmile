@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { getAdminUsers, getSession, updateAdminUser } from '../../../services/auth';
+import BrandLogoWithVersion from '../../../shared/brand/BrandLogoWithVersion';
 import {
   ACCOUNT_TYPES,
   CATEGORY_META,
@@ -614,10 +615,10 @@ export default function RateManagementPage() {
       <header className="rm-header">
         <div className="rm-header-inner">
           <div className="rm-brand">
-            <img
-              src="/logo-logistica-pin-rojo.svg"
+            <BrandLogoWithVersion
+              wrapperClassName="rm-brand-logo-wrap"
+              imageClassName="rm-brand-logo"
               alt="Logística Última Milla"
-              className="rm-brand-logo"
             />
             <div>
               <h1><span className="rm-title-envio">Envío</span> <span className="rm-title-facil">Fácil</span></h1>

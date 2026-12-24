@@ -1,4 +1,5 @@
 import PanelAdminIcon from './PanelAdminIcon';
+import BrandLogoWithVersion from '../../../shared/brand/BrandLogoWithVersion';
 
 type Props = {
   userName: string;
@@ -36,9 +37,7 @@ export default function PanelAdminTopbar({
             <PanelAdminIcon name="menu" />
           </button>
           <div className="brand">
-            <div className="brand-logo corporate-brand">
-              <img className="corporate-logo" src="/logo-logistica-pin-rojo.svg" width="32" height="32" alt="Logística Última Milla" />
-            </div>
+            <BrandLogoWithVersion wrapperClassName="brand-logo corporate-brand" width={32} height={32} />
             <div className="brand-text">
               <span className="brand-title">
                 <span className="brand-envio">Envío</span> <span className="brand-facil">Fácil</span>

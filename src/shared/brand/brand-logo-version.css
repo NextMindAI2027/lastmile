@@ -1,0 +1,45 @@
+.brand-version-logo {
+  position: relative;
+  overflow: visible;
+  cursor: help;
+}
+
+.brand-version-logo:focus-visible {
+  outline: 2px solid var(--primary-light, #818cf8);
+  outline-offset: 2px;
+}
+
+.brand-version-logo .brand-version-tooltip {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 10050;
+  padding: 5px 9px;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  border-radius: 8px;
+  background: #0f172a;
+  color: #f8fafc;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-4px);
+  transition: opacity 0.15s ease, transform 0.15s ease, visibility 0.15s ease;
+}
+
+.brand-version-logo:hover .brand-version-tooltip,
+.brand-version-logo:focus-visible .brand-version-tooltip,
+.brand-version-logo:focus .brand-version-tooltip {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}
+
+.rm-brand-logo-wrap {
+  display: inline-flex;
+  flex-shrink: 0;
+}

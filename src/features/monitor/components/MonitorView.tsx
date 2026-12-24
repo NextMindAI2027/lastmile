@@ -10,6 +10,7 @@ import type {
   MonitorToastType,
 } from '../models/monitor.model';
 import MonitorItemCard from './MonitorItemCard';
+import BrandLogoWithVersion from '../../../shared/brand/BrandLogoWithVersion';
 import '../pages/monitor.css';
 
 const FILTER_ANIMATION_MS = 200;
@@ -161,15 +162,7 @@ export default function MonitorView({ page = 'monitor' }: MonitorViewProps) {
       <header className="header">
         <div className="header-content">
           <div className="brand">
-            <div className="brand-logo corporate-brand">
-              <img
-                className="corporate-logo"
-                src="/logo-logistica-pin-rojo.svg"
-                width={32}
-                height={32}
-                alt="Logística Última Milla"
-              />
-            </div>
+            <BrandLogoWithVersion wrapperClassName="brand-logo corporate-brand" width={32} height={32} />
             <div className="brand-text">
               <span className="brand-title">Envío Fácil</span>
               <span className="brand-subtitle">Monitor en vivo</span>

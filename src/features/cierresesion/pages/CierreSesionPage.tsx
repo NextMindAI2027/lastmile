@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { LOGOUT_SUMMARY_KEY } from '../../../services/auth';
+import BrandLogoWithVersion from '../../../shared/brand/BrandLogoWithVersion';
 
 type LogoutSummary = {
   user?: { name?: string; email?: string };
@@ -81,9 +82,7 @@ export default function CierreSesionPage() {
 
       <main className="logout-card" role="main">
         <div className="logo-wrapper">
-          <div className="logo corporate-brand" aria-label="Logo de la empresa">
-            <img className="corporate-logo" src="/logo-logistica-pin-rojo.svg" width="48" height="48" alt="Logística Última Milla" />
-          </div>
+          <BrandLogoWithVersion wrapperClassName="logo corporate-brand" width={48} height={48} />
           <div className="logout-badge" aria-label="Sesión cerrada">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
               <polyline points="20 6 9 17 4 12" />

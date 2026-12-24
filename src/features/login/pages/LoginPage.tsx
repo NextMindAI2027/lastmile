@@ -8,6 +8,7 @@ import FloatingField from '../../../shared/components/FloatingField';
 import RegistroThemeToggle from '../../registro/components/RegistroThemeToggle';
 import { loginService } from '../services/login.service';
 import { APP_VERSION } from '../../../utils/version';
+import BrandLogoWithVersion from '../../../shared/brand/BrandLogoWithVersion';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -138,9 +139,7 @@ export default function LoginPage() {
       <main className="login-card" role="main">
         <header className="header">
           <div className="login-title-row">
-            <div className="logo corporate-brand" aria-label="Logo de la empresa">
-              <img className="corporate-logo" src="/logo-logistica-pin-rojo.svg" width="48" height="48" alt="Logística Última Milla" />
-            </div>
+            <BrandLogoWithVersion wrapperClassName="logo corporate-brand" width={48} height={48} />
             <h1>BIENVENIDO</h1>
           </div>
           <p>Inicia sesión <span style={{ color: 'blue' }}>Envío</span>&nbsp;<span style={{ color: 'red' }}>Fácil</span></p>

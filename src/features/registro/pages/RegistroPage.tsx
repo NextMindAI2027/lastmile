@@ -25,6 +25,7 @@ import Terms from '../components/Terms';
 import { REGISTRATION_LOCATION_REQUIRED_MESSAGE } from '../models/registro.model';
 import { registroService } from '../services/registro.service';
 import FloatingField from '../../../shared/components/FloatingField';
+import BrandLogoWithVersion from '../../../shared/brand/BrandLogoWithVersion';
 import { playLienzoSound } from '../../../shared/audio/lienzoSound';
 import './registro-address-validation.css';
 import './registro-page-theme.css';
@@ -423,9 +424,7 @@ export default function RegistroPage() {
       <main className="register-card" role="main" ref={cardRef}>
         <form id="registerForm" noValidate onSubmit={event => void submit(event)}>
           <div className="register-selection-row">
-            <div className="logo corporate-brand" aria-label="Logo de la empresa">
-              <img className="corporate-logo" src="/logo-logistica-pin-rojo.svg" width="48" height="48" alt="Logística Última Milla" />
-            </div>
+            <BrandLogoWithVersion wrapperClassName="logo corporate-brand" width={48} height={48} />
             <div className="register-selection-banner" id="registerSelectionBanner">
               <span className="register-selection-kicker">Perfil seleccionado</span>
               <strong id="registerSelectionTitle">{ROLE_LABELS[context.role]} · Uso {USAGE_LABELS[context.usageType]}</strong>

@@ -6,6 +6,7 @@ import {
   validatePasswordResetToken,
 } from '../../../services/auth';
 import FloatingField from '../../../shared/components/FloatingField';
+import BrandLogoWithVersion from '../../../shared/brand/BrandLogoWithVersion';
 import './recover-password.css';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -184,9 +185,7 @@ export default function RecuperarPasswordPage() {
 
       <main className="password-card" role="main">
         <div className="logo-wrapper">
-          <div className="logo corporate-brand" aria-label="Logo de la empresa">
-            <img className="corporate-logo" src="/logo-logistica-pin-rojo.svg" width="48" height="48" alt="Envío Fácil" />
-          </div>
+          <BrandLogoWithVersion wrapperClassName="logo corporate-brand" width={48} height={48} alt="Envío Fácil" />
         </div>
 
         {checkingToken ? (

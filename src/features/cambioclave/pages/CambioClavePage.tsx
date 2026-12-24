@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { changePassword, clearSession, getSession } from '../../../services/auth';
 import FloatingField from '../../../shared/components/FloatingField';
+import BrandLogoWithVersion from '../../../shared/brand/BrandLogoWithVersion';
 
 const REQUIREMENTS = {
   length: (value: string) => value.length >= 8,
@@ -130,9 +131,7 @@ export default function CambioClavePage() {
 
       <main className="password-card" role="main">
         <div className="logo-wrapper">
-          <div className="logo corporate-brand" aria-label="Logo de la empresa">
-            <img className="corporate-logo" src="/logo-logistica-pin-rojo.svg" width="48" height="48" alt="Logística Última Milla" />
-          </div>
+          <BrandLogoWithVersion wrapperClassName="logo corporate-brand" width={48} height={48} />
         </div>
 
         <header className="header">
