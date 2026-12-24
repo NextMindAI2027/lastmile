@@ -1,9 +1,11 @@
 .notification-pref-panel {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
   gap: 12px;
   min-height: 0;
   max-height: 100%;
+  overflow: hidden;
   color: var(--settings-modal-text, #e9ecff);
 }
 
@@ -99,16 +101,21 @@ html[data-theme="light"] .notification-pref-feedback.error {
 }
 
 .notification-pref-list {
-  display: grid;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
   gap: 12px;
   min-height: 0;
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding-right: 4px;
-  flex: 1 1 auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.45) transparent;
 }
 
 .notification-pref-group {
   display: grid;
+  flex: 0 0 auto;
   gap: 0;
   overflow: hidden;
   border: 1px solid var(--settings-modal-border, rgba(255, 255, 255, 0.18));
