@@ -3053,3 +3053,344 @@ html[data-theme="light"] .carrier-route-toggle {
   font-size: .78rem;
   text-align: center;
 }
+
+/* Rutas del receptor: maestro de rutas → parada (acordeón) → paquetes. */
+.receiver-route-master-detail {
+  align-items: start;
+}
+
+.receiver-route-master {
+  align-content: start;
+}
+
+.receiver-route-detail {
+  gap: 12px;
+}
+
+.receiver-route-detail .receiver-route-card {
+  gap: 12px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.receiver-route-stop-body {
+  display: grid;
+  gap: 10px;
+  padding: 8px 10px 10px;
+  border-top: 1px solid var(--ec-border);
+}
+
+.receiver-route-stop-toggle .shipping-route-badge {
+  flex: none;
+}
+
+.receiver-route-stop-body .receiver-route-actions {
+  padding-top: 0;
+}
+
+.receiver-route-stop-body .receiver-route-hint {
+  width: 100%;
+}
+
+@media (max-width: 900px) {
+  .receiver-route-master {
+    max-height: 44vh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-right: 2px;
+    scrollbar-width: thin;
+  }
+}
+
+@media (max-width: 560px) {
+  .receiver-route-stop-toggle {
+    align-items: flex-start;
+  }
+
+  .receiver-route-stop-toggle-meta {
+    flex-wrap: wrap;
+  }
+
+  .receiver-route-package {
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+
+  .receiver-route-package-meta {
+    width: 100%;
+    justify-content: space-between;
+  }
+}
+
+/* Lista única jerárquica de rutas: ruta → parada → paquetes. */
+.route-tree {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.route-tree-route {
+  overflow: hidden;
+  border: 1px solid var(--ec-border);
+  border-radius: 14px;
+  background: var(--ec-surface-strong);
+  box-shadow: var(--ec-shadow);
+}
+
+.route-tree-route-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  background: var(--ec-glass);
+}
+
+.route-tree-toggle {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ec-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.route-tree-chevron {
+  display: inline-grid;
+  width: 24px;
+  height: 24px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid rgba(99, 102, 241, .32);
+  border-radius: 7px;
+  background: rgba(99, 102, 241, .12);
+  color: var(--ec-primary-light);
+}
+
+.route-tree-chevron svg {
+  width: 14px;
+  height: 14px;
+  transition: transform .2s ease;
+}
+
+.route-tree-chevron.open svg {
+  transform: rotate(180deg);
+}
+
+.route-tree-route-summary,
+.route-tree-stop-summary {
+  display: grid;
+  flex: 1;
+  gap: 3px;
+  min-width: 0;
+}
+
+.route-tree-route-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.route-tree-route-title strong {
+  font-size: .94rem;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.route-tree-meta {
+  color: var(--ec-muted);
+  font-size: .73rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.route-tree-route-actions {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.route-tree-route-content {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px 12px 26px;
+  border-top: 1px solid var(--ec-border);
+}
+
+.route-tree-stops {
+  position: relative;
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.route-tree-stops::before {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 7px;
+  width: 2px;
+  border-radius: 2px;
+  background: rgba(99, 102, 241, .28);
+  content: "";
+}
+
+.route-tree-stop {
+  overflow: hidden;
+  border: 1px solid var(--ec-border);
+  border-radius: 11px;
+  background: var(--ec-glass);
+}
+
+.route-tree-stop-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 9px 11px;
+}
+
+.route-tree-stop-summary strong {
+  font-size: .8rem;
+  overflow-wrap: anywhere;
+}
+
+.route-tree-stop-summary span {
+  color: var(--ec-muted);
+  font-size: .72rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.route-tree-stop-meta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+}
+
+.route-tree-count {
+  color: var(--ec-muted);
+  font-size: .72rem;
+  white-space: nowrap;
+}
+
+.route-tree-stop-actions {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.route-tree-stop-content {
+  display: grid;
+  gap: 8px;
+  padding: 8px 10px 10px 16px;
+  border-top: 1px solid var(--ec-border);
+}
+
+.route-tree-packages {
+  position: relative;
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0 0 0 16px;
+  list-style: none;
+}
+
+.route-tree-packages::before {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 5px;
+  width: 2px;
+  border-radius: 2px;
+  background: rgba(99, 102, 241, .22);
+  content: "";
+}
+
+.route-tree .shipping-route-master-item.route-tree-route-toggle {
+  display: flex;
+  width: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  gap: 10px;
+}
+
+.route-tree .shipping-route-master-item.route-tree-route-toggle.active {
+  border: 0;
+  background: transparent;
+}
+
+@media (max-width: 720px) {
+  .route-tree-route-row,
+  .route-tree-stop-row {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .route-tree-route-actions,
+  .route-tree-stop-actions {
+    justify-content: flex-start;
+  }
+
+  .route-tree-route-content {
+    padding-left: 16px;
+  }
+
+  .route-tree-stops::before {
+    left: 4px;
+  }
+
+  .route-tree-packages {
+    padding-left: 12px;
+  }
+
+  .route-tree-packages::before {
+    left: 3px;
+  }
+}
+
+.route-tree-stops.carrier-route-recipients > li.route-tree-stop,
+.route-tree-stop.receiver-route-stop {
+  display: block;
+  gap: 0;
+  padding: 0;
+}
+
+.route-tree-route-content .carrier-route-recipients {
+  gap: 8px;
+}
+
+.route-tree .route-tree-stop-content .carrier-route-package-list {
+  padding-left: 0;
+}
+
+.route-tree .route-tree-stop-content .carrier-route-package-list::before {
+  display: none;
+}

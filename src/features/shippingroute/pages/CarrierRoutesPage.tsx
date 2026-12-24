@@ -71,14 +71,11 @@ function formatDate(value?: string | null) {
 
 export default function CarrierRoutesPage() {
   const navigate = useNavigate();
-  const detailRef = useRef<HTMLElement>(null);
   const [searchParams, setSearchParams] = useSearchParams();
   const assignedView = searchParams.get('view') === 'assigned';
   const [routes, setRoutes] = useState<AvailableShippingRouteDto[]>([]);
-  const [selectedRouteId, setSelectedRouteId] = useState<string | null>(null);
-  const [collapsedStopsRouteIds, setCollapsedStopsRouteIds] = useState<Set<string>>(() => new Set());
+  const [expandedRouteIds, setExpandedRouteIds] = useState<Set<string>>(() => new Set());
   const [expandedStopIds, setExpandedStopIds] = useState<Set<string>>(() => new Set());
-  const [collapsedStopIds, setCollapsedStopIds] = useState<Set<string>>(() => new Set());
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [bidRoute, setBidRoute] = useState<AvailableShippingRouteDto | null>(null);
@@ -104,10 +101,6 @@ export default function CarrierRoutesPage() {
     shipmentIds: string[];
   } | null>(null);
   const session = getSession();
-  const selectedRoute = useMemo(
-    () => routes.find(route => route.id === selectedRouteId) ?? routes[0] ?? null,
-    [routes, selectedRouteId],
-  );
 
   const load = async () => {
     const session = getSession();
@@ -148,15 +141,9 @@ export default function CarrierRoutesPage() {
   useEffect(() => {
     setSelectedPackageIds(new Set());
     setDeliveryTarget(null);
-    setSelectedRouteId(null);
-    setCollapsedStopsRouteIds(new Set());
+    setExpandedRouteIds(new Set());
     setExpandedStopIds(new Set());
-    setCollapsedStopIds(new Set());
   }, [assignedView]);
-
-  useEffect(() => {
-    setSelectedPackageIds(new Set());
-  }, [selectedRoute?.id]);
 
   useEffect(() => {
     if (!bidRoute) return;
@@ -185,15 +172,8 @@ export default function CarrierRoutesPage() {
     }, 0)
   ), [amounts, bidTrips]);
 
-  const selectRoute = (routeId: string) => {
-    setSelectedRouteId(routeId);
-    if (typeof window !== 'undefined' && window.matchMedia('(max-width: 900px)').matches) {
-      window.setTimeout(() => detailRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 0);
-    }
-  };
-
-  const toggleRouteStops = (routeId: string) => {
-    setCollapsedStopsRouteIds(current => {
+  const toggleRoute = (routeId: string) => {
+    setExpandedRouteIds(current => {
       const next = new Set(current);
       if (next.has(routeId)) next.delete(routeId);
       else next.add(routeId);
@@ -201,48 +181,13 @@ export default function CarrierRoutesPage() {
     });
   };
 
-  const handleAvailableRouteClick = (routeId: string) => {
-    if (selectedRoute?.id === routeId) {
-      toggleRouteStops(routeId);
-      return;
-    }
-    setSelectedRouteId(routeId);
-    setCollapsedStopsRouteIds(current => {
-      if (!current.has(routeId)) return current;
-      const next = new Set(current);
-      next.delete(routeId);
-      return next;
-    });
-    if (typeof window !== 'undefined' && window.matchMedia('(max-width: 900px)').matches) {
-      window.setTimeout(() => detailRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 0);
-    }
-  };
-
-  const isStopExpanded = (route: AvailableShippingRouteDto, recipientId: string): boolean => {
-    const singleStop = route.recipients.length === 1;
-    return (
-      expandedStopIds.has(recipientId)
-      || (singleStop && !collapsedStopIds.has(recipientId))
-    );
-  };
-
-  const toggleStopExpanded = (route: AvailableShippingRouteDto, recipientId: string) => {
-    const singleStop = route.recipients.length === 1;
-    const currentlyExpanded = isStopExpanded(route, recipientId);
+  const toggleStop = (stopId: string) => {
     setExpandedStopIds(current => {
       const next = new Set(current);
-      if (currentlyExpanded) next.delete(recipientId);
-      else next.add(recipientId);
+      if (next.has(stopId)) next.delete(stopId);
+      else next.add(stopId);
       return next;
     });
-    if (singleStop) {
-      setCollapsedStopIds(current => {
-        const next = new Set(current);
-        if (currentlyExpanded) next.add(recipientId);
-        else next.delete(recipientId);
-        return next;
-      });
-    }
   };
 
   const openBid = (route: AvailableShippingRouteDto) => {
@@ -503,353 +448,232 @@ export default function CarrierRoutesPage() {
         <div className="shipping-route-empty-card">
           <p>{assignedView ? 'No tienes rutas asignadas todavía.' : 'No hay rutas disponibles para pujar.'}</p>
         </div>
-      ) : !assignedView ? (
-        <div className="shipping-route-master-detail carrier-route-master-detail">
-          <aside className="shipping-route-master carrier-route-master" aria-label="Rutas disponibles">
-            <div className="carrier-route-master-heading">
-              <strong>Rutas disponibles</strong>
-              <span>{routes.length} ruta{routes.length === 1 ? '' : 's'}</span>
-            </div>
-            {routes.map(route => (
-              <button
-                key={route.id}
-                type="button"
-                className={`shipping-route-master-item carrier-route-master-item${selectedRoute?.id === route.id ? ' active' : ''}`}
-                onClick={() => handleAvailableRouteClick(route.id)}
-                aria-pressed={selectedRoute?.id === route.id}
-                aria-expanded={selectedRoute?.id === route.id ? !collapsedStopsRouteIds.has(route.id) : undefined}
-              >
-                <span className="carrier-route-master-top">
-                  <span className="shipping-route-master-code">Ruta {route.code}</span>
-                  <span className={`shipping-route-badge ${route.status.toLowerCase()}`}>
-                    {STATUS_LABELS[route.status] || route.status}
-                  </span>
-                </span>
-                <span className="shipping-route-master-meta">
-                  {route.total_recipients} paradas · {route.total_packages} paquetes
-                </span>
-                <span className="carrier-route-master-bid">
-                  {route.my_bid
-                    ? `Tu puja: ${formatMoney(route.my_bid.total_amount)} · ${route.my_bid.status}`
-                    : 'Sin puja registrada'}
-                </span>
-                <span className="shipping-route-master-date">{formatDate(route.created_at)}</span>
-              </button>
-            ))}
-          </aside>
-
-          <section ref={detailRef} className="shipping-route-detail carrier-route-detail" aria-label="Paradas de la ruta">
-            {selectedRoute ? (() => {
-              const route = selectedRoute;
-              const stopsCollapsed = collapsedStopsRouteIds.has(route.id);
-              return (
-                <article className="carrier-route-card carrier-route-detail-card carrier-available-detail-card">
-                  <header className="carrier-route-header">
-                    <div>
-                      <span className="carrier-route-detail-kicker">Ruta</span>
-                      <h2>Paradas de la ruta {route.code}</h2>
-                      <p>
-                        {formatDate(route.created_at)} · {route.total_recipients} paradas · {route.total_packages} paquetes
-                      </p>
-                    </div>
-                    <span className={`shipping-route-badge ${route.status.toLowerCase()}`}>
-                      {STATUS_LABELS[route.status] || route.status}
+      ) : (
+        <ul
+          className="route-tree carrier-route-tree"
+          aria-label={assignedView ? 'Rutas asignadas' : 'Rutas disponibles'}
+        >
+          {routes.map(route => {
+            const routeOpen = expandedRouteIds.has(route.id);
+            return (
+              <li key={route.id} className="route-tree-route carrier-route-route">
+                <div className="route-tree-route-row">
+                  <button
+                    type="button"
+                    className="route-tree-toggle route-tree-route-toggle shipping-route-master-item carrier-route-master-item"
+                    onClick={() => toggleRoute(route.id)}
+                    aria-expanded={routeOpen}
+                    aria-controls={`carrier-route-stops-${route.id}`}
+                  >
+                    <span className={`route-tree-chevron${routeOpen ? ' open' : ''}`} aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                        <polyline points="6 9 12 15 18 9" />
+                      </svg>
                     </span>
-                  </header>
+                    <span className="route-tree-route-summary">
+                      <span className="route-tree-route-title">
+                        <strong>Ruta {route.code}</strong>
+                        <span className={`shipping-route-badge ${route.status.toLowerCase()}`}>
+                          {STATUS_LABELS[route.status] || route.status}
+                        </span>
+                      </span>
+                      <span className="route-tree-meta">
+                        {formatDate(route.created_at)} · {route.total_recipients} parada(s) · {route.total_packages} paquete(s)
+                      </span>
+                      <span className="route-tree-meta">
+                        {route.my_bid
+                          ? `${assignedView ? 'Puja aceptada' : 'Tu puja'}: ${formatMoney(route.my_bid.total_amount)} · ${route.my_bid.status}`
+                          : (assignedView ? 'Ruta asignada' : 'Sin puja registrada')}
+                      </span>
+                    </span>
+                  </button>
 
-                  {stopsCollapsed && (
-                    <p className="carrier-route-stops-collapsed-hint">
-                      Haz clic en la ruta para desplegar sus paradas.
-                    </p>
+                  {!assignedView && (
+                    <div className="route-tree-route-actions">
+                      <button type="button" className="shipping-route-primary" onClick={() => openBid(route)}>
+                        {route.my_bid ? 'Actualizar puja' : 'Pujar por la ruta'}
+                      </button>
+                    </div>
                   )}
+                </div>
 
-                  {!stopsCollapsed && (
-                    <div
-                      className="carrier-route-accordion-stops"
-                      id={`carrier-route-available-stops-${route.id}`}
-                    >
-                      <ul className="carrier-route-recipients" aria-label={`Paradas de la ruta ${route.code}`}>
+                {routeOpen && (
+                  <div className="route-tree-route-content" id={`carrier-route-stops-${route.id}`}>
+                    {route.recipients.length === 0 ? (
+                      <p className="shipping-route-empty">Esta ruta no tiene paradas asignadas.</p>
+                    ) : (
+                      <ul className="route-tree-stops carrier-route-recipients" aria-label={`Paradas de la ruta ${route.code}`}>
                         {route.recipients.map((recipient, index) => {
-                          const stopOpen = isStopExpanded(route, recipient.id);
+                          const stopOpen = expandedStopIds.has(recipient.id);
+                          const returnPackages = recipient.packages.filter(pkg => pkg.status === 'DEVOLUCION');
+                          const returnInTransit = recipient.packages.filter(
+                            pkg => pkg.status === 'DEVOLUCION_EN_TRANSITO',
+                          );
                           return (
-                            <li
-                              key={recipient.id}
-                              className={`carrier-route-stop-item${stopOpen ? ' open' : ''}`}
-                            >
-                              <button
-                                type="button"
-                                className="carrier-route-stop-toggle"
-                                onClick={() => toggleStopExpanded(route, recipient.id)}
-                                aria-expanded={stopOpen}
-                                aria-controls={`carrier-stop-packages-${recipient.id}`}
-                              >
-                                <div className="carrier-route-stop-summary">
-                                  <strong>Parada {index + 1} · {recipient.name}</strong>
-                                  <span>{recipient.address}</span>
-                                </div>
-                                <div className="carrier-route-stop-toggle-meta">
-                                  <span className="carrier-route-packed">{recipient.packages.length} paquete(s)</span>
-                                  <span className={`carrier-route-chevron${stopOpen ? ' open' : ''}`} aria-hidden="true">
+                            <li key={recipient.id} className="route-tree-stop carrier-route-stop">
+                              <div className="route-tree-stop-row">
+                                <button
+                                  type="button"
+                                  className="route-tree-toggle route-tree-stop-toggle"
+                                  onClick={() => toggleStop(recipient.id)}
+                                  aria-expanded={stopOpen}
+                                  aria-controls={`carrier-stop-packages-${recipient.id}`}
+                                >
+                                  <span className={`route-tree-chevron${stopOpen ? ' open' : ''}`} aria-hidden="true">
                                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                                       <polyline points="6 9 12 15 18 9" />
                                     </svg>
                                   </span>
-                                </div>
-                              </button>
+                                  <span className="route-tree-stop-summary">
+                                    <strong>Parada {index + 1} · {recipient.name}</strong>
+                                    <span>{recipient.address}</span>
+                                  </span>
+                                  <span className="route-tree-stop-meta">
+                                    <span className={`shipping-route-badge ${recipient.status.toLowerCase()}`}>
+                                      {STATUS_LABELS[recipient.status] || recipient.status}
+                                    </span>
+                                    <span className="route-tree-count">{recipient.packages.length} paquete(s)</span>
+                                  </span>
+                                </button>
+
+                                {assignedView && (
+                                  <div className="route-tree-stop-actions carrier-route-stop-tools">
+                                    <label className="carrier-route-select-all">
+                                      <StopSelectAllCheckbox
+                                        checked={recipient.packages.length > 0 && recipient.packages.every(pkg => selectedPackageIds.has(pkg.id))}
+                                        indeterminate={recipient.packages.some(pkg => selectedPackageIds.has(pkg.id)) && !recipient.packages.every(pkg => selectedPackageIds.has(pkg.id))}
+                                        onChange={() => toggleStopSelection(recipient)}
+                                        label={`Seleccionar todos los paquetes de la parada ${index + 1}`}
+                                      />
+                                      <span>Todos</span>
+                                    </label>
+                                    {['ENTREGADO', 'DEVOLUCION_RECIBIDA', 'CERRADO'].includes(recipient.status) && (
+                                      <button
+                                        type="button"
+                                        className="carrier-route-receipt"
+                                        onClick={() => openReceipt(route, recipient.id)}
+                                      >
+                                        VER RECIBO
+                                      </button>
+                                    )}
+                                    {returnPackages.length > 0 && (
+                                      <button
+                                        type="button"
+                                        className="carrier-route-return"
+                                        onClick={() => openStopReturnScan(route, index)}
+                                      >
+                                        Aceptar devolución
+                                      </button>
+                                    )}
+                                    {returnInTransit.length > 0 && (
+                                      <button
+                                        type="button"
+                                        className="carrier-route-return"
+                                        onClick={() => setReturnDeliveryTarget({
+                                          route,
+                                          recipient,
+                                          shipmentIds: returnInTransit.map(pkg => pkg.shipment_id),
+                                        })}
+                                      >
+                                        Entregar devolución
+                                      </button>
+                                    )}
+                                    {returnPackages.length === 0 && returnInTransit.length === 0 && recipient.packages.some(pkg => pkg.status === 'EN_TRANSITO') && (
+                                      <select
+                                        className="carrier-route-stop-action"
+                                        value=""
+                                        disabled={actionBusyStop === recipient.id}
+                                        onChange={event => {
+                                          const action = event.target.value as 'ENTREGAR' | 'INCIDENTE' | '';
+                                          if (!action) return;
+                                          void applyStopAction(route, recipient, action);
+                                        }}
+                                        aria-label={`Acción para la parada ${index + 1}`}
+                                      >
+                                        <option value="">{actionBusyStop === recipient.id ? 'Procesando…' : 'Acción'}</option>
+                                        <option value="ENTREGAR">ENTREGAR</option>
+                                        <option value="INCIDENTE">INCIDENTE</option>
+                                      </select>
+                                    )}
+                                    {recipient.packages.some(pkg => pkg.status === 'PENDIENTE_RECOGIDA') && (
+                                      <button
+                                        type="button"
+                                        className="carrier-route-pickup"
+                                        onClick={() => openStopPickup(route, index)}
+                                      >
+                                        Recoger parada
+                                      </button>
+                                    )}
+                                  </div>
+                                )}
+                              </div>
+
                               {stopOpen && (
                                 <div
-                                  className="carrier-route-package-list carrier-route-stop-packages"
+                                  className="route-tree-stop-content"
                                   id={`carrier-stop-packages-${recipient.id}`}
                                   role="region"
                                   aria-label={`Paquetes de la parada ${recipient.name}`}
                                 >
-                                  {recipient.packages.map(item => (
-                                    <div key={item.id} className="carrier-route-package">
-                                      <div className="carrier-route-package-info">
-                                        <div className="carrier-route-package-title">
-                                          <strong>{item.shipment_code}</strong>
+                                  <div className="carrier-route-package-list route-tree-packages">
+                                    {recipient.packages.map(item => (
+                                      <div key={item.id} className="carrier-route-package">
+                                        {assignedView && (
+                                          <input
+                                            type="checkbox"
+                                            className="carrier-route-package-check"
+                                            checked={selectedPackageIds.has(item.id)}
+                                            onChange={() => togglePackageSelection(item.id)}
+                                            aria-label={`Seleccionar paquete ${item.shipment_code}`}
+                                          />
+                                        )}
+                                        <div className="carrier-route-package-info">
+                                          <div className="carrier-route-package-title">
+                                            <strong>{item.shipment_code}</strong>
+                                            {assignedView && (
+                                              <span className={`shipping-route-badge ${item.status.toLowerCase()}`}>
+                                                {STATUS_LABELS[item.status] || item.status}
+                                              </span>
+                                            )}
+                                          </div>
+                                          <span>{item.description} · {Number(item.weight_kg)} kg</span>
                                         </div>
-                                        <span>{item.description} · {Number(item.weight_kg)} kg</span>
+                                        <div className="carrier-route-package-actions">
+                                          {!assignedView && (
+                                            <span className={`shipping-route-badge ${item.status.toLowerCase()}`}>
+                                              {STATUS_LABELS[item.status] || item.status}
+                                            </span>
+                                          )}
+                                          {assignedView && (
+                                            <button
+                                              type="button"
+                                              className="carrier-route-pickup"
+                                              onClick={() => openPickup(item.shipment_id, item.shipment_code)}
+                                              disabled={item.status !== 'PENDIENTE_RECOGIDA'}
+                                              title={item.status === 'PENDIENTE_RECOGIDA'
+                                                ? 'Iniciar recogida del paquete'
+                                                : 'El paquete ya no está pendiente de recogida'}
+                                            >
+                                              Recogida
+                                            </button>
+                                          )}
+                                        </div>
                                       </div>
-                                      <div className="carrier-route-package-actions">
-                                        <span className={`shipping-route-badge ${item.status.toLowerCase()}`}>
-                                          {STATUS_LABELS[item.status] || item.status}
-                                        </span>
-                                      </div>
-                                    </div>
-                                  ))}
+                                    ))}
+                                  </div>
                                 </div>
                               )}
                             </li>
                           );
                         })}
                       </ul>
-                    </div>
-                  )}
-
-                  <footer className="carrier-route-footer">
-                    <span className="carrier-route-mybid">
-                      {route.my_bid
-                        ? `Tu puja: ${formatMoney(route.my_bid.total_amount)} · ${route.my_bid.status}`
-                        : 'Sin puja registrada'}
-                    </span>
-                    <button type="button" className="shipping-route-primary" onClick={() => openBid(route)}>
-                      {route.my_bid ? 'Actualizar puja' : 'Pujar por la ruta'}
-                    </button>
-                  </footer>
-                </article>
-              );
-            })() : (
-              <p className="shipping-route-empty">Selecciona una ruta para ver sus paradas.</p>
-            )}
-          </section>
-        </div>
-      ) : (
-        <div className="shipping-route-master-detail carrier-route-master-detail">
-          <aside className="shipping-route-master carrier-route-master" aria-label={assignedView ? 'Rutas asignadas' : 'Rutas disponibles'}>
-            <div className="carrier-route-master-heading">
-              <strong>{assignedView ? 'Rutas asignadas' : 'Rutas disponibles'}</strong>
-              <span>{routes.length} ruta{routes.length === 1 ? '' : 's'}</span>
-            </div>
-            {routes.map(route => (
-              <button
-                key={route.id}
-                type="button"
-                className={`shipping-route-master-item carrier-route-master-item${selectedRoute?.id === route.id ? ' active' : ''}`}
-                onClick={() => selectRoute(route.id)}
-                aria-pressed={selectedRoute?.id === route.id}
-              >
-                <span className="carrier-route-master-top">
-                  <span className="shipping-route-master-code">Ruta {route.code}</span>
-                  <span className={`shipping-route-badge ${route.status.toLowerCase()}`}>
-                    {STATUS_LABELS[route.status] || route.status}
-                  </span>
-                </span>
-                <span className="shipping-route-master-meta">
-                  {route.total_recipients} paradas · {route.total_packages} paquetes
-                </span>
-                <span className="carrier-route-master-bid">
-                  {route.my_bid
-                    ? `${assignedView ? 'Puja aceptada' : 'Tu puja'}: ${formatMoney(route.my_bid.total_amount)} · ${route.my_bid.status}`
-                    : (assignedView ? 'Ruta asignada' : 'Sin puja registrada')}
-                </span>
-                <span className="shipping-route-master-date">{formatDate(route.created_at)}</span>
-              </button>
-            ))}
-          </aside>
-
-          <section ref={detailRef} className="shipping-route-detail carrier-route-detail" aria-label="Detalle de la ruta">
-            {selectedRoute ? routes.filter(route => route.id === selectedRoute.id).map(route => (
-            <article key={route.id} className="carrier-route-card carrier-route-detail-card">
-              <header className="carrier-route-header">
-                <div>
-                  <span className="carrier-route-detail-kicker">
-                    {assignedView ? 'Detalle de la ruta' : 'Ruta · Paradas'}
-                  </span>
-                  <h2>{assignedView ? `Ruta ${route.code}` : `Paradas de la ruta ${route.code}`}</h2>
-                  <p>{formatDate(route.created_at)} · {route.total_recipients} paradas · {route.total_packages} paquetes</p>
-                </div>
-                <span className={`shipping-route-badge ${route.status.toLowerCase()}`}>
-                  {STATUS_LABELS[route.status] || route.status}
-                </span>
-              </header>
-
-              <ul className="carrier-route-recipients">
-                {route.recipients.map((recipient, index) => {
-                  const returnPackages = recipient.packages.filter(pkg => pkg.status === 'DEVOLUCION');
-                  const returnInTransit = recipient.packages.filter(
-                    pkg => pkg.status === 'DEVOLUCION_EN_TRANSITO',
-                  );
-                  return (
-                  <li key={recipient.id}>
-                    <div className="carrier-route-stop-header">
-                      <div>
-                        <strong>Parada {index + 1} · {recipient.name}</strong>
-                        <span>{recipient.address}</span>
-                      </div>
-                      <div className="carrier-route-stop-tools">
-                        {assignedView && (
-                          <label className="carrier-route-select-all">
-                            <StopSelectAllCheckbox
-                              checked={recipient.packages.length > 0 && recipient.packages.every(pkg => selectedPackageIds.has(pkg.id))}
-                              indeterminate={recipient.packages.some(pkg => selectedPackageIds.has(pkg.id)) && !recipient.packages.every(pkg => selectedPackageIds.has(pkg.id))}
-                              onChange={() => toggleStopSelection(recipient)}
-                              label={`Seleccionar todos los paquetes de la parada ${index + 1}`}
-                            />
-                            <span>Todos</span>
-                          </label>
-                        )}
-                        <span className="carrier-route-packed">{recipient.packages.length} paquete(s)</span>
-                        {assignedView && ['ENTREGADO', 'DEVOLUCION_RECIBIDA', 'CERRADO'].includes(recipient.status) && (
-                          <button
-                            type="button"
-                            className="carrier-route-receipt"
-                            onClick={() => openReceipt(route, recipient.id)}
-                          >
-                            VER RECIBO
-                          </button>
-                        )}
-                        {assignedView && returnPackages.length > 0 && (
-                          <button
-                            type="button"
-                            className="carrier-route-return"
-                            onClick={() => openStopReturnScan(route, index)}
-                          >
-                            Aceptar devolución
-                          </button>
-                        )}
-                        {assignedView && returnInTransit.length > 0 && (
-                          <button
-                            type="button"
-                            className="carrier-route-return"
-                            onClick={() => setReturnDeliveryTarget({
-                              route,
-                              recipient,
-                              shipmentIds: returnInTransit.map(pkg => pkg.shipment_id),
-                            })}
-                          >
-                            Entregar devolución
-                          </button>
-                        )}
-                        {assignedView && returnPackages.length === 0 && returnInTransit.length === 0 && recipient.packages.some(pkg => pkg.status === 'EN_TRANSITO') && (
-                          <select
-                            className="carrier-route-stop-action"
-                            value=""
-                            disabled={actionBusyStop === recipient.id}
-                            onChange={event => {
-                              const action = event.target.value as 'ENTREGAR' | 'INCIDENTE' | '';
-                              if (!action) return;
-                              void applyStopAction(route, recipient, action);
-                            }}
-                            aria-label={`Acción para la parada ${index + 1}`}
-                          >
-                            <option value="">{actionBusyStop === recipient.id ? 'Procesando…' : 'Acción'}</option>
-                            <option value="ENTREGAR">ENTREGAR</option>
-                            <option value="INCIDENTE">INCIDENTE</option>
-                          </select>
-                        )}
-                        {assignedView && recipient.packages.some(pkg => pkg.status === 'PENDIENTE_RECOGIDA') && (
-                          <button
-                            type="button"
-                            className="carrier-route-pickup"
-                            onClick={() => openStopPickup(route, index)}
-                          >
-                            Recoger parada
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                    <div className="carrier-route-package-list">
-                      {recipient.packages.map(item => (
-                        <div key={item.id} className="carrier-route-package">
-                          {assignedView && (
-                            <input
-                              type="checkbox"
-                              className="carrier-route-package-check"
-                              checked={selectedPackageIds.has(item.id)}
-                              onChange={() => togglePackageSelection(item.id)}
-                              aria-label={`Seleccionar paquete ${item.shipment_code}`}
-                            />
-                          )}
-                          <div className="carrier-route-package-info">
-                            <div className="carrier-route-package-title">
-                              <strong>{item.shipment_code}</strong>
-                              {assignedView && (
-                                <span className={`shipping-route-badge ${item.status.toLowerCase()}`}>
-                                  {STATUS_LABELS[item.status] || item.status}
-                                </span>
-                              )}
-                            </div>
-                            <span>{item.description} · {Number(item.weight_kg)} kg</span>
-                          </div>
-                          <div className="carrier-route-package-actions">
-                            {!assignedView && (
-                              <span className={`shipping-route-badge ${item.status.toLowerCase()}`}>
-                                {STATUS_LABELS[item.status] || item.status}
-                              </span>
-                            )}
-                            {assignedView && (
-                              <button
-                                type="button"
-                                className="carrier-route-pickup"
-                                onClick={() => openPickup(item.shipment_id, item.shipment_code)}
-                                disabled={item.status !== 'PENDIENTE_RECOGIDA'}
-                                title={item.status === 'PENDIENTE_RECOGIDA'
-                                  ? 'Iniciar recogida del paquete'
-                                  : 'El paquete ya no está pendiente de recogida'}
-                              >
-                                Recogida
-                              </button>
-                            )}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </li>
-                  );
-                })}
-              </ul>
-
-              <footer className="carrier-route-footer">
-                {route.my_bid ? (
-                  <span className="carrier-route-mybid">
-                    {assignedView ? 'Puja aceptada:' : 'Tu puja:'} {formatMoney(route.my_bid.total_amount)} · {route.my_bid.status}
-                  </span>
-                ) : (
-                  <span className="carrier-route-mybid">{assignedView ? 'Ruta asignada' : 'Sin puja registrada'}</span>
+                    )}
+                  </div>
                 )}
-                {!assignedView && (
-                  <button type="button" className="shipping-route-primary" onClick={() => openBid(route)}>
-                    {route.my_bid ? 'Actualizar puja' : 'Pujar por la ruta'}
-                  </button>
-                )}
-              </footer>
-            </article>
-            )) : (
-              <p className="shipping-route-empty">Selecciona una ruta para ver sus paradas.</p>
-            )}
-          </section>
-        </div>
+              </li>
+            );
+          })}
+        </ul>
       )}
 
       {bidRoute && createPortal(

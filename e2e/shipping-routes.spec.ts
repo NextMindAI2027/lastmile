@@ -221,6 +221,8 @@ test('multiple-trip cargo wizard, route return QR and route lifecycle actions wo
   await expect(page.getByRole('heading', { name: 'Mis rutas recibidas' })).toBeVisible();
   await expect(page.getByText(/DEVOLUCIÓN/).first()).toBeVisible();
   await expect(page.getByText('INCIDENTE', { exact: true })).toHaveCount(0);
+  await page.locator('.receiver-route-master-item').first().click();
+  await page.locator('.receiver-route-stop-toggle').first().click();
   await page.getByRole('button', { name: 'Generar QR devolución' }).click();
   await expect(page.locator('#routeReturnQrOverlay')).toBeVisible();
   await expect(page.locator('#routeReturnQrCode')).toBeVisible();

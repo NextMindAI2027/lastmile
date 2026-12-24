@@ -99,6 +99,8 @@ export default function ShippingRouteListPage() {
     || (role === 'remitente' && (usageType === 'empresarial' || isPremium));
   const [routes, setRoutes] = useState<ShippingRouteDto[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [expandedRouteIds, setExpandedRouteIds] = useState<Set<string>>(() => new Set());
+  const [expandedStopIds, setExpandedStopIds] = useState<Set<string>>(() => new Set());
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [recipientFilter, setRecipientFilter] = useState('all');
@@ -192,21 +194,36 @@ export default function ShippingRouteListPage() {
     });
   }, [routes, recipientFilter, routeFilter]);
 
-  const selected = filteredRoutes.find(route => route.id === selectedId) ?? filteredRoutes[0] ?? null;
-  const selectedPackageStatuses = selected
-    ? selected.recipients.flatMap(recipient => recipient.packages.map(pkg => pkg.status))
-    : [];
-  const canCancelSelected = Boolean(
-    selected
-    && ['BORRADOR', 'EN_PUJA', 'PENDIENTE_RECOGIDA'].includes(selected.status)
-    && selectedPackageStatuses.every(status => ['EN_PUJA', 'PENDIENTE_RECOGIDA'].includes(status)),
+  const selected = routes.find(route => route.id === selectedId) ?? null;
+  const routePackageStatuses = (route: ShippingRouteDto) => (
+    route.recipients.flatMap(recipient => recipient.packages.map(pkg => pkg.status))
   );
-  const canReleaseSelected = Boolean(
-    selected
-    && selected.status === 'PENDIENTE_RECOGIDA'
-    && selectedPackageStatuses.length > 0
-    && selectedPackageStatuses.every(status => status === 'PENDIENTE_RECOGIDA'),
+  const canCancelRoute = (route: ShippingRouteDto) => (
+    ['BORRADOR', 'EN_PUJA', 'PENDIENTE_RECOGIDA'].includes(route.status)
+    && routePackageStatuses(route).every(status => ['EN_PUJA', 'PENDIENTE_RECOGIDA'].includes(status))
   );
+  const canReleaseRoute = (route: ShippingRouteDto) => {
+    const statuses = routePackageStatuses(route);
+    return route.status === 'PENDIENTE_RECOGIDA'
+      && statuses.length > 0
+      && statuses.every(status => status === 'PENDIENTE_RECOGIDA');
+  };
+  const toggleRoute = (routeId: string) => {
+    setExpandedRouteIds(current => {
+      const next = new Set(current);
+      if (next.has(routeId)) next.delete(routeId);
+      else next.add(routeId);
+      return next;
+    });
+  };
+  const toggleStop = (stopId: string) => {
+    setExpandedStopIds(current => {
+      const next = new Set(current);
+      if (next.has(stopId)) next.delete(stopId);
+      else next.add(stopId);
+      return next;
+    });
+  };
 
   const togglePackageSelection = (packageId: string) => {
     setSelectedPackageIds(current => {
@@ -229,11 +246,12 @@ export default function ShippingRouteListPage() {
   };
 
   const applyStopAction = async (
+    route: ShippingRouteDto,
     recipient: ShippingRouteRecipientDto,
     action: ShippingRoutePackageAction,
     stopIndex: number,
   ) => {
-    if (!selected || actionBusyStop) return;
+    if (actionBusyStop) return;
     const stopIds = recipient.packages
       .filter(pkg => selectedPackageIds.has(pkg.id))
       .map(pkg => pkg.id);
@@ -270,10 +288,10 @@ export default function ShippingRouteListPage() {
         }));
       setPickupTarget({
         recipientName: recipient.name,
-        routeId: selected.id,
+        routeId: route.id,
         recipientId: recipient.id,
-        groupCode: `${selected.code}-P${stopIndex + 1}`,
-        carrierId: selected.carrier_id ?? null,
+        groupCode: `${route.code}-P${stopIndex + 1}`,
+        carrierId: route.carrier_id ?? null,
         packages: pickupPackages,
       });
       return;
@@ -290,7 +308,7 @@ export default function ShippingRouteListPage() {
 
     setActionBusyStop(recipient.id);
     try {
-      const updated = await applyShippingRoutePackageAction(session, selected.id, action, stopIds);
+      const updated = await applyShippingRoutePackageAction(session, route.id, action, stopIds);
       setRoutes(current => current.map(route => (route.id === updated.id ? updated : route)));
       setSelectedPackageIds(current => {
         const next = new Set(current);
@@ -338,12 +356,12 @@ export default function ShippingRouteListPage() {
     }
   };
 
-  const openBids = () => {
-    if (!selected) return;
+  const openBids = (route: ShippingRouteDto) => {
+    setSelectedId(route.id);
     setBidsOpen(true);
     setBids([]);
     setSuccess('');
-    void loadBids(selected.id);
+    void loadBids(route.id);
   };
 
   const confirmAcceptBid = async () => {
@@ -562,223 +580,263 @@ export default function ShippingRouteListPage() {
           </button>
         </div>
       ) : (
-        <div className="shipping-route-master-detail">
-          <aside className="shipping-route-master">
-            {filteredRoutes.length === 0 ? (
-              <p className="shipping-route-empty">No hay rutas que coincidan con los filtros.</p>
-            ) : filteredRoutes.map(route => (
-              <button
-                key={route.id}
-                type="button"
-                className={`shipping-route-master-item${selected?.id === route.id ? ' active' : ''}`}
-                onClick={() => setSelectedId(route.id)}
-              >
-                <span className="shipping-route-master-code">Ruta {route.code}</span>
-                <span className="shipping-route-master-meta">
-                  {route.total_recipients} destinatarios · {route.total_packages} paquetes
-                </span>
-                <span className={`shipping-route-badge ${route.status.toLowerCase()}`}>
-                  {STATUS_LABELS[route.status] || route.status}
-                </span>
-                <span className="shipping-route-master-date">{formatDate(route.created_at)}</span>
-              </button>
-            ))}
-          </aside>
-
-          <section className="shipping-route-detail">
-            {selected ? (
-              <>
-                <header className="shipping-route-detail-header">
-                  <div>
-                    <h2>Ruta {selected.code}</h2>
-                    <p>{formatDate(selected.created_at)} · {selected.total_packages} paquetes en {selected.total_recipients} paradas</p>
-                  </div>
-                  <div className="shipping-route-detail-actions">
-                    {selected.status === 'BORRADOR' && (
+        <div className="route-tree-list">
+          {filteredRoutes.length === 0 ? (
+            <p className="shipping-route-empty">No hay rutas que coincidan con los filtros.</p>
+          ) : (
+            <ul className="route-tree shipping-route-tree" aria-label="Rutas de envío">
+              {filteredRoutes.map(route => {
+                const routeOpen = expandedRouteIds.has(route.id);
+                const canCancel = canCancelRoute(route);
+                const canRelease = canReleaseRoute(route);
+                return (
+                  <li key={route.id} className="route-tree-route shipping-route-route">
+                    <div className="route-tree-route-row">
                       <button
                         type="button"
-                        className="shipping-route-primary"
-                        onClick={() => void publishRoute(selected)}
-                        disabled={routeActionBusy}
+                        className={`route-tree-toggle route-tree-route-toggle shipping-route-master-item${routeOpen ? ' active' : ''}`}
+                        onClick={() => toggleRoute(route.id)}
+                        aria-expanded={routeOpen}
+                        aria-controls={`sender-route-stops-${route.id}`}
                       >
-                        {routeActionBusy ? 'Publicando…' : 'Publicar ruta'}
-                      </button>
-                    )}
-                    {canReleaseSelected && (
-                      <button
-                        type="button"
-                        className="shipping-route-secondary"
-                        onClick={() => setReleaseTarget(selected)}
-                        disabled={routeActionBusy}
-                      >
-                        Liberar transportador
-                      </button>
-                    )}
-                    {canCancelSelected && (
-                      <button
-                        type="button"
-                        className="shipping-route-danger"
-                        onClick={() => {
-                          setCancelReason('');
-                          setCancelTarget(selected);
-                        }}
-                        disabled={routeActionBusy}
-                      >
-                        Cancelar ruta
-                      </button>
-                    )}
-                    {(selected.bid_count ?? 0) > 0 && (
-                      <button type="button" className="shipping-route-bids-button" onClick={openBids}>
-                        Ver pujas ({selected.bid_count})
-                      </button>
-                    )}
-                    <span className={`shipping-route-badge ${selected.status.toLowerCase()}`}>
-                      {STATUS_LABELS[selected.status] || selected.status}
-                    </span>
-                  </div>
-                </header>
-
-                <div className="shipping-route-recipients">
-                  {selected.recipients.map((recipient, index) => {
-                    const returnInTransit = recipient.packages.some(
-                      pkg => pkg.status === 'DEVOLUCION_EN_TRANSITO',
-                    );
-                    const closeable = recipient.packages.length > 0
-                      && recipient.packages.every(
-                        pkg => ['ENTREGADO', 'DEVOLUCION_RECIBIDA', 'CERRADO'].includes(pkg.status),
-                      )
-                      && recipient.packages.some(pkg => pkg.status !== 'CERRADO');
-                    return (
-                    <article key={recipient.id} className="shipping-route-recipient">
-                      <header>
-                        <div className="shipping-route-recipient-title">
-                          <span className="shipping-route-stop">Parada {index + 1}</span>
-                          <strong>{recipient.name}</strong>
-                        </div>
-                        <div className="shipping-route-stop-actions">
-                          {!returnInTransit && !closeable && selected.carrier_id && !['BORRADOR', 'CANCELADA', 'CERRADO'].includes(selected.status) && (
-                            <select
-                              className="shipping-route-stop-action"
-                              value=""
-                              disabled={actionBusyStop === recipient.id}
-                              onChange={event => {
-                                const action = event.target.value as ShippingRoutePackageAction | '';
-                                if (!action) return;
-                                void applyStopAction(recipient, action, index);
-                              }}
-                              aria-label={`Acción para la parada ${index + 1}`}
-                            >
-                              <option value="">{actionBusyStop === recipient.id ? 'Procesando…' : 'Acción'}</option>
-                              <option value="RECOGER">PREPARAR RECOGIDA</option>
-                              <option value="INCIDENTE">INCIDENTE</option>
-                            </select>
-                          )}
-                          {returnInTransit && (
-                            <button
-                              type="button"
-                              className="shipping-route-primary"
-                              onClick={() => openReturnReceiveScan(selected, index)}
-                            >
-                              Recibir devolución
-                            </button>
-                          )}
-                          {closeable && (
-                            <button
-                              type="button"
-                              className="shipping-route-secondary"
-                              onClick={() => setCloseTarget({ route: selected, recipient })}
-                              disabled={routeActionBusy}
-                            >
-                              {recipient.packages.every(pkg => pkg.status === 'DEVOLUCION_RECIBIDA')
-                                ? 'Cerrar devolución'
-                                : 'Cerrar parada'}
-                            </button>
-                          )}
-                          <span className={`shipping-route-badge ${recipient.status.toLowerCase()}`}>
-                            {STATUS_LABELS[recipient.status] || recipient.status}
+                        <span className={`route-tree-chevron${routeOpen ? ' open' : ''}`} aria-hidden="true">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                            <polyline points="6 9 12 15 18 9" />
+                          </svg>
+                        </span>
+                        <span className="route-tree-route-summary">
+                          <span className="route-tree-route-title">
+                            <strong>Ruta {route.code}</strong>
+                            <span className={`shipping-route-badge ${route.status.toLowerCase()}`}>
+                              {STATUS_LABELS[route.status] || route.status}
+                            </span>
                           </span>
-                        </div>
-                      </header>
-                      <p className="shipping-route-recipient-meta">
-                        {recipient.address}
-                        {recipient.email ? ` · ${recipient.email}` : ''}
-                        {recipient.phone ? ` · ${recipient.phone}` : ''}
-                      </p>
-                      <div className="shipping-route-package-table">
-                        <div className="shipping-route-package-row shipping-route-package-head">
-                          <span className="shipping-route-package-select">
-                            <StopSelectAll
-                              checked={recipient.packages.length > 0 && recipient.packages.every(pkg => selectedPackageIds.has(pkg.id))}
-                              indeterminate={recipient.packages.some(pkg => selectedPackageIds.has(pkg.id)) && !recipient.packages.every(pkg => selectedPackageIds.has(pkg.id))}
-                              onChange={() => toggleStopSelection(recipient)}
-                              label={`Seleccionar todos los paquetes de la parada ${index + 1}`}
-                            />
-                            <span className="shipping-route-select-label">Todos</span>
+                          <span className="route-tree-meta">
+                            {formatDate(route.created_at)} · {route.total_recipients} parada(s) · {route.total_packages} paquete(s)
                           </span>
-                          <span>Paquete</span>
-                          <span>Descripción</span>
-                          <span>Peso</span>
-                          <span>Estado</span>
-                          <span>Entrega</span>
-                          <span>Recogida</span>
-                        </div>
-                        {recipient.packages.map(item => (
-                          <div key={item.id} className="shipping-route-package-row">
-                            <span className="shipping-route-package-select">
-                              <input
-                                type="checkbox"
-                                className="shipping-route-package-check"
-                                checked={selectedPackageIds.has(item.id)}
-                                onChange={() => togglePackageSelection(item.id)}
-                                aria-label={`Seleccionar paquete ${item.shipment_code}`}
-                              />
-                            </span>
-                            <span className="shipping-route-package-code">
-                              <button
-                                type="button"
-                                onClick={() => window.dispatchEvent(new CustomEvent('open-shipment-timeline', {
-                                  detail: {
-                                    shipmentId: item.shipment_id,
-                                    code: item.shipment_code,
-                                    origin: '',
-                                    destination: recipient.address,
-                                    status: item.status,
-                                    recipientName: recipient.name,
-                                  },
-                                }))}
-                              >
-                                {item.shipment_code}
-                              </button>
-                            </span>
-                            <span>{item.description}</span>
-                            <span>{Number(item.weight_kg)} kg</span>
-                            <span className={`shipping-route-badge ${item.status.toLowerCase()}`}>
-                              {STATUS_LABELS[item.status] || item.status}
-                            </span>
-                            <span>{formatDate(item.actual_delivery_at)}</span>
-                            <span>
-                              {item.status === 'PENDIENTE_RECOGIDA' ? (
-                                <button
-                                  type="button"
-                                  className="shipping-route-qr-button"
-                                  onClick={() => openPickupQr(item.shipment_id, item.shipment_code)}
-                                >
-                                  RECOGIDA
-                                </button>
-                              ) : null}
-                            </span>
-                          </div>
-                        ))}
+                        </span>
+                      </button>
+
+                      <div className="route-tree-route-actions">
+                        {route.status === 'BORRADOR' && (
+                          <button
+                            type="button"
+                            className="shipping-route-primary"
+                            onClick={() => void publishRoute(route)}
+                            disabled={routeActionBusy}
+                          >
+                            {routeActionBusy ? 'Publicando…' : 'Publicar ruta'}
+                          </button>
+                        )}
+                        {canRelease && (
+                          <button
+                            type="button"
+                            className="shipping-route-secondary"
+                            onClick={() => setReleaseTarget(route)}
+                            disabled={routeActionBusy}
+                          >
+                            Liberar transportador
+                          </button>
+                        )}
+                        {canCancel && (
+                          <button
+                            type="button"
+                            className="shipping-route-danger"
+                            onClick={() => {
+                              setCancelReason('');
+                              setCancelTarget(route);
+                            }}
+                            disabled={routeActionBusy}
+                          >
+                            Cancelar ruta
+                          </button>
+                        )}
+                        {(route.bid_count ?? 0) > 0 && (
+                          <button type="button" className="shipping-route-bids-button" onClick={() => openBids(route)}>
+                            Ver pujas ({route.bid_count})
+                          </button>
+                        )}
                       </div>
-                    </article>
-                    );
-                  })}
-                </div>
-              </>
-            ) : (
-              <p className="shipping-route-empty">Selecciona una ruta para ver el detalle.</p>
-            )}
-          </section>
+                    </div>
+
+                    {routeOpen && (
+                      <div className="route-tree-route-content" id={`sender-route-stops-${route.id}`}>
+                        {route.recipients.length === 0 ? (
+                          <p className="shipping-route-empty">Esta ruta no tiene paradas asignadas.</p>
+                        ) : (
+                          <ul className="route-tree-stops shipping-route-stops" aria-label={`Paradas de la ruta ${route.code}`}>
+                            {route.recipients.map((recipient, index) => {
+                              const stopOpen = expandedStopIds.has(recipient.id);
+                              const returnInTransit = recipient.packages.some(
+                                pkg => pkg.status === 'DEVOLUCION_EN_TRANSITO',
+                              );
+                              const closeable = recipient.packages.length > 0
+                                && recipient.packages.every(
+                                  pkg => ['ENTREGADO', 'DEVOLUCION_RECIBIDA', 'CERRADO'].includes(pkg.status),
+                                )
+                                && recipient.packages.some(pkg => pkg.status !== 'CERRADO');
+                              return (
+                                <li key={recipient.id} className="route-tree-stop shipping-route-stop">
+                                  <div className="route-tree-stop-row">
+                                    <button
+                                      type="button"
+                                      className="route-tree-toggle route-tree-stop-toggle"
+                                      onClick={() => toggleStop(recipient.id)}
+                                      aria-expanded={stopOpen}
+                                      aria-controls={`sender-stop-packages-${recipient.id}`}
+                                    >
+                                      <span className={`route-tree-chevron${stopOpen ? ' open' : ''}`} aria-hidden="true">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                                          <polyline points="6 9 12 15 18 9" />
+                                        </svg>
+                                      </span>
+                                      <span className="route-tree-stop-summary">
+                                        <strong><span className="shipping-route-stop">Parada {index + 1}</span> · {recipient.name}</strong>
+                                        <span>
+                                          {recipient.address}
+                                          {recipient.email ? ` · ${recipient.email}` : ''}
+                                          {recipient.phone ? ` · ${recipient.phone}` : ''}
+                                        </span>
+                                      </span>
+                                      <span className="route-tree-stop-meta">
+                                        <span className={`shipping-route-badge ${recipient.status.toLowerCase()}`}>
+                                          {STATUS_LABELS[recipient.status] || recipient.status}
+                                        </span>
+                                        <span className="route-tree-count">
+                                          {recipient.packages.length} paquete(s)
+                                        </span>
+                                      </span>
+                                    </button>
+
+                                    <div className="route-tree-stop-actions shipping-route-stop-actions">
+                                      {!returnInTransit && !closeable && route.carrier_id && !['BORRADOR', 'CANCELADA', 'CERRADO'].includes(route.status) && (
+                                        <select
+                                          className="shipping-route-stop-action"
+                                          value=""
+                                          disabled={actionBusyStop === recipient.id}
+                                          onChange={event => {
+                                            const action = event.target.value as ShippingRoutePackageAction | '';
+                                            if (!action) return;
+                                            void applyStopAction(route, recipient, action, index);
+                                          }}
+                                          aria-label={`Acción para la parada ${index + 1}`}
+                                        >
+                                          <option value="">{actionBusyStop === recipient.id ? 'Procesando…' : 'Acción'}</option>
+                                          <option value="RECOGER">PREPARAR RECOGIDA</option>
+                                          <option value="INCIDENTE">INCIDENTE</option>
+                                        </select>
+                                      )}
+                                      {returnInTransit && (
+                                        <button
+                                          type="button"
+                                          className="shipping-route-primary"
+                                          onClick={() => openReturnReceiveScan(route, index)}
+                                        >
+                                          Recibir devolución
+                                        </button>
+                                      )}
+                                      {closeable && (
+                                        <button
+                                          type="button"
+                                          className="shipping-route-secondary"
+                                          onClick={() => setCloseTarget({ route, recipient })}
+                                          disabled={routeActionBusy}
+                                        >
+                                          {recipient.packages.every(pkg => pkg.status === 'DEVOLUCION_RECIBIDA')
+                                            ? 'Cerrar devolución'
+                                            : 'Cerrar parada'}
+                                        </button>
+                                      )}
+                                    </div>
+                                  </div>
+
+                                  {stopOpen && (
+                                    <div
+                                      className="route-tree-stop-content"
+                                      id={`sender-stop-packages-${recipient.id}`}
+                                      role="region"
+                                      aria-label={`Paquetes de la parada ${recipient.name}`}
+                                    >
+                                      <div className="shipping-route-package-table">
+                                        <div className="shipping-route-package-row shipping-route-package-head">
+                                          <span className="shipping-route-package-select">
+                                            <StopSelectAll
+                                              checked={recipient.packages.length > 0 && recipient.packages.every(pkg => selectedPackageIds.has(pkg.id))}
+                                              indeterminate={recipient.packages.some(pkg => selectedPackageIds.has(pkg.id)) && !recipient.packages.every(pkg => selectedPackageIds.has(pkg.id))}
+                                              onChange={() => toggleStopSelection(recipient)}
+                                              label={`Seleccionar todos los paquetes de la parada ${index + 1}`}
+                                            />
+                                            <span className="shipping-route-select-label">Todos</span>
+                                          </span>
+                                          <span>Paquete</span>
+                                          <span>Descripción</span>
+                                          <span>Peso</span>
+                                          <span>Estado</span>
+                                          <span>Entrega</span>
+                                          <span>Recogida</span>
+                                        </div>
+                                        {recipient.packages.map(item => (
+                                          <div key={item.id} className="shipping-route-package-row">
+                                            <span className="shipping-route-package-select">
+                                              <input
+                                                type="checkbox"
+                                                className="shipping-route-package-check"
+                                                checked={selectedPackageIds.has(item.id)}
+                                                onChange={() => togglePackageSelection(item.id)}
+                                                aria-label={`Seleccionar paquete ${item.shipment_code}`}
+                                              />
+                                            </span>
+                                            <span className="shipping-route-package-code">
+                                              <button
+                                                type="button"
+                                                onClick={() => window.dispatchEvent(new CustomEvent('open-shipment-timeline', {
+                                                  detail: {
+                                                    shipmentId: item.shipment_id,
+                                                    code: item.shipment_code,
+                                                    origin: '',
+                                                    destination: recipient.address,
+                                                    status: item.status,
+                                                    recipientName: recipient.name,
+                                                  },
+                                                }))}
+                                              >
+                                                {item.shipment_code}
+                                              </button>
+                                            </span>
+                                            <span>{item.description}</span>
+                                            <span>{Number(item.weight_kg)} kg</span>
+                                            <span className={`shipping-route-badge ${item.status.toLowerCase()}`}>
+                                              {STATUS_LABELS[item.status] || item.status}
+                                            </span>
+                                            <span>{formatDate(item.actual_delivery_at)}</span>
+                                            <span>
+                                              {item.status === 'PENDIENTE_RECOGIDA' ? (
+                                                <button
+                                                  type="button"
+                                                  className="shipping-route-qr-button"
+                                                  onClick={() => openPickupQr(item.shipment_id, item.shipment_code)}
+                                                >
+                                                  RECOGIDA
+                                                </button>
+                                              ) : null}
+                                            </span>
+                                          </div>
+                                        ))}
+                                      </div>
+                                    </div>
+                                  )}
+                                </li>
+                              );
+                            })}
+                          </ul>
+                        )}
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
         </div>
       )}
 
