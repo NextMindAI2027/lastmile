@@ -5,7 +5,9 @@ import { isProfileSelectionChallenge, type ProfileSelectionChallenge } from '../
 import EmailNotVerifiedModal from '../components/EmailNotVerifiedModal';
 import ProfileSelectionModal from '../components/ProfileSelectionModal';
 import FloatingField from '../../../shared/components/FloatingField';
+import RegistroThemeToggle from '../../registro/components/RegistroThemeToggle';
 import { loginService } from '../services/login.service';
+import { APP_VERSION } from '../../../utils/version';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -121,6 +123,7 @@ export default function LoginPage() {
 
   return (
     <>
+      <RegistroThemeToggle />
       <div className="bg-blob blob-1" />
       <div className="bg-blob blob-2" />
       <div className="bg-blob blob-3" />
@@ -246,6 +249,8 @@ export default function LoginPage() {
           </svg>
           <span>Conexión segura y encriptada</span>
         </div>
+
+        <div className="app-version" id="loginVersion">Versión {APP_VERSION}</div>
       </main>
 
       {challenge && (

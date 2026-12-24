@@ -667,3 +667,29 @@
         }
     
 
+
+.app-version {
+    margin-top: 12px;
+    text-align: center;
+    color: var(--text-muted);
+    font-family: 'SF Mono', Monaco, Consolas, monospace;
+    font-size: 0.7rem;
+    opacity: 0.75;
+}
+
+.login-card #loginForm {
+    display: grid;
+    gap: 16px;
+}
+
+.login-card #loginForm .form-group,
+.login-card #loginForm .form-options,
+.login-card #loginForm .btn-primary {
+    margin: 0;
+}
+
+.login-card > .footer,
+.login-card > .security-badge,
+.login-card > .app-version {
+    margin-top: 16px;
+}
