@@ -1783,6 +1783,59 @@ html[data-theme="light"] .panel-admin-page .brand-facil {
     font-size: 0.7rem;
 }
 
+.admin-chat-modal.admin-user-notifications-modal {
+    width: min(740px, 100%);
+    height: min(86dvh, 780px);
+    max-height: calc(100dvh - 36px);
+}
+
+.admin-user-notifications-body {
+    display: flex;
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: 16px 18px 18px;
+    overflow: hidden;
+    color: #f1f5f9;
+}
+
+.admin-user-notifications-body .notification-pref-panel {
+    width: 100%;
+    color: #e9ecff;
+}
+
+.admin-user-notifications-body .notification-pref-group {
+    border-color: rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.04);
+}
+
+.admin-user-notifications-body .notification-pref-item {
+    border-bottom-color: rgba(255, 255, 255, 0.08);
+}
+
+.admin-user-notifications-body .notification-pref-title-row strong {
+    color: #f1f5f9;
+}
+
+.admin-user-notifications-body .notification-pref-copy p,
+.admin-user-notifications-body .notification-pref-note,
+.admin-user-notifications-body .notification-pref-summary span {
+    color: #94a3b8;
+}
+
+.admin-user-notifications-body .notification-pref-summary strong {
+    color: #f1f5f9;
+}
+
+.admin-user-notifications-body .settings-modal-btn {
+    color: #e9ecff;
+}
+
+@media (max-width: 700px) {
+    .admin-user-notifications-body {
+        padding: 12px 12px 14px;
+    }
+}
+
 .admin-user-modal.admin-user-editor {
     width: min(760px, 100%);
     height: min(760px, calc(100dvh - 36px));

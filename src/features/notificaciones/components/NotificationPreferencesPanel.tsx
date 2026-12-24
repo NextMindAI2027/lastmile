@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  getAdminUserNotificationPreferences,
   getNotificationPreferences,
   getSession,
+  updateAdminUserNotificationPreference,
+  updateAdminUserNotificationPreferences,
   updateNotificationPreference,
   updateNotificationPreferences,
   type NotificationPreferenceDto,
@@ -16,11 +19,16 @@ const CATEGORY_LABELS: Record<string, string> = {
 
 type Feedback = { type: 'success' | 'error'; message: string };
 
+type Props = {
+  targetUserId?: string;
+  targetUserName?: string;
+};
+
 function messageFromError(cause: unknown, fallback: string): string {
   return cause instanceof Error && cause.message ? cause.message : fallback;
 }
 
-export default function NotificationPreferencesPanel() {
+export default function NotificationPreferencesPanel({ targetUserId, targetUserName }: Props) {
   const [items, setItems] = useState<NotificationPreferenceDto[]>([]);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [error, setError] = useState<string | null>(null);
@@ -32,20 +40,30 @@ export default function NotificationPreferencesPanel() {
     const session = getSession();
     if (!session) {
       setStatus('error');
-      setError('Inicia sesión para configurar tus notificaciones.');
+      setError('Inicia sesión para configurar las notificaciones.');
       return;
     }
     setStatus('loading');
     setError(null);
+    setFeedback(null);
     try {
-      const data = await getNotificationPreferences(session);
+      const data = targetUserId
+        ? await getAdminUserNotificationPreferences(session, targetUserId)
+        : await getNotificationPreferences(session);
       setItems(Array.isArray(data.items) ? data.items : []);
       setStatus('ready');
     } catch (cause) {
       setStatus('error');
-      setError(messageFromError(cause, 'No fue posible cargar la configuración de notificaciones.'));
+      setError(
+        messageFromError(
+          cause,
+          targetUserId
+            ? `No fue posible cargar las notificaciones de ${targetUserName || 'el usuario'}.`
+            : 'No fue posible cargar la configuración de notificaciones.',
+        ),
+      );
     }
-  }, []);
+  }, [targetUserId, targetUserName]);
 
   useEffect(() => {
     void load();
@@ -80,7 +98,9 @@ export default function NotificationPreferencesPanel() {
       item.code === code ? { ...item, enabled } : item
     )));
     try {
-      const updated = await updateNotificationPreference(session, code, enabled);
+      const updated = targetUserId
+        ? await updateAdminUserNotificationPreference(session, targetUserId, code, enabled)
+        : await updateNotificationPreference(session, code, enabled);
       setItems(current => current.map(item => (
         item.code === code ? updated : item
       )));
@@ -113,10 +133,10 @@ export default function NotificationPreferencesPanel() {
     setSavingAll(true);
     setFeedback(null);
     try {
-      const data = await updateNotificationPreferences(
-        session,
-        items.map(item => ({ code: item.code, enabled })),
-      );
+      const updates = items.map(item => ({ code: item.code, enabled }));
+      const data = targetUserId
+        ? await updateAdminUserNotificationPreferences(session, targetUserId, updates)
+        : await updateNotificationPreferences(session, updates);
       setItems(Array.isArray(data.items) ? data.items : []);
       setFeedback({
         type: 'success',

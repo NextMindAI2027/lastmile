@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import exists, or_, select
 from sqlalchemy.orm import Session
 
+from app.auth.guards import require_permission
 from app.auth.models import AppUser
 from app.auth.schemas import AuthenticatedUser
 from app.auth.security import get_current_user
@@ -248,6 +249,98 @@ def _preferences_out(
         enabled_count=sum(1 for item in items if item.enabled),
         total_count=len(items),
     )
+
+
+def _target_user(db: Session, user_id: str) -> AppUser:
+    try:
+        target_id = UUID(user_id)
+    except (ValueError, TypeError, AttributeError) as exc:
+        raise HTTPException(status_code=404, detail="Usuario no encontrado") from exc
+    target = db.get(AppUser, target_id)
+    if target is None:
+        raise HTTPException(status_code=404, detail="Usuario no encontrado")
+    return target
+
+
+@router.get(
+    "/admin/users/{user_id}/notifications/preferences",
+    response_model=NotificationPreferencesOut,
+)
+def admin_get_user_notification_preferences(
+    user_id: str,
+    db: Session = Depends(get_db),
+    _admin: AuthenticatedUser = Depends(
+        require_permission("user:manage", admin_only=True)
+    ),
+) -> NotificationPreferencesOut:
+    target = _target_user(db, user_id)
+    return _preferences_out(db, target.id)
+
+
+@router.put(
+    "/admin/users/{user_id}/notifications/preferences",
+    response_model=NotificationPreferencesOut,
+)
+def admin_update_user_notification_preferences(
+    user_id: str,
+    command: NotificationPreferencesUpdateCommand,
+    db: Session = Depends(get_db),
+    _admin: AuthenticatedUser = Depends(
+        require_permission("user:manage", admin_only=True)
+    ),
+) -> NotificationPreferencesOut:
+    target = _target_user(db, user_id)
+    try:
+        preferences.update_notification_preferences(
+            db,
+            target.id,
+            [(item.code, item.enabled) for item in command.items],
+        )
+        db.commit()
+    except preferences.NotificationPreferenceNotFoundError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=404,
+            detail=f"Notificación no encontrada: {exc}",
+        ) from exc
+    except Exception:
+        db.rollback()
+        raise
+    return _preferences_out(db, target.id)
+
+
+@router.put(
+    "/admin/users/{user_id}/notifications/preferences/{code}",
+    response_model=NotificationPreferenceItem,
+)
+def admin_update_user_notification_preference(
+    user_id: str,
+    code: str,
+    command: NotificationPreferenceUpdateCommand,
+    db: Session = Depends(get_db),
+    _admin: AuthenticatedUser = Depends(
+        require_permission("user:manage", admin_only=True)
+    ),
+) -> NotificationPreferenceItem:
+    target = _target_user(db, user_id)
+    try:
+        data = preferences.update_notification_preference(
+            db,
+            target.id,
+            code,
+            command.enabled,
+        )
+        db.commit()
+    except preferences.NotificationPreferenceNotFoundError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=404,
+            detail=f"Notificación no encontrada: {exc}",
+        ) from exc
+    except Exception:
+        db.rollback()
+        raise
+    return _preference_item(data)
 
 
 @router.get("/notifications/preferences", response_model=NotificationPreferencesOut)

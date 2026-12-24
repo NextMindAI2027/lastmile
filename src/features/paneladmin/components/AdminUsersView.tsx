@@ -5,6 +5,7 @@ import { paneladminService } from '../services/paneladmin.service';
 import { errorMessage, formatDate, formatNumber, initialsOf, roleLabel } from '../utils/paneladmin.helpers';
 import { AdminActivePill, AdminEmptyRow, AdminRatingValue } from './AdminTableParts';
 import AdminUserEditorModal from './AdminUserEditorModal';
+import AdminUserNotificationsModal from './AdminUserNotificationsModal';
 
 type Props = {
   session: AuthSession;
@@ -28,6 +29,7 @@ export default function AdminUsersView({
   onNotify,
 }: Props) {
   const [editingUser, setEditingUser] = useState<AdminUser | null | undefined>(undefined);
+  const [notificationUser, setNotificationUser] = useState<AdminUser | null>(null);
   const [busyUserId, setBusyUserId] = useState<string | null>(null);
 
   const subtitle = loading
@@ -188,6 +190,16 @@ export default function AdminUsersView({
                         >
                           Editar
                         </button>
+                        <button
+                          className="btn btn-ghost admin-action-btn admin-user-notifications-btn"
+                          type="button"
+                          data-user-notifications={user.id}
+                          onClick={() => setNotificationUser(user)}
+                          disabled={isBusy}
+                          title={`Configurar notificaciones de ${user.name}`}
+                        >
+                          Notificaciones
+                        </button>
                         {String(user.role).toLowerCase() === 'transportista' && user.bids_blocked && (
                           <button
                             className="btn btn-primary admin-action-btn"
@@ -225,6 +237,13 @@ export default function AdminUsersView({
           onClose={closeEditor}
           onSaved={handleSaved}
           onNotify={onNotify}
+        />
+      )}
+      {notificationUser !== null && (
+        <AdminUserNotificationsModal
+          key={notificationUser.id}
+          user={notificationUser}
+          onClose={() => setNotificationUser(null)}
         />
       )}
     </>

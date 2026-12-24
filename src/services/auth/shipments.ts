@@ -634,6 +634,60 @@ export async function markAllNotificationsRead(session: AuthSession): Promise<nu
   return Number(result.marked) || 0;
 }
 
+
+export async function getAdminUserNotificationPreferences(
+  session: AuthSession,
+  userId: string,
+): Promise<NotificationPreferencesDto> {
+  const response = await apiFetch(
+    `${API_BASE_URL}/admin/users/${encodeURIComponent(userId)}/notifications/preferences`,
+    { headers: { Authorization: `Bearer ${session.access_token}` } },
+  );
+  if (!response.ok) throw new Error(await getErrorMessage(response));
+  return (await response.json()) as NotificationPreferencesDto;
+}
+
+export async function updateAdminUserNotificationPreference(
+  session: AuthSession,
+  userId: string,
+  code: string,
+  enabled: boolean,
+): Promise<NotificationPreferenceDto> {
+  const response = await apiFetch(
+    `${API_BASE_URL}/admin/users/${encodeURIComponent(userId)}/notifications/preferences/${encodeURIComponent(code)}`,
+    {
+      method: 'PUT',
+      headers: {
+        Authorization: `Bearer ${session.access_token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ enabled }),
+    },
+  );
+  if (!response.ok) throw new Error(await getErrorMessage(response));
+  return (await response.json()) as NotificationPreferenceDto;
+}
+
+export async function updateAdminUserNotificationPreferences(
+  session: AuthSession,
+  userId: string,
+  items: Array<{ code: string; enabled: boolean }>,
+): Promise<NotificationPreferencesDto> {
+  const response = await apiFetch(
+    `${API_BASE_URL}/admin/users/${encodeURIComponent(userId)}/notifications/preferences`,
+    {
+      method: 'PUT',
+      headers: {
+        Authorization: `Bearer ${session.access_token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ items }),
+    },
+  );
+  if (!response.ok) throw new Error(await getErrorMessage(response));
+  return (await response.json()) as NotificationPreferencesDto;
+}
+
 export async function createShipment(
   session: AuthSession,
   payload: ShipmentCreatePayload,

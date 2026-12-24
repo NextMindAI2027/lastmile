@@ -7,7 +7,7 @@ from unittest.mock import patch
 from uuid import UUID, uuid4
 
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, select
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
@@ -25,6 +25,7 @@ from app.notifications.models import (
     NotificationType,
     UserNotificationSetting,
 )
+from app.profiles.models import Profile, ProfilePermission
 from app.shipments.email_notifications import notify_shipment_transition
 from app.shipments.models import (
     BidRecord,
@@ -535,6 +536,145 @@ class ShipmentEmailPreferenceTests(unittest.TestCase):
                     "EN_TRANSITO",
                 )
         fake_send.assert_called_once()
+
+
+class AdminUserNotificationPreferenceEndpointTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.engine = create_engine(
+            "sqlite://",
+            connect_args={"check_same_thread": False},
+            poolclass=StaticPool,
+        )
+        for table in (
+            AccountType.__table__,
+            Country.__table__,
+            City.__table__,
+            Profile.__table__,
+            ProfilePermission.__table__,
+            AppUser.__table__,
+            NotificationType.__table__,
+            UserNotificationSetting.__table__,
+        ):
+            table.create(self.engine)
+        self.Session = sessionmaker(bind=self.engine, expire_on_commit=False)
+        self.addCleanup(self.engine.dispose)
+        self.admin_id = uuid4()
+        self.target_id = uuid4()
+        with self.Session() as db:
+            db.add_all(
+                [
+                    Profile(
+                        code="administrador",
+                        database_role="admin",
+                        display_name="Administrador",
+                        description="Admin",
+                        is_active=True,
+                    ),
+                    Profile(
+                        code="remitente",
+                        database_role="remitente",
+                        display_name="Remitente",
+                        description="Remitente",
+                        is_active=True,
+                    ),
+                    ProfilePermission(
+                        profile_code="administrador",
+                        permission_code="user:manage",
+                        description="Gestionar usuarios",
+                    ),
+                ]
+            )
+            db.add_all(
+                [
+                    make_app_user(
+                        self.admin_id,
+                        name="Admin Notificaciones",
+                        email="admin-notif@example.com",
+                        role="administrador",
+                    ),
+                    make_app_user(
+                        self.target_id,
+                        name="Usuario Objetivo",
+                        email="target@example.com",
+                    ),
+                ]
+            )
+            seed_catalog(db)
+            db.commit()
+        self.client = TestClient(app)
+        self.addCleanup(self.client.close)
+        self.addCleanup(app.dependency_overrides.clear)
+        app.dependency_overrides[get_db] = self._override_db
+        app.dependency_overrides[get_current_user] = lambda: AuthenticatedUser(
+            id=str(self.admin_id),
+            email="admin-notif@example.com",
+            name="Admin Notificaciones",
+            role="administrador",
+            is_admin=True,
+        )
+
+    def _override_db(self):
+        with self.Session() as db:
+            yield db
+
+    def test_admin_can_read_and_update_target_user_preferences(self) -> None:
+        response = self.client.get(
+            f"/api/v1/admin/users/{self.target_id}/notifications/preferences"
+        )
+        self.assertEqual(200, response.status_code, response.text)
+        self.assertEqual(len(CATALOG), response.json()["total_count"])
+        self.assertEqual(len(CATALOG), response.json()["enabled_count"])
+
+        single = self.client.put(
+            f"/api/v1/admin/users/{self.target_id}/notifications/preferences/"
+            f"{preferences.SHIPMENT_DELIVERED}",
+            json={"enabled": False},
+        )
+        self.assertEqual(200, single.status_code, single.text)
+        self.assertFalse(single.json()["enabled"])
+
+        with self.Session() as db:
+            setting = db.scalar(
+                select(UserNotificationSetting).where(
+                    UserNotificationSetting.user_id == self.target_id,
+                    UserNotificationSetting.notification_code
+                    == preferences.SHIPMENT_DELIVERED,
+                )
+            )
+            self.assertIsNotNone(setting)
+            self.assertFalse(setting.enabled)
+
+        bulk = self.client.put(
+            f"/api/v1/admin/users/{self.target_id}/notifications/preferences",
+            json={
+                "items": [
+                    {"code": preferences.SHIPMENT_IN_TRANSIT, "enabled": False},
+                    {"code": preferences.SHIPMENT_DELIVERED, "enabled": True},
+                ]
+            },
+        )
+        self.assertEqual(200, bulk.status_code, bulk.text)
+        states = {item["code"]: item["enabled"] for item in bulk.json()["items"]}
+        self.assertFalse(states[preferences.SHIPMENT_IN_TRANSIT])
+        self.assertTrue(states[preferences.SHIPMENT_DELIVERED])
+
+        missing = self.client.get(
+            f"/api/v1/admin/users/{uuid4()}/notifications/preferences"
+        )
+        self.assertEqual(404, missing.status_code)
+
+    def test_non_admin_cannot_manage_other_user_preferences(self) -> None:
+        app.dependency_overrides[get_current_user] = lambda: AuthenticatedUser(
+            id=str(self.target_id),
+            email="target@example.com",
+            name="Usuario Objetivo",
+            role="remitente",
+            is_admin=False,
+        )
+        response = self.client.get(
+            f"/api/v1/admin/users/{self.target_id}/notifications/preferences"
+        )
+        self.assertEqual(403, response.status_code, response.text)
 
 
 if __name__ == "__main__":
