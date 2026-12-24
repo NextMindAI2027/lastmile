@@ -278,3 +278,305 @@
     flex: 1 1 auto;
   }
 }
+
+.geoeasy-geojson-file {
+  cursor: pointer;
+  padding: 9px 10px !important;
+}
+
+.geoeasy-geojson-selected {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.76rem;
+  line-height: 1.45;
+}
+
+.geoeasy-geojson-selected strong {
+  color: var(--text);
+}
+
+.geoeasy-geojson-history {
+  display: grid;
+  gap: 10px;
+}
+
+.geoeasy-geojson-history-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.geoeasy-geojson-history-head h4 {
+  margin: 0;
+  color: var(--text);
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+
+.geoeasy-geojson-history-head .btn {
+  min-height: 32px;
+  padding: 0 12px;
+  font-size: 0.72rem;
+}
+
+.geoeasy-geojson-zones {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.geoeasy-geojson-zone-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 12px;
+  border: 1px solid var(--glass-border);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.035);
+}
+
+.geoeasy-geojson-zone-item > div:first-child {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.geoeasy-geojson-zone-item strong {
+  color: var(--text);
+  font-size: 0.82rem;
+  overflow-wrap: anywhere;
+}
+
+.geoeasy-geojson-zone-item span {
+  color: var(--text-muted);
+  font-size: 0.7rem;
+  line-height: 1.35;
+}
+
+.geoeasy-geojson-zone-meta {
+  display: grid;
+  justify-items: end;
+  gap: 3px;
+  flex: 0 0 auto;
+  text-align: right;
+}
+
+.geoeasy-geojson-zone-item .geoeasy-geojson-assigned {
+  color: #86efac;
+  font-weight: 700;
+}
+
+.geoeasy-geojson-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 5000;
+  display: flex;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  background: #020617;
+}
+
+.geoeasy-geojson-modal {
+  display: flex;
+  flex-direction: column;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: linear-gradient(180deg, #101736 0%, #0b1029 100%);
+  color: #f1f5f9;
+  overflow: hidden;
+  animation: geoeasy-geojson-modal-in 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes geoeasy-geojson-modal-in {
+  from { opacity: 0; transform: scale(0.985); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.geoeasy-geojson-modal-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 22px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(9, 12, 32, 0.86);
+}
+
+.geoeasy-geojson-kicker {
+  display: block;
+  margin-bottom: 3px;
+  color: #a5b4fc;
+  font-size: 0.64rem;
+  font-weight: 800;
+  letter-spacing: 0.7px;
+  text-transform: uppercase;
+}
+
+.geoeasy-geojson-modal-head h2 {
+  margin: 0;
+  color: #f8fafc;
+  font-size: 1.12rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.geoeasy-geojson-modal-head p {
+  margin: 4px 0 0;
+  color: #94a3b8;
+  font-size: 0.74rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.geoeasy-geojson-modal-close {
+  display: grid;
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #e2e8f0;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.geoeasy-geojson-modal-close:hover {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.3);
+}
+
+.geoeasy-geojson-map-shell {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  background: #0b1029;
+}
+
+.geoeasy-geojson-map {
+  width: 100%;
+  height: 100%;
+  min-height: 220px;
+  background: #0b1029;
+}
+
+.geoeasy-geojson-footer {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 13px 22px 15px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(9, 12, 32, 0.92);
+}
+
+.geoeasy-geojson-footer-fields {
+  display: grid;
+  flex: 1 1 360px;
+  gap: 9px;
+  min-width: 0;
+}
+
+.geoeasy-geojson-name-field {
+  max-width: 540px;
+  color: #f1f5f9;
+}
+
+.geoeasy-geojson-name-field > span {
+  color: #94a3b8;
+}
+
+.geoeasy-geojson-name-field input {
+  border-color: rgba(255, 255, 255, 0.16);
+  background: rgba(15, 23, 42, 0.85);
+  color: #f8fafc;
+}
+
+.geoeasy-geojson-name-field input:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.geoeasy-geojson-success {
+  display: grid;
+  gap: 4px;
+  max-width: 640px;
+  max-height: 126px;
+  padding: 10px 12px;
+  border: 1px solid rgba(34, 197, 94, 0.35);
+  border-radius: 12px;
+  background: rgba(34, 197, 94, 0.1);
+  color: #bbf7d0;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  overflow: auto;
+}
+
+.geoeasy-geojson-success strong {
+  color: #dcfce7;
+}
+
+.geoeasy-geojson-success ul {
+  margin: 3px 0 0;
+  padding-left: 18px;
+  color: #d1fae5;
+  font-size: 0.72rem;
+}
+
+.geoeasy-geojson-footer-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+}
+
+.geoeasy-geojson-footer-actions .btn {
+  min-height: 36px;
+  padding: 0 14px;
+  font-size: 0.76rem;
+}
+
+@media (max-width: 700px) {
+  .geoeasy-geojson-modal-head {
+    padding: 12px 14px;
+  }
+
+  .geoeasy-geojson-footer {
+    align-items: stretch;
+    padding: 12px 14px;
+  }
+
+  .geoeasy-geojson-footer-actions {
+    justify-content: stretch;
+  }
+
+  .geoeasy-geojson-footer-actions .btn {
+    flex: 1 1 auto;
+  }
+
+  .geoeasy-geojson-zone-item {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .geoeasy-geojson-zone-meta {
+    justify-items: start;
+    text-align: left;
+  }
+}

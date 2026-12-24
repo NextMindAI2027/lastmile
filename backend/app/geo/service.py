@@ -6,9 +6,10 @@ import math
 import threading
 import time
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from fastapi import HTTPException
 from geopy.exc import (
@@ -19,8 +20,12 @@ from geopy.exc import (
     GeocoderUnavailable,
 )
 from geopy.geocoders import Nominatim
-from sqlalchemy import text
+from sqlalchemy import select, text
 from sqlalchemy.orm import Session
+
+from app.auth.models import AppUser, UserRegistrationLocation
+from app.auth.security import normalize_role
+from app.geo.models import GeolocationZone, UserGeolocationZone
 
 logger = logging.getLogger(__name__)
 
@@ -57,12 +62,26 @@ class GeoEasyLocalPolygonError(GeoEasyError):
     status_code = 422
 
 
+class GeoEasyZoneNotFoundError(GeoEasyError):
+    status_code = 404
+
+
 @dataclass(frozen=True, slots=True)
 class GeocodeResult:
     address: str
     display_name: str
     latitude: float
     longitude: float
+
+
+@dataclass(frozen=True, slots=True)
+class GeolocationZoneUser:
+    id: UUID
+    name: str
+    email: str
+    role: str
+    latitude: float | None
+    longitude: float | None
 
 
 def as_http_exception(error: GeoEasyError) -> HTTPException:
@@ -248,6 +267,13 @@ def _extract_geojson_polygons(payload: Any) -> list[list[list[list[float]]]]:
     )
 
 
+def _normalize_geojson_payload(payload: Any) -> dict[str, Any]:
+    polygons = _extract_geojson_polygons(payload)
+    if len(polygons) == 1:
+        return {"type": "Polygon", "coordinates": polygons[0]}
+    return {"type": "MultiPolygon", "coordinates": polygons}
+
+
 def setLocalPolygon(file_path: str | Path) -> dict[str, Any]:
     """Carga un archivo .geojson local y crea un polígono EPSG:4326 para validar una zona."""
     path = _resolve_local_geojson_path(file_path)
@@ -261,10 +287,429 @@ def setLocalPolygon(file_path: str | Path) -> dict[str, Any]:
         raise GeoEasyLocalPolygonError(
             f"No fue posible leer el archivo {path.name}"
         ) from exc
-    polygons = _extract_geojson_polygons(payload)
-    if len(polygons) == 1:
-        return {"type": "Polygon", "coordinates": polygons[0]}
-    return {"type": "MultiPolygon", "coordinates": polygons}
+    return _normalize_geojson_payload(payload)
+
+
+def _geojson_property_name(properties: Any) -> str:
+    if not isinstance(properties, dict):
+        return ""
+    for key, value in properties.items():
+        if str(key).strip().lower() in {"name", "nombre", "title", "titulo"}:
+            if isinstance(value, str) and value.strip():
+                return value.strip()
+    return ""
+
+
+def _extract_geojson_name(payload: Any) -> str:
+    if not isinstance(payload, dict):
+        return ""
+    if payload.get("type") == "FeatureCollection":
+        features = payload.get("features")
+        if isinstance(features, list):
+            for feature in features:
+                if isinstance(feature, dict):
+                    name = _geojson_property_name(feature.get("properties"))
+                    if name:
+                        return name
+        return ""
+    if payload.get("type") == "Feature":
+        return _geojson_property_name(payload.get("properties"))
+    return _geojson_property_name(payload.get("properties"))
+
+
+def _resolve_zone_name(payload: Any, filename: str, requested_name: str | None) -> str:
+    name = (requested_name or "").strip()
+    if not name:
+        name = _extract_geojson_name(payload)
+    if not name:
+        name = Path(filename).stem.replace("_", " ").replace("-", " ").strip()
+    return (name or "Zona sin nombre")[:160]
+
+
+def _point_on_segment(
+    longitude: float,
+    latitude: float,
+    start: list[float],
+    end: list[float],
+) -> bool:
+    start_x, start_y = start[0], start[1]
+    end_x, end_y = end[0], end[1]
+    cross = (longitude - start_x) * (end_y - start_y) - (latitude - start_y) * (
+        end_x - start_x
+    )
+    if abs(cross) > 1e-12:
+        return False
+    dot = (longitude - start_x) * (longitude - end_x) + (latitude - start_y) * (
+        latitude - end_y
+    )
+    return dot <= 1e-12
+
+
+def _point_in_ring(longitude: float, latitude: float, ring: list[list[float]]) -> bool:
+    if len(ring) < 4:
+        return False
+    inside = False
+    previous = ring[-1]
+    for current in ring:
+        if _point_on_segment(longitude, latitude, previous, current):
+            return True
+        previous_y, current_y = previous[1], current[1]
+        if (previous_y > latitude) != (current_y > latitude):
+            intersection_x = (
+                (current[0] - previous[0])
+                * (latitude - previous_y)
+                / (current_y - previous_y)
+                + previous[0]
+            )
+            if longitude < intersection_x:
+                inside = not inside
+        previous = current
+    return inside
+
+
+def _point_in_polygon_coordinates(
+    longitude: float,
+    latitude: float,
+    rings: Any,
+) -> bool:
+    if not isinstance(rings, (list, tuple)) or not rings:
+        return False
+    exterior = rings[0]
+    if not isinstance(exterior, list) or not _point_in_ring(longitude, latitude, exterior):
+        return False
+    for hole in rings[1:]:
+        if isinstance(hole, list) and _point_in_ring(longitude, latitude, hole):
+            return False
+    return True
+
+
+def _point_in_geojson_polygon(
+    longitude: float,
+    latitude: float,
+    polygon: dict[str, Any],
+) -> bool:
+    if not isinstance(polygon, dict):
+        return False
+    geometry_type = polygon.get("type")
+    if geometry_type == "Polygon":
+        return _point_in_polygon_coordinates(
+            longitude,
+            latitude,
+            polygon.get("coordinates"),
+        )
+    if geometry_type == "MultiPolygon":
+        coordinates = polygon.get("coordinates")
+        return isinstance(coordinates, list) and any(
+            _point_in_polygon_coordinates(longitude, latitude, rings)
+            for rings in coordinates
+        )
+    return False
+
+
+def point_in_local_polygon(
+    polygon: dict[str, Any],
+    latitude: float,
+    longitude: float,
+) -> bool:
+    """Comprueba si una coordenada está dentro de un Polygon o MultiPolygon GeoJSON."""
+    return _point_in_geojson_polygon(float(longitude), float(latitude), polygon)
+
+
+def _store_geolocation_zone_geometry(db: Session, zone: GeolocationZone) -> None:
+    try:
+        bind = db.get_bind()
+    except Exception as exc:
+        raise GeoEasyGeofenceError(
+            "No fue posible determinar la conexión de la base de datos"
+        ) from exc
+    if getattr(getattr(bind, "dialect", None), "name", None) != "postgresql":
+        return
+    try:
+        db.execute(
+            text(
+                """
+                UPDATE geolocationzone
+                SET geom = ST_Multi(
+                    ST_SetSRID(
+                        ST_GeomFromGeoJSON(CAST(:geojson AS text)),
+                        4326
+                    )
+                )
+                WHERE id = :zone_id
+                """
+            ),
+            {"geojson": json.dumps(zone.geojson), "zone_id": zone.id},
+        )
+    except Exception as exc:
+        logger.exception("No fue posible almacenar la geometría de la zona %s", zone.id)
+        raise GeoEasyGeofenceError(
+            "No fue posible almacenar la geometría de la zona de geolocalización"
+        ) from exc
+
+
+def assign_geolocation_zone_to_users(
+    db: Session,
+    zone: GeolocationZone,
+    *,
+    assigned_at: datetime | None = None,
+) -> list[UUID]:
+    """Asigna una zona a los usuarios cuya ubicación de registro está dentro del polígono."""
+    try:
+        locations = db.execute(
+            select(
+                UserRegistrationLocation.user_id,
+                UserRegistrationLocation.latitude,
+                UserRegistrationLocation.longitude,
+            )
+        ).all()
+    except Exception as exc:
+        logger.exception(
+            "No fue posible consultar las ubicaciones de registro para la zona %s",
+            zone.id,
+        )
+        raise GeoEasyGeofenceError(
+            "No fue posible consultar las ubicaciones de registro de usuarios"
+        ) from exc
+    matching_user_ids = [
+        user_id
+        for user_id, latitude, longitude in locations
+        if latitude is not None
+        and longitude is not None
+        and _point_in_geojson_polygon(
+            float(longitude),
+            float(latitude),
+            zone.geojson or {},
+        )
+    ]
+    if not matching_user_ids:
+        return []
+    try:
+        existing_ids = set(
+            db.scalars(
+                select(UserGeolocationZone.user_id).where(
+                    UserGeolocationZone.zone_id == zone.id
+                )
+            ).all()
+        )
+    except Exception as exc:
+        logger.exception("No fue posible consultar asignaciones de la zona %s", zone.id)
+        raise GeoEasyGeofenceError(
+            "No fue posible consultar las asignaciones de la zona"
+        ) from exc
+    moment = assigned_at or datetime.now(UTC)
+    try:
+        for user_id in matching_user_ids:
+            if user_id not in existing_ids:
+                db.add(
+                    UserGeolocationZone(
+                        user_id=user_id,
+                        zone_id=zone.id,
+                        assigned_at=moment,
+                    )
+                )
+        db.flush()
+    except Exception as exc:
+        logger.exception("No fue posible asignar la zona %s a usuarios", zone.id)
+        raise GeoEasyGeofenceError(
+            "No fue posible asignar la zona a los usuarios registrados"
+        ) from exc
+    return matching_user_ids
+
+
+def assign_geolocation_zones_for_user_location(
+    db: Session,
+    user_id: UUID,
+    latitude: float,
+    longitude: float,
+    *,
+    assigned_at: datetime | None = None,
+) -> list[UUID]:
+    """Asigna al usuario las zonas existentes que contienen su ubicación de registro."""
+    try:
+        zones = db.scalars(
+            select(GeolocationZone).order_by(GeolocationZone.created_at.asc())
+        ).all()
+    except Exception as exc:
+        logger.exception("No fue posible consultar zonas de geolocalización para %s", user_id)
+        raise GeoEasyGeofenceError(
+            "No fue posible consultar las zonas de geolocalización"
+        ) from exc
+    if not zones:
+        return []
+    try:
+        existing_ids = set(
+            db.scalars(
+                select(UserGeolocationZone.zone_id).where(
+                    UserGeolocationZone.user_id == user_id
+                )
+            ).all()
+        )
+    except Exception as exc:
+        logger.exception("No fue posible consultar zonas asignadas a %s", user_id)
+        raise GeoEasyGeofenceError(
+            "No fue posible consultar las zonas asignadas al usuario"
+        ) from exc
+    moment = assigned_at or datetime.now(UTC)
+    assigned_zone_ids: list[UUID] = []
+    try:
+        for zone in zones:
+            if zone.id in existing_ids:
+                continue
+            if _point_in_geojson_polygon(
+                float(longitude),
+                float(latitude),
+                zone.geojson or {},
+            ):
+                db.add(
+                    UserGeolocationZone(
+                        user_id=user_id,
+                        zone_id=zone.id,
+                        assigned_at=moment,
+                    )
+                )
+                assigned_zone_ids.append(zone.id)
+        if assigned_zone_ids:
+            db.flush()
+    except Exception as exc:
+        logger.exception("No fue posible asignar zonas de geolocalización a %s", user_id)
+        raise GeoEasyGeofenceError(
+            "No fue posible asignar las zonas de geolocalización al usuario"
+        ) from exc
+    return assigned_zone_ids
+
+
+def create_geolocation_zone(
+    db: Session,
+    geojson_payload: Any,
+    *,
+    filename: str,
+    name: str | None = None,
+    created_by_id: UUID | None = None,
+) -> tuple[GeolocationZone, list[UUID]]:
+    """Crea una zona de geolocalización a partir de un GeoJSON y la asigna a usuarios."""
+    polygon = _normalize_geojson_payload(geojson_payload)
+    safe_filename = Path(filename or "").name.strip()
+    if not safe_filename or not safe_filename.lower().endswith(".geojson"):
+        raise GeoEasyLocalPolygonError("El archivo debe ser un .geojson")
+    if len(safe_filename) > 255:
+        raise GeoEasyLocalPolygonError("El nombre del archivo no puede superar 255 caracteres")
+    now = datetime.now(UTC)
+    zone = GeolocationZone(
+        id=uuid4(),
+        name=_resolve_zone_name(geojson_payload, safe_filename, name),
+        filename=safe_filename,
+        geometry_type=str(polygon["type"]),
+        geojson=polygon,
+        created_by_id=created_by_id,
+        created_at=now,
+        updated_at=now,
+    )
+    try:
+        db.add(zone)
+        db.flush()
+    except Exception as exc:
+        logger.exception("No fue posible crear la zona de geolocalización")
+        raise GeoEasyGeofenceError(
+            "No fue posible crear la zona de geolocalización"
+        ) from exc
+    _store_geolocation_zone_geometry(db, zone)
+    assigned_user_ids = assign_geolocation_zone_to_users(db, zone, assigned_at=now)
+    return zone, assigned_user_ids
+
+
+def list_geolocation_zones(db: Session) -> list[GeolocationZone]:
+    try:
+        return list(
+            db.scalars(
+                select(GeolocationZone).order_by(
+                    GeolocationZone.created_at.desc(),
+                    GeolocationZone.name.asc(),
+                )
+            ).all()
+        )
+    except Exception as exc:
+        logger.exception("No fue posible consultar las zonas de geolocalización")
+        raise GeoEasyGeofenceError(
+            "No fue posible consultar las zonas de geolocalización"
+        ) from exc
+
+
+def get_geolocation_zone(db: Session, zone_id: UUID) -> GeolocationZone:
+    try:
+        zone = db.get(GeolocationZone, zone_id)
+    except Exception as exc:
+        logger.exception("No fue posible consultar la zona de geolocalización %s", zone_id)
+        raise GeoEasyGeofenceError(
+            "No fue posible consultar la zona de geolocalización"
+        ) from exc
+    if zone is None:
+        raise GeoEasyZoneNotFoundError("La zona de geolocalización no existe")
+    return zone
+
+
+def get_user_geolocation_zones(db: Session, user_id: UUID) -> list[GeolocationZone]:
+    try:
+        return list(
+            db.scalars(
+                select(GeolocationZone)
+                .join(
+                    UserGeolocationZone,
+                    UserGeolocationZone.zone_id == GeolocationZone.id,
+                )
+                .where(UserGeolocationZone.user_id == user_id)
+                .order_by(GeolocationZone.created_at.desc())
+            ).all()
+        )
+    except Exception as exc:
+        logger.exception("No fue posible consultar las zonas asignadas a %s", user_id)
+        raise GeoEasyGeofenceError(
+            "No fue posible consultar las zonas asignadas al usuario"
+        ) from exc
+
+
+def get_geolocation_zone_users(
+    db: Session,
+    zone_ids: list[UUID],
+) -> dict[UUID, list[GeolocationZoneUser]]:
+    if not zone_ids:
+        return {}
+    try:
+        rows = db.execute(
+            select(
+                UserGeolocationZone.zone_id,
+                AppUser.id,
+                AppUser.name,
+                AppUser.email,
+                AppUser.role,
+                UserRegistrationLocation.latitude,
+                UserRegistrationLocation.longitude,
+            )
+            .join(AppUser, AppUser.id == UserGeolocationZone.user_id)
+            .outerjoin(
+                UserRegistrationLocation,
+                UserRegistrationLocation.user_id == AppUser.id,
+            )
+            .where(UserGeolocationZone.zone_id.in_(zone_ids))
+            .order_by(AppUser.name.asc())
+        ).all()
+    except Exception as exc:
+        logger.exception("No fue posible consultar usuarios asignados a zonas")
+        raise GeoEasyGeofenceError(
+            "No fue posible consultar los usuarios asignados a las zonas"
+        ) from exc
+    result: dict[UUID, list[GeolocationZoneUser]] = {zone_id: [] for zone_id in zone_ids}
+    for zone_id, user_id, name, email, role, latitude, longitude in rows:
+        result.setdefault(zone_id, []).append(
+            GeolocationZoneUser(
+                id=user_id,
+                name=name,
+                email=email,
+                role=normalize_role(role),
+                latitude=float(latitude) if latitude is not None else None,
+                longitude=float(longitude) if longitude is not None else None,
+            )
+        )
+    return result
 
 
 def create_circular_polygon(

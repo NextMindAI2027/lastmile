@@ -1,15 +1,20 @@
 from __future__ import annotations
 
+import json
+import logging
+from pathlib import Path
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
 from sqlalchemy.orm import Session
 
+from app.auth.guards import require_admin
 from app.auth.schemas import AuthenticatedUser
 from app.auth.security import get_current_user
 from app.core.config import settings
 from app.db.session import get_db
 from app.geo import service
+from app.geo.models import GeolocationZone
 from app.geo.schemas import (
     GeoConfigOut,
     GeoGeocodeCommand,
@@ -17,6 +22,8 @@ from app.geo.schemas import (
     GeoGeofenceCommand,
     GeoGeofenceOut,
     GeoGeofenceStoreCommand,
+    GeolocationZoneOut,
+    GeolocationZoneUserOut,
     GeoValidateCommand,
     GeoValidateOut,
     ShipmentGeofenceOut,
@@ -24,6 +31,8 @@ from app.geo.schemas import (
 from app.shipments.models import ShipmentRecord
 
 router = APIRouter(prefix="/geo", tags=["geoEasy"])
+logger = logging.getLogger(__name__)
+MAX_GEOLOCATION_ZONE_BYTES = 10 * 1024 * 1024
 
 
 def _user_uuid(user: AuthenticatedUser) -> UUID:
@@ -57,6 +66,33 @@ def _resolve_geofence_center(
         return float(command.latitude), float(command.longitude), radius_m, None, None
     result = service.geocode_address(command.address or "")
     return result.latitude, result.longitude, radius_m, result.address, result.display_name
+
+
+def _zone_out(
+    zone: GeolocationZone,
+    users: list[service.GeolocationZoneUser],
+) -> GeolocationZoneOut:
+    return GeolocationZoneOut(
+        id=str(zone.id),
+        name=zone.name,
+        filename=zone.filename or "",
+        geometry_type=zone.geometry_type or str((zone.geojson or {}).get("type", "Polygon")),
+        geojson=zone.geojson or {},
+        created_by_id=str(zone.created_by_id) if zone.created_by_id else None,
+        created_at=zone.created_at,
+        assigned_count=len(users),
+        assigned_users=[
+            GeolocationZoneUserOut(
+                id=str(user.id),
+                name=user.name,
+                email=user.email,
+                role=user.role,
+                latitude=user.latitude,
+                longitude=user.longitude,
+            )
+            for user in users
+        ],
+    )
 
 
 @router.get("/config", response_model=GeoConfigOut)
@@ -107,6 +143,106 @@ def create_geofence_endpoint(
     )
 
 
+@router.get("/geolocation-zones", response_model=list[GeolocationZoneOut])
+def list_geolocation_zones_endpoint(
+    db: Session = Depends(get_db),
+    _admin: AuthenticatedUser = Depends(require_admin),
+) -> list[GeolocationZoneOut]:
+    try:
+        zones = service.list_geolocation_zones(db)
+        users_by_zone = service.get_geolocation_zone_users(db, [zone.id for zone in zones])
+    except service.GeoEasyError as exc:
+        raise service.as_http_exception(exc) from exc
+    return [_zone_out(zone, users_by_zone.get(zone.id, [])) for zone in zones]
+
+
+@router.post(
+    "/geolocation-zones",
+    response_model=GeolocationZoneOut,
+    status_code=status.HTTP_201_CREATED,
+)
+async def create_geolocation_zone_endpoint(
+    file: UploadFile = File(...),
+    name: str | None = Form(default=None),
+    db: Session = Depends(get_db),
+    admin: AuthenticatedUser = Depends(require_admin),
+) -> GeolocationZoneOut:
+    original_filename = Path(file.filename or "").name.strip()
+    if not original_filename or not original_filename.lower().endswith(".geojson"):
+        raise HTTPException(
+            status_code=422,
+            detail="Solo se permiten archivos con extensión .geojson",
+        )
+    content = await file.read()
+    if not content:
+        raise HTTPException(status_code=422, detail="El archivo GeoJSON está vacío")
+    if len(content) > MAX_GEOLOCATION_ZONE_BYTES:
+        raise HTTPException(
+            status_code=413,
+            detail="El archivo GeoJSON supera el límite de 10 MB",
+        )
+    try:
+        payload = json.loads(content.decode("utf-8-sig"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise HTTPException(
+            status_code=422,
+            detail="El archivo no contiene un GeoJSON válido",
+        ) from exc
+    admin_uuid = _user_uuid(admin)
+    try:
+        zone, _assigned_user_ids = service.create_geolocation_zone(
+            db,
+            payload,
+            filename=original_filename,
+            name=name,
+            created_by_id=admin_uuid,
+        )
+        db.commit()
+    except service.GeoEasyError as exc:
+        db.rollback()
+        raise service.as_http_exception(exc) from exc
+    except Exception as exc:
+        db.rollback()
+        logger.exception("No fue posible crear la zona de geolocalización")
+        raise HTTPException(
+            status_code=500,
+            detail="No fue posible crear la zona de geolocalización",
+        ) from exc
+    db.refresh(zone)
+    try:
+        users_by_zone = service.get_geolocation_zone_users(db, [zone.id])
+    except service.GeoEasyError as exc:
+        raise service.as_http_exception(exc) from exc
+    return _zone_out(zone, users_by_zone.get(zone.id, []))
+
+
+@router.get(
+    "/geolocation-zones/{zone_id}/users",
+    response_model=list[GeolocationZoneUserOut],
+)
+def get_geolocation_zone_users_endpoint(
+    zone_id: UUID,
+    db: Session = Depends(get_db),
+    _admin: AuthenticatedUser = Depends(require_admin),
+) -> list[GeolocationZoneUserOut]:
+    try:
+        zone = service.get_geolocation_zone(db, zone_id)
+        users_by_zone = service.get_geolocation_zone_users(db, [zone.id])
+    except service.GeoEasyError as exc:
+        raise service.as_http_exception(exc) from exc
+    return [
+        GeolocationZoneUserOut(
+            id=str(user.id),
+            name=user.name,
+            email=user.email,
+            role=user.role,
+            latitude=user.latitude,
+            longitude=user.longitude,
+        )
+        for user in users_by_zone.get(zone.id, [])
+    ]
+
+
 @router.get("/shipments/{shipment_id}/geofence", response_model=ShipmentGeofenceOut)
 def get_shipment_geofence_endpoint(
     shipment_id: UUID,
@@ -139,7 +275,11 @@ def create_shipment_geofence_endpoint(
             status_code=403,
             detail="Solo el remitente o un administrador pueden modificar la geocerca",
         )
-    has_coordinates = command is not None and command.latitude is not None and command.longitude is not None
+    has_coordinates = (
+        command is not None
+        and command.latitude is not None
+        and command.longitude is not None
+    )
     address = (command.address if command is not None else None) or ""
     if not has_coordinates and not address.strip():
         address = shipment.dir_entrega
@@ -203,7 +343,10 @@ def validate_location_endpoint(
     if not user.is_admin:
         raise HTTPException(
             status_code=403,
-            detail="Indica shipment_id o usa una cuenta administrador para consultar todas las geocercas",
+            detail=(
+                "Indica shipment_id o usa una cuenta administrador para consultar "
+                "todas las geocercas"
+            ),
         )
     try:
         matches = service.find_shipments_containing_point(

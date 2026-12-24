@@ -39,6 +39,27 @@ export interface ShipmentGeofenceResult {
   polygon: Record<string, unknown> | null;
 }
 
+export interface GeolocationZoneUser {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+  latitude: number | null;
+  longitude: number | null;
+}
+
+export interface GeolocationZone {
+  id: string;
+  name: string;
+  filename: string;
+  geometry_type: string;
+  geojson: Record<string, unknown>;
+  created_by_id: string | null;
+  created_at: string;
+  assigned_count: number;
+  assigned_users: GeolocationZoneUser[];
+}
+
 function authHeaders(session: AuthSession): Record<string, string> {
   return { Authorization: `Bearer ${session.access_token}` };
 }
@@ -126,4 +147,29 @@ export async function createShipmentGeofence(
   );
   if (!response.ok) throw new Error(await getErrorMessage(response));
   return (await response.json()) as GeoGeofenceResult;
+}
+
+export async function getGeolocationZones(session: AuthSession): Promise<GeolocationZone[]> {
+  const response = await apiFetch(`${API_BASE_URL}/geo/geolocation-zones`, {
+    headers: authHeaders(session),
+  });
+  if (!response.ok) throw new Error(await getErrorMessage(response));
+  return (await response.json()) as GeolocationZone[];
+}
+
+export async function createGeolocationZone(
+  session: AuthSession,
+  file: File,
+  name?: string,
+): Promise<GeolocationZone> {
+  const form = new FormData();
+  form.append('file', file, file.name);
+  if (name?.trim()) form.append('name', name.trim());
+  const response = await apiFetch(`${API_BASE_URL}/geo/geolocation-zones`, {
+    method: 'POST',
+    headers: authHeaders(session),
+    body: form,
+  });
+  if (!response.ok) throw new Error(await getErrorMessage(response));
+  return (await response.json()) as GeolocationZone;
 }

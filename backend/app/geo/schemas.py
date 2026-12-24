@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Any
 from uuid import UUID
 
@@ -29,7 +30,7 @@ class GeoGeofenceCommand(BaseModel):
     radius_m: float | None = Field(default=None, gt=0, le=50_000)
 
     @model_validator(mode="after")
-    def validate_source(self) -> "GeoGeofenceCommand":
+    def validate_source(self) -> GeoGeofenceCommand:
         has_address = bool((self.address or "").strip())
         has_latitude = self.latitude is not None
         has_longitude = self.longitude is not None
@@ -47,7 +48,7 @@ class GeoGeofenceStoreCommand(BaseModel):
     radius_m: float | None = Field(default=None, gt=0, le=50_000)
 
     @model_validator(mode="after")
-    def validate_coordinates(self) -> "GeoGeofenceStoreCommand":
+    def validate_coordinates(self) -> GeoGeofenceStoreCommand:
         if (self.latitude is None) != (self.longitude is None):
             raise ValueError("La latitud y la longitud deben enviarse juntas")
         return self
@@ -82,3 +83,24 @@ class ShipmentGeofenceOut(BaseModel):
     code: str
     has_geofence: bool
     polygon: dict[str, Any] | None = None
+
+
+class GeolocationZoneUserOut(BaseModel):
+    id: str
+    name: str
+    email: str
+    role: str
+    latitude: float | None = None
+    longitude: float | None = None
+
+
+class GeolocationZoneOut(BaseModel):
+    id: str
+    name: str
+    filename: str
+    geometry_type: str
+    geojson: dict[str, Any]
+    created_by_id: str | None = None
+    created_at: datetime
+    assigned_count: int = 0
+    assigned_users: list[GeolocationZoneUserOut] = Field(default_factory=list)

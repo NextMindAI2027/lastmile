@@ -54,6 +54,7 @@ from app.auth.security import (
 from app.core.config import settings
 from app.db.session import get_db
 from app.events.models import StoredEvent
+from app.geo import service as geo_service
 from app.locations.models import City
 from app.profiles.models import Profile
 from app.referrals.models import UserReferral
@@ -138,6 +139,38 @@ def _validate_overdue_deliveries_for_sender(
         )
         db.rollback()
         return 0
+
+
+def _assign_registration_geolocation_zones(
+    db: Session,
+    user_id: UUID,
+    latitude: float,
+    longitude: float,
+    assigned_at: datetime,
+) -> None:
+    try:
+        connection = db.connection()
+        inspector = inspect(connection)
+        if not inspector.has_table("geolocationzone") or not inspector.has_table(
+            "user_geolocation_zones"
+        ):
+            return
+    except Exception:
+        return
+    try:
+        with db.begin_nested():
+            geo_service.assign_geolocation_zones_for_user_location(
+                db,
+                user_id,
+                latitude,
+                longitude,
+                assigned_at=assigned_at,
+            )
+    except Exception:
+        logger.exception(
+            "No fue posible asignar las zonas de geolocalización al usuario %s",
+            user_id,
+        )
 
 
 def _admin_virtual_profile_id(user_id: UUID, role: str) -> str:
@@ -384,6 +417,14 @@ def register(command: RegisterCommand, db: Session = Depends(get_db)):
             },
             metadata_json={"source": "self_registration"},
         ))
+        db.flush()
+        _assign_registration_geolocation_zones(
+            db,
+            user.id,
+            registration_location.latitude,
+            registration_location.longitude,
+            now,
+        )
         db.commit()
         db.refresh(user)
     except IntegrityError as exc:

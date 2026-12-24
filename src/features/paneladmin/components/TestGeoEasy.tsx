@@ -1,9 +1,11 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type ChangeEvent } from 'react';
 import {
   createGeoGeofence,
+  createGeolocationZone,
   createShipmentGeofence,
   geocodeAddress,
   getGeoConfig,
+  getGeolocationZones,
   getShipmentGeofence,
   validateGeoLocation,
   type AuthSession,
@@ -11,10 +13,13 @@ import {
   type GeoGeocodeResult,
   type GeoGeofenceResult,
   type GeoValidationResult,
+  type GeolocationZone,
   type ShipmentGeofenceResult,
 } from '../../../services/auth';
 import type { PanelAdminToastType } from '../models/paneladmin.model';
-import { errorMessage } from '../utils/paneladmin.helpers';
+import { errorMessage, formatDateTime } from '../utils/paneladmin.helpers';
+import { parseGeoJsonFile, type ParsedGeoJsonPolygon } from '../utils/geoeasyGeoJson';
+import GeoJsonZoneMapModal from './GeoJsonZoneMapModal';
 import './test-geoeasy.css';
 
 type Props = {
@@ -122,6 +127,20 @@ export default function TestGeoEasy({ session, onNotify }: Props) {
   const [validateError, setValidateError] = useState<string | null>(null);
   const [validateResult, setValidateResult] = useState<GeoValidationResult | null>(null);
 
+  const [geojsonFile, setGeojsonFile] = useState<File | null>(null);
+  const [geojsonFileName, setGeojsonFileName] = useState('');
+  const [geojsonParsed, setGeojsonParsed] = useState<ParsedGeoJsonPolygon | null>(null);
+  const [geojsonZoneName, setGeojsonZoneName] = useState('');
+  const [geojsonModalOpen, setGeojsonModalOpen] = useState(false);
+  const [geojsonParsing, setGeojsonParsing] = useState(false);
+  const [geojsonError, setGeojsonError] = useState<string | null>(null);
+  const [geojsonSaving, setGeojsonSaving] = useState(false);
+  const [geojsonSaveError, setGeojsonSaveError] = useState<string | null>(null);
+  const [geojsonResult, setGeojsonResult] = useState<GeolocationZone | null>(null);
+  const [geojsonZones, setGeojsonZones] = useState<GeolocationZone[]>([]);
+  const [geojsonZonesLoading, setGeojsonZonesLoading] = useState(false);
+  const [geojsonZonesError, setGeojsonZonesError] = useState<string | null>(null);
+
   const loadConfig = useCallback(async () => {
     setConfigLoading(true);
     setConfigError(null);
@@ -136,9 +155,23 @@ export default function TestGeoEasy({ session, onNotify }: Props) {
     }
   }, [session]);
 
+  const loadGeojsonZones = useCallback(async () => {
+    setGeojsonZonesLoading(true);
+    setGeojsonZonesError(null);
+    try {
+      const data = await getGeolocationZones(session);
+      setGeojsonZones(Array.isArray(data) ? data : []);
+    } catch (cause) {
+      setGeojsonZonesError(errorMessage(cause, 'No fue posible consultar las zonas de geolocalización.'));
+    } finally {
+      setGeojsonZonesLoading(false);
+    }
+  }, [session]);
+
   useEffect(() => {
     void loadConfig();
-  }, [loadConfig]);
+    void loadGeojsonZones();
+  }, [loadConfig, loadGeojsonZones]);
 
   const runGeocode = async () => {
     const address = geocodeInput.trim();
@@ -256,6 +289,62 @@ export default function TestGeoEasy({ session, onNotify }: Props) {
       setValidateError(errorMessage(cause, 'No fue posible validar la ubicación.'));
     } finally {
       setValidateLoading(false);
+    }
+  };
+
+  const handleGeojsonFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    if (!file) return;
+    setGeojsonError(null);
+    setGeojsonSaveError(null);
+    setGeojsonResult(null);
+    setGeojsonFile(null);
+    setGeojsonParsed(null);
+    setGeojsonFileName('');
+    setGeojsonModalOpen(false);
+    setGeojsonParsing(true);
+    try {
+      const parsed = await parseGeoJsonFile(file);
+      setGeojsonFile(file);
+      setGeojsonFileName(file.name);
+      setGeojsonParsed(parsed);
+      setGeojsonZoneName(parsed.name);
+      setGeojsonModalOpen(true);
+    } catch (cause) {
+      setGeojsonError(errorMessage(cause, 'No fue posible leer el archivo GeoJSON.'));
+    } finally {
+      setGeojsonParsing(false);
+      input.value = '';
+    }
+  };
+
+  const saveGeojsonZone = async () => {
+    if (!geojsonFile || !geojsonParsed) {
+      setGeojsonSaveError('Selecciona un archivo .geojson válido antes de crear la zona.');
+      return;
+    }
+    const name = geojsonZoneName.trim() || geojsonParsed.name;
+    if (!name) {
+      setGeojsonSaveError('Ingresa un nombre para la zona de geolocalización.');
+      return;
+    }
+    setGeojsonSaving(true);
+    setGeojsonSaveError(null);
+    try {
+      const result = await createGeolocationZone(session, geojsonFile, name);
+      setGeojsonResult(result);
+      setGeojsonZoneName(result.name);
+      setGeojsonZones(previous => [result, ...previous.filter(zone => zone.id !== result.id)]);
+      const assignedLabel = result.assigned_count === 1 ? 'usuario' : 'usuarios';
+      onNotify(
+        `Zona "${result.name}" creada y asignada a ${result.assigned_count} ${assignedLabel}.`,
+        'success',
+      );
+    } catch (cause) {
+      setGeojsonSaveError(errorMessage(cause, 'No fue posible crear la zona de geolocalización.'));
+    } finally {
+      setGeojsonSaving(false);
     }
   };
 
@@ -550,7 +639,99 @@ export default function TestGeoEasy({ session, onNotify }: Props) {
           </form>
           {validateResult && <ResultBlock label="Resultado de validación" data={validateResult} />}
         </section>
+
+        <section className="glass-card geoeasy-card geoeasy-card-wide geoeasy-geojson-card" id="geoeasyGeoJsonCard" data-geoeasy-geojson-section="true">
+          <div className="geoeasy-card-head">
+            <div>
+              <h3>geoJSON</h3>
+              <code className="geoeasy-method">POST /geo/geolocation-zones · GET /geo/geolocation-zones</code>
+            </div>
+            <span className="geoeasy-step">05</span>
+          </div>
+          <form onSubmit={event => event.preventDefault()}>
+            <p className="geoeasy-muted">
+              Selecciona un archivo .geojson para visualizar su polígono en un mapa fullscreen.
+              Desde el mapa podrás crear la zona de geolocalización y asignarla a los usuarios
+              registrados según su ubicación de registro.
+            </p>
+            <label className="geoeasy-field">
+              <span>Archivo .geojson</span>
+              <input
+                className="geoeasy-geojson-file"
+                id="geoeasyGeoJsonFile"
+                type="file"
+                accept=".geojson,application/geo+json,application/json"
+                onChange={event => void handleGeojsonFileChange(event)}
+                disabled={geojsonParsing}
+              />
+            </label>
+            {geojsonParsing && (
+              <p className="geoeasy-muted" id="geoeasyGeoJsonParsing">Procesando archivo GeoJSON…</p>
+            )}
+            {geojsonError && (
+              <p className="geoeasy-error" id="geoeasyGeoJsonError" role="alert">{geojsonError}</p>
+            )}
+            {geojsonFileName && !geojsonError && (
+              <p className="geoeasy-geojson-selected" id="geoeasyGeoJsonSelected">
+                Archivo seleccionado: <strong>{geojsonFileName}</strong>
+                {geojsonParsed ? ` · ${geojsonParsed.geometry.type} · ${geojsonParsed.pointCount} puntos` : ''}
+              </p>
+            )}
+          </form>
+          <div className="geoeasy-divider" />
+          <div className="geoeasy-geojson-history">
+            <div className="geoeasy-geojson-history-head">
+              <h4>Zonas de geolocalización creadas</h4>
+              <button
+                className="btn btn-ghost"
+                id="geoeasyGeoJsonRefreshBtn"
+                type="button"
+                onClick={() => void loadGeojsonZones()}
+                disabled={geojsonZonesLoading}
+              >
+                {geojsonZonesLoading ? 'Actualizando…' : 'Actualizar'}
+              </button>
+            </div>
+            {geojsonZonesError && (
+              <p className="geoeasy-error" role="alert">{geojsonZonesError}</p>
+            )}
+            {!geojsonZonesError && geojsonZones.length === 0 ? (
+              <p className="geoeasy-muted">Aún no hay zonas creadas desde archivos GeoJSON.</p>
+            ) : (
+              <ul className="geoeasy-geojson-zones" id="geoeasyGeoJsonZones">
+                {geojsonZones.map(zone => (
+                  <li key={zone.id} className="geoeasy-geojson-zone-item" data-zone-id={zone.id}>
+                    <div>
+                      <strong>{zone.name}</strong>
+                      <span>{zone.filename || 'archivo.geojson'} · {zone.geometry_type}</span>
+                    </div>
+                    <div className="geoeasy-geojson-zone-meta">
+                      <span className="geoeasy-geojson-assigned">
+                        {zone.assigned_count} {zone.assigned_count === 1 ? 'usuario asignado' : 'usuarios asignados'}
+                      </span>
+                      <span>{formatDateTime(zone.created_at)}</span>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </section>
       </div>
+
+      {geojsonModalOpen && geojsonParsed && (
+        <GeoJsonZoneMapModal
+          fileName={geojsonFileName}
+          parsed={geojsonParsed}
+          zoneName={geojsonZoneName}
+          onZoneNameChange={setGeojsonZoneName}
+          saving={geojsonSaving}
+          saveError={geojsonSaveError}
+          result={geojsonResult}
+          onSave={() => void saveGeojsonZone()}
+          onClose={() => setGeojsonModalOpen(false)}
+        />
+      )}
     </div>
   );
 }

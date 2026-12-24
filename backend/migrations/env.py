@@ -11,6 +11,7 @@ from app.commissions import models as commission_models  # noqa: F401 - registra
 from app.core.config import settings
 from app.db.session import Base
 from app.events import models  # noqa: F401 - registra metadata de eventos
+from app.geo import models as geo_models  # noqa: F401 - registra zonas de geolocalización
 from app.incidents import models as incident_models  # noqa: F401 - registra metadata de incidentes
 from app.incidents import support as incident_support_models  # noqa: F401 - registra apoyo a incidentes
 from app.locations import models as location_models  # noqa: F401 - registra metadata de ubicaciones
