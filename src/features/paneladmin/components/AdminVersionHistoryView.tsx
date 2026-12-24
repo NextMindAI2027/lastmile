@@ -1,3 +1,4 @@
+import { useMemo, useState } from 'react';
 import type { AdminVersionHistoryItem } from '../../../services/auth';
 import { APP_VERSION } from '../../../utils/version';
 import { formatDateTime, formatNumber } from '../utils/paneladmin.helpers';
@@ -10,13 +11,36 @@ type Props = {
   onRefresh: () => void;
 };
 
+function normalizeSearchText(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase();
+}
+
 export default function AdminVersionHistoryView({ items, loading, error, onRefresh }: Props) {
+  const [search, setSearch] = useState('');
+  const normalizedSearch = normalizeSearchText(search.trim());
+  const filteredItems = useMemo(() => {
+    if (!normalizedSearch) return items;
+    return items.filter(item => {
+      const changes = Array.isArray(item.changes) ? item.changes : [];
+      const searchable = normalizeSearchText([item.title, ...changes].join(' '));
+      return searchable.includes(normalizedSearch);
+    });
+  }, [items, normalizedSearch]);
   const totalChanges = items.reduce((sum, item) => sum + (item.changes?.length || 0), 0);
+  const filteredChanges = filteredItems.reduce(
+    (sum, item) => sum + (item.changes?.length || 0),
+    0,
+  );
   const subtitle = loading
     ? 'Cargando historial de versiones...'
     : error
       ? 'Error al cargar el historial de versiones'
-      : `${formatNumber(items.length)} versiones · ${formatNumber(totalChanges)} cambios registrados`;
+      : normalizedSearch
+        ? `${formatNumber(filteredItems.length)} de ${formatNumber(items.length)} versiones · ${formatNumber(filteredChanges)} cambios coinciden`
+        : `${formatNumber(items.length)} versiones · ${formatNumber(totalChanges)} cambios registrados`;
 
   return (
     <div className="glass-card version-history-card">
@@ -29,6 +53,16 @@ export default function AdminVersionHistoryView({ items, loading, error, onRefre
           <div className="card-subtitle" id="adminVersionHistorySubtitle">{subtitle}</div>
         </div>
         <div className="admin-toolbar">
+          <input
+            className="admin-search"
+            id="adminVersionHistorySearch"
+            type="search"
+            value={search}
+            onChange={event => setSearch(event.target.value)}
+            placeholder="Buscar en cambios..."
+            aria-label="Buscar en la columna Cambios"
+            autoComplete="off"
+          />
           <span className="version-current-pill">
             Actual <strong>{APP_VERSION}</strong>
           </span>
@@ -60,7 +94,11 @@ export default function AdminVersionHistoryView({ items, loading, error, onRefre
               <AdminEmptyRow colSpan={5}>Cargando historial de versiones...</AdminEmptyRow>
             ) : !items.length ? (
               <AdminEmptyRow colSpan={5}>Sin versiones registradas</AdminEmptyRow>
-            ) : items.map(item => {
+            ) : !filteredItems.length ? (
+              <AdminEmptyRow colSpan={5}>
+                No hay versiones cuyos cambios coincidan con la búsqueda
+              </AdminEmptyRow>
+            ) : filteredItems.map(item => {
               const changes = Array.isArray(item.changes) ? item.changes : [];
               const changeType = String(item.change_type || '').toLowerCase();
               return (
