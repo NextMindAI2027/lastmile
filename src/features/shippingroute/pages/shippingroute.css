@@ -3394,3 +3394,131 @@ html[data-theme="light"] .carrier-route-toggle {
 .route-tree .route-tree-stop-content .carrier-route-package-list::before {
   display: none;
 }
+
+html[data-theme="light"] .shipping-route-page .shipping-route-badge.entregado,
+html[data-theme="light"] .shipping-route-page .shipping-route-badge.cerrado,
+html[data-theme="light"] .shipping-route-page .shipping-route-badge.devolucion_recibida {
+  border-color: rgba(4, 120, 87, 0.25);
+  background: #d1fae5;
+  color: #047857;
+}
+
+html[data-theme="light"] .shipping-route-page .shipping-route-badge.en_transito {
+  border-color: rgba(8, 145, 178, 0.25);
+  background: #cffafe;
+  color: #0e7490;
+}
+
+html[data-theme="light"] .shipping-route-page .shipping-route-badge.incidente {
+  border-color: rgba(185, 28, 28, 0.25);
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+html[data-theme="light"] .shipping-route-page .shipping-route-badge.pendiente_recogida,
+html[data-theme="light"] .shipping-route-page .shipping-route-badge.devolucion_en_transito {
+  border-color: rgba(180, 83, 9, 0.25);
+  background: #fef3c7;
+  color: #92400e;
+}
+
+html[data-theme="light"] .shipping-route-page .shipping-route-badge.en_puja {
+  border-color: rgba(79, 70, 229, 0.25);
+  background: #e0e7ff;
+  color: #4338ca;
+}
+
+html[data-theme="light"] .shipping-route-page .shipping-route-badge.borrador,
+html[data-theme="light"] .shipping-route-page .shipping-route-badge.cancelada {
+  border-color: rgba(71, 85, 105, 0.22);
+  background: #f1f5f9;
+  color: #475569;
+}
+
+html[data-theme="light"] .shipping-route-page .shipping-route-badge.devolucion {
+  border-color: rgba(194, 65, 12, 0.25);
+  background: #ffedd5;
+  color: #c2410c;
+}
+
+html[data-theme="light"] .route-receipt-page .shipping-route-kicker {
+  color: #4f46e5;
+}
+
+html[data-theme="light"] .route-receipt-page .shipping-route-link {
+  border-color: rgba(15, 23, 42, 0.14);
+  background: #ffffff;
+  color: #334155;
+}
+
+html[data-theme="light"] .route-receipt-page .shipping-route-link:hover {
+  border-color: rgba(79, 70, 229, 0.35);
+  background: rgba(99, 102, 241, 0.08);
+  color: #4338ca;
+}
+
+html[data-theme="light"] .route-receipt-card {
+  border-color: rgba(15, 23, 42, 0.12);
+  background: #ffffff;
+  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.08);
+}
+
+html[data-theme="light"] .route-receipt-header h2 {
+  color: #172033;
+}
+
+html[data-theme="light"] .route-receipt-header p {
+  color: #52607a;
+}
+
+html[data-theme="light"] .route-receipt-info div {
+  background: rgba(15, 23, 42, 0.04);
+}
+
+html[data-theme="light"] .route-receipt-info dt {
+  color: #52607a;
+}
+
+html[data-theme="light"] .route-receipt-info dd {
+  color: #172033;
+}
+
+html[data-theme="light"] .route-receipt-row {
+  background: rgba(15, 23, 42, 0.035);
+  color: #172033;
+}
+
+html[data-theme="light"] .route-receipt-row-head {
+  background: transparent;
+  color: #52607a;
+}
+
+html[data-theme="light"] .route-receipt-code {
+  color: #4338ca;
+}
+
+html[data-theme="light"] .route-receipt-evidence-section h3 {
+  color: #172033;
+}
+
+html[data-theme="light"] .route-receipt-evidence {
+  border-color: rgba(15, 23, 42, 0.12);
+  background: #f8fafc;
+}
+
+html[data-theme="light"] .route-receipt-evidence figcaption {
+  color: #52607a;
+}
+
+html[data-theme="light"] .route-receipt-evidence figcaption span {
+  color: #172033;
+}
+
+html[data-theme="light"] .route-receipt-evidence-placeholder {
+  background: #f1f5f9;
+  color: #52607a;
+}
+
+html[data-theme="light"] .route-receipt-note {
+  color: #52607a;
+}

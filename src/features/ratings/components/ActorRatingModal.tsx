@@ -6,6 +6,7 @@ import {
   type ReceiptActor,
   type ShipmentRatingResult,
 } from '../../../services/auth';
+import '../../confirmacionexitosa/pages/confirmacion-exitosa.css';
 
 type Props = {
   session: AuthSession;
