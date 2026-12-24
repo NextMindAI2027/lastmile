@@ -10,6 +10,7 @@ from app.core.timezone import get_timezone, to_local
 from app.shipments.models import ShipmentRecord
 
 DELIVERY_RECEIPT_PATH = "/app/confirmacionexitosa?shipmentId={shipment_id}"
+GEOFENCE_MISMATCH_MESSAGE = "La ubicación de entrega no coincide, valide."
 
 
 def shipment_code(shipment: ShipmentRecord) -> str:
@@ -45,6 +46,34 @@ def add_delivery_chat_message(
         body=delivery_chat_body(shipment, delivered_at),
         attachments=[],
         created_at=delivered_at,
+    )
+    db.add(message)
+    return message
+
+
+def add_geofence_mismatch_chat_message(
+    db: Session,
+    shipment: ShipmentRecord,
+    actor_id: UUID,
+    attempted_at: datetime,
+    latitude: float | None,
+    longitude: float | None,
+) -> ChatMessageRecord:
+    if latitude is not None and longitude is not None:
+        coordinates = f"Ubicación recibida: {latitude:.6f}, {longitude:.6f}."
+    else:
+        coordinates = "No se recibió ubicación GPS."
+    body = (
+        f"{GEOFENCE_MISMATCH_MESSAGE} El envío {shipment_code(shipment)} no fue entregado. "
+        f"{coordinates} Valida la dirección de entrega e intenta nuevamente."
+    )
+    message = ChatMessageRecord(
+        id=uuid4(),
+        shipment_id=shipment.id,
+        author_id=shipment.transportador_id or actor_id,
+        body=body,
+        attachments=[],
+        created_at=attempted_at,
     )
     db.add(message)
     return message

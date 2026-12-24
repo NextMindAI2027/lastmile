@@ -5,6 +5,7 @@ import {
   clearSession,
   confirmGroupReception,
   confirmReception,
+  getGeoConfig,
   getSession,
   getShipmentReceipt,
   returnGroupShipments,
@@ -61,6 +62,36 @@ type PendingCarrierRating = {
   actor: ReceiptActor;
 };
 
+type DeliveryCoordinates = {
+  latitude: number;
+  longitude: number;
+  accuracyM: number | null;
+};
+
+function captureDeliveryLocation(): Promise<DeliveryCoordinates | null> {
+  if (!navigator.geolocation) return Promise.resolve(null);
+  return new Promise(resolve => {
+    let settled = false;
+    let timer = 0;
+    const finish = (value: DeliveryCoordinates | null) => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timer);
+      resolve(value);
+    };
+    timer = window.setTimeout(() => finish(null), 10000);
+    navigator.geolocation.getCurrentPosition(
+      position => finish({
+        latitude: position.coords.latitude,
+        longitude: position.coords.longitude,
+        accuracyM: Number.isFinite(position.coords.accuracy) ? position.coords.accuracy : null,
+      }),
+      () => finish(null),
+      { enableHighAccuracy: true, timeout: 9000, maximumAge: 0 },
+    );
+  });
+}
+
 export default function ConfirmacionRecepcionPage() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -79,6 +110,8 @@ export default function ConfirmacionRecepcionPage() {
   const [showSuccess, setShowSuccess] = useState(false);
   const [showReturnModal, setShowReturnModal] = useState(false);
   const [showPickupModal, setShowPickupModal] = useState(false);
+  const [validateDeliveryLocation, setValidateDeliveryLocation] = useState(false);
+  const [deliveryError, setDeliveryError] = useState('');
   const [deliveredAt, setDeliveredAt] = useState(context.deliveredAt ?? '');
   const [toast, setToast] = useState<ToastState | null>(null);
   const [pendingCarrierRating, setPendingCarrierRating] = useState<PendingCarrierRating | null>(null);
@@ -117,6 +150,20 @@ export default function ConfirmacionRecepcionPage() {
     window.clearTimeout(toastTimerRef.current);
     setToast({ message, type });
     toastTimerRef.current = window.setTimeout(() => setToast(null), 3000);
+  }, []);
+
+  useEffect(() => {
+    const session = getSession();
+    if (!session) return undefined;
+    let active = true;
+    getGeoConfig(session)
+      .then(config => {
+        if (active) setValidateDeliveryLocation(Boolean(config.validate_delivery_location));
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
   }, []);
 
   useEffect(() => {
@@ -302,6 +349,7 @@ export default function ConfirmacionRecepcionPage() {
     }
 
     setIsSubmitting(true);
+    setDeliveryError('');
     showToast('Confirmando recepción…', 'info');
 
     const checklist = {
@@ -311,6 +359,7 @@ export default function ConfirmacionRecepcionPage() {
     };
 
     try {
+      const deliveryLocation = validateDeliveryLocation ? await captureDeliveryLocation() : null;
       const photoDataUrls = await Promise.all(photos.map(item => preparePhotoDataUrl(item.file)));
       if (isGroup) {
         if (!context.routeId || !context.recipientId) {
@@ -322,7 +371,15 @@ export default function ConfirmacionRecepcionPage() {
           context.routeId,
           context.recipientId,
           observations,
-          { signatureDataUrl, photoDataUrls, checklist, deliveryQrGeneratedAt: context.deliveredAt },
+          {
+            signatureDataUrl,
+            photoDataUrls,
+            checklist,
+            deliveryQrGeneratedAt: context.deliveredAt,
+            latitude: deliveryLocation?.latitude ?? null,
+            longitude: deliveryLocation?.longitude ?? null,
+            accuracyM: deliveryLocation?.accuracyM ?? null,
+          },
         );
         playLienzoSound();
         setDeliveredAt(
@@ -343,6 +400,9 @@ export default function ConfirmacionRecepcionPage() {
         photoDataUrls,
         checklist,
         deliveryQrGeneratedAt: context.deliveredAt,
+        latitude: deliveryLocation?.latitude ?? null,
+        longitude: deliveryLocation?.longitude ?? null,
+        accuracyM: deliveryLocation?.accuracyM ?? null,
       });
       playLienzoSound();
       setDeliveredAt(updated.actual_delivery_at ?? context.deliveredAt ?? new Date().toISOString());
@@ -375,7 +435,11 @@ export default function ConfirmacionRecepcionPage() {
         return;
       }
       console.warn('No fue posible confirmar la recepción:', cause);
-      showToast(cause instanceof Error ? cause.message : 'No fue posible confirmar la recepción', 'error');
+      const message = cause instanceof Error ? cause.message : 'No fue posible confirmar la recepción';
+      if (message.trim() === 'La ubicación de entrega no coincide, valide.') {
+        setDeliveryError(message);
+      }
+      showToast(message, 'error');
     } finally {
       setIsSubmitting(false);
     }
@@ -721,6 +785,12 @@ export default function ConfirmacionRecepcionPage() {
               <span>{hasSignature ? 'Firma capturada. Listo para confirmar.' : 'Esperando tu firma'}</span>
             </div>
           </section>
+
+          {deliveryError && (
+            <p className="reception-location-error" id="deliveryLocationError" role="alert">
+              {deliveryError}
+            </p>
+          )}
 
           <div className="reception-actions">
             <button type="button" className="reception-button is-reject" id="rejectBtn" onClick={handleReject}>

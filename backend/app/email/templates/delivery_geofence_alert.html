@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Alerta de geocerca de entrega - Envío Fácil</title>
+</head>
+<body style="margin:0;padding:0;background-color:#0a0e27;font-family:Arial,Helvetica,sans-serif;color:#f1f5f9;">
+    <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" bgcolor="#0a0e27">
+        <tr>
+            <td align="center" style="padding:28px 12px;">
+                <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="600" style="width:600px;max-width:600px;background-color:#111735;border:1px solid #25305a;border-radius:22px;">
+                    <tr>
+                        <td height="5" style="height:5px;line-height:5px;font-size:1px;background-color:#ef4444;border-radius:22px 22px 0 0;">&nbsp;</td>
+                    </tr>
+                    <tr>
+                        <td align="center" style="padding:28px 24px 18px 24px;background-color:#141c44;border-bottom:1px solid #25305a;">
+                            <img src="{{URL_LOGO}}" alt="Envío Fácil" width="210" style="display:block;margin:0 auto 14px auto;max-width:210px;height:auto;border:0;">
+                            <h1 style="margin:0 0 6px 0;color:#ffffff;font-size:23px;line-height:1.25;">Alerta de geocerca de entrega</h1>
+                            <p style="margin:0;color:#94a3b8;font-size:14px;">Envío <strong style="color:#e2e8f0;">{{CODIGO_ENVIO}}</strong> · {{FECHA_INTENTO}}</p>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td style="padding:24px 28px 10px 28px;">
+                            <p style="margin:0 0 14px 0;color:#f1f5f9;font-size:15px;line-height:1.55;">
+                                Se intentó confirmar la entrega del envío <strong>{{CODIGO_ENVIO}}</strong>, pero la ubicación no está dentro de la geocerca registrada para la dirección de destino. La entrega no se completó.
+                            </p>
+                            <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" bgcolor="#2b1418" style="margin-bottom:18px;border-left:4px solid #ef4444;border-radius:10px;">
+                                <tr>
+                                    <td style="padding:13px 16px;color:#fecaca;font-size:13px;line-height:1.5;">
+                                        <strong style="color:#fee2e2;">Mensaje:</strong> {{MENSAJE}}
+                                    </td>
+                                </tr>
+                            </table>
+                            <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" bgcolor="#0f1638" style="margin-bottom:18px;border:1px solid #26325c;border-radius:14px;">
+                                <tr>
+                                    <td style="padding:14px 18px;">
+                                        <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
+                                            <tr><td width="34%" style="padding:5px 8px 5px 0;color:#94a3b8;font-size:13px;">Envío:</td><td style="padding:5px 0;color:#f1f5f9;font-size:13px;font-weight:700;">{{CODIGO_ENVIO}}</td></tr>
+                                            <tr><td style="padding:5px 8px 5px 0;color:#94a3b8;font-size:13px;">Dirección de destino:</td><td style="padding:5px 0;color:#f1f5f9;font-size:13px;">{{DESTINO}}</td></tr>
+                                            <tr><td style="padding:5px 8px 5px 0;color:#94a3b8;font-size:13px;">Transportador:</td><td style="padding:5px 0;color:#f1f5f9;font-size:13px;">{{TRANSPORTADOR}}</td></tr>
+                                            <tr><td style="padding:5px 8px 5px 0;color:#94a3b8;font-size:13px;">Actor que intentó entregar:</td><td style="padding:5px 0;color:#f1f5f9;font-size:13px;">{{ACTOR}}</td></tr>
+                                            <tr><td style="padding:5px 8px 5px 0;color:#94a3b8;font-size:13px;">Latitud recibida:</td><td style="padding:5px 0;color:#f1f5f9;font-size:13px;">{{LATITUD}}</td></tr>
+                                            <tr><td style="padding:5px 8px 5px 0;color:#94a3b8;font-size:13px;">Longitud recibida:</td><td style="padding:5px 0;color:#f1f5f9;font-size:13px;">{{LONGITUD}}</td></tr>
+                                            <tr><td style="padding:5px 8px 5px 0;color:#94a3b8;font-size:13px;">Precisión GPS:</td><td style="padding:5px 0;color:#f1f5f9;font-size:13px;">{{PRECISION}}</td></tr>
+                                            <tr><td style="padding:5px 8px 5px 0;color:#94a3b8;font-size:13px;">Dirección reportada:</td><td style="padding:5px 0;color:#f1f5f9;font-size:13px;">{{DIRECCION}}</td></tr>
+                                            <tr><td style="padding:5px 8px 5px 0;color:#94a3b8;font-size:13px;">Detalle:</td><td style="padding:5px 0;color:#fca5a5;font-size:13px;">{{MOTIVO}}</td></tr>
+                                        </table>
+                                    </td>
+                                </tr>
+                            </table>
+                            <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
+                                <tr>
+                                    <td align="center">
+                                        <a href="{{URL_SEGUIMIENTO}}" style="display:inline-block;padding:13px 26px;background-color:#e11d48;color:#ffffff;text-decoration:none;border-radius:10px;font-size:13px;font-weight:700;">REVISAR ENVÍO</a>
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td style="padding:18px 28px;background-color:#0b1029;border-top:1px solid #1e2a55;border-radius:0 0 22px 22px;">
+                            <p style="margin:0;text-align:center;color:#64748b;font-size:11px;line-height:1.5;">
+                                <strong style="color:#cbd5e1;">Envío Fácil</strong> · Alerta automática de geoEasy · Se registró un mensaje en el chat del envío.
+                            </p>
+                        </td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
+</body>
+</html>

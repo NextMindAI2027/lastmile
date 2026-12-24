@@ -17,7 +17,9 @@ from app.auth.models import AppUser
 from app.auth.schemas import AuthenticatedUser
 from app.auth.security import get_current_user
 from app.commissions.service import settle_shipment_commissions
+from app.core.config import settings
 from app.db.session import get_db
+from app.geo import service as geo_service
 from app.shipments.addresses import (
     DESTINATION_KIND,
     ORIGIN_KIND,
@@ -379,6 +381,22 @@ def _append_recipient(
     now: datetime,
 ) -> ShippingRouteRecipient:
     receptor = _resolve_registered_recipient(db, recipient)
+    geofence_center: tuple[float, float] | None = None
+    if settings.validate_delivery_location:
+        destination_address = validate_address_data(
+            department=recipient.address.department,
+            city=recipient.address.city,
+            address_line=recipient.address.address_line,
+            country_code=recipient.address.country_code,
+        )
+        try:
+            geocoded = geo_service.geocode_address(destination_address.formatted_address)
+        except geo_service.GeoEasyError as exc:
+            raise HTTPException(
+                status_code=exc.status_code,
+                detail=f"No se pudo crear la geocerca de entrega: {exc.detail}",
+            ) from exc
+        geofence_center = (geocoded.latitude, geocoded.longitude)
     position = db.scalar(
         select(func.coalesce(func.max(ShippingRouteRecipient.position), -1)).where(
             ShippingRouteRecipient.route_id == route.id
@@ -403,6 +421,19 @@ def _append_recipient(
         shipment = _create_package_shipment(
             db, sender, command, origin_address, recipient, package, now, receptor
         )
+        if geofence_center is not None:
+            try:
+                geo_service.store_shipment_geofence(
+                    db,
+                    shipment.id,
+                    geofence_center[0],
+                    geofence_center[1],
+                )
+            except geo_service.GeoEasyError as exc:
+                raise HTTPException(
+                    status_code=exc.status_code,
+                    detail=f"No se pudo crear la geocerca de entrega: {exc.detail}",
+                ) from exc
         db.add(
             ShippingRoutePackage(
                 id=uuid4(),

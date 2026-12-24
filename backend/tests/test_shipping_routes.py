@@ -4,6 +4,7 @@ import unittest
 from datetime import UTC, datetime
 from pathlib import Path
 from decimal import Decimal
+from types import SimpleNamespace
 from unittest.mock import patch
 from uuid import UUID, uuid4
 
@@ -16,6 +17,7 @@ from app.auth.models import AccountType, AppUser
 from app.auth.schemas import AuthenticatedUser
 from app.auth.security import get_current_user
 from app.chat.models import ChatMessageRecord
+from app.core.config import settings
 from app.commissions.models import (
     CommissionAccount,
     CommissionSettlement,
@@ -1260,6 +1262,315 @@ class ShippingRouteEndpointTests(unittest.TestCase):
         )
         self.assertEqual("ENTREGADO", completed["status"])
         self.assertTrue(all(recipient["status"] == "ENTREGADO" for recipient in completed["recipients"]))
+
+    def _prepare_group_in_transit(self) -> tuple[dict, dict, list[str]]:
+        route = self._create_route()
+        self._accept(route)
+        recipient = route["recipients"][0]
+        shipment_ids = self._shipment_ids(route)
+        token = self._issue_pickup_token(route["id"], recipient["id"], shipment_ids)
+        self._as(CARRIER)
+        pickup = self.client.post(
+            "/api/v1/shipments/recoger-grupal",
+            json={
+                "route_id": route["id"],
+                "recipient_id": recipient["id"],
+                "shipment_ids": shipment_ids,
+                "carrier_id": str(CARRIER_ID),
+                "group_code": f"{route['code']}-P1",
+                "token": token,
+            },
+        )
+        self.assertEqual(200, pickup.status_code, pickup.text)
+        return route, recipient, shipment_ids
+
+    def test_group_delivery_outside_geofence_blocks_chat_and_email_alert(self) -> None:
+        route, recipient, shipment_ids = self._prepare_group_in_transit()
+        original = settings.validate_delivery_location
+        settings.validate_delivery_location = True
+        self.addCleanup(setattr, settings, "validate_delivery_location", original)
+        with (
+            patch(
+                "app.shipments.geofence.geo_service.has_shipment_geofence",
+                return_value=True,
+            ),
+            patch(
+                "app.shipments.geofence.geo_service.point_in_shipment_geofence",
+                return_value=False,
+            ),
+            patch(
+                "app.shipments.geofence.send_delivery_geofence_alert_email",
+                return_value=True,
+            ) as alert_email,
+        ):
+            self._as(RECIPIENT)
+            response = self.client.post(
+                "/api/v1/shipments/entregar-grupal",
+                json={
+                    "route_id": route["id"],
+                    "recipient_id": recipient["id"],
+                    "shipment_ids": shipment_ids,
+                    "checklist": RECEPTION_CHECKLIST,
+                    "signature_data_url": RECEPTION_SIGNATURE,
+                    "latitude": 6.250312,
+                    "longitude": -75.565123,
+                    "accuracy_m": 15,
+                },
+            )
+        self.assertEqual(409, response.status_code, response.text)
+        self.assertEqual("La ubicación de entrega no coincide, valide.", response.json()["detail"])
+        self.assertEqual(2, alert_email.call_count)
+        with self.Session() as db:
+            shipments = list(
+                db.scalars(
+                    select(ShipmentRecord).where(
+                        ShipmentRecord.id.in_([UUID(value) for value in shipment_ids])
+                    )
+                )
+            )
+            self.assertTrue(all(item.estado == "EN_TRANSITO" for item in shipments))
+            messages = list(
+                db.scalars(
+                    select(ChatMessageRecord).where(
+                        ChatMessageRecord.shipment_id.in_([UUID(value) for value in shipment_ids])
+                    )
+                )
+            )
+            self.assertGreaterEqual(len(messages), 2)
+            self.assertTrue(
+                all("La ubicación de entrega no coincide, valide." in (item.body or "") for item in messages)
+            )
+
+    def test_group_delivery_inside_geofence_completes(self) -> None:
+        route, recipient, shipment_ids = self._prepare_group_in_transit()
+        original = settings.validate_delivery_location
+        settings.validate_delivery_location = True
+        self.addCleanup(setattr, settings, "validate_delivery_location", original)
+        with (
+            patch(
+                "app.shipments.geofence.geo_service.has_shipment_geofence",
+                return_value=True,
+            ),
+            patch(
+                "app.shipments.geofence.geo_service.point_in_shipment_geofence",
+                return_value=True,
+            ),
+            patch(
+                "app.shipments.geofence.send_delivery_geofence_alert_email",
+                return_value=True,
+            ) as alert_email,
+        ):
+            self._as(RECIPIENT)
+            response = self.client.post(
+                "/api/v1/shipments/entregar-grupal",
+                json={
+                    "route_id": route["id"],
+                    "recipient_id": recipient["id"],
+                    "shipment_ids": shipment_ids,
+                    "checklist": RECEPTION_CHECKLIST,
+                    "signature_data_url": RECEPTION_SIGNATURE,
+                    "latitude": 6.250312,
+                    "longitude": -75.565123,
+                },
+            )
+        self.assertEqual(200, response.status_code, response.text)
+        self.assertTrue(all(item["status"] == "ENTREGADO" for item in response.json()))
+        alert_email.assert_not_called()
+        with self.Session() as db:
+            shipments = list(
+                db.scalars(
+                    select(ShipmentRecord).where(
+                        ShipmentRecord.id.in_([UUID(value) for value in shipment_ids])
+                    )
+                )
+            )
+            self.assertTrue(
+                all(
+                    Decimal(str(item.entrega_latitud)) == Decimal("6.250312")
+                    and Decimal(str(item.entrega_longitud)) == Decimal("-75.565123")
+                    for item in shipments
+                )
+            )
+
+    def test_group_delivery_with_validation_disabled_does_not_call_geoeasy(self) -> None:
+        route, recipient, shipment_ids = self._prepare_group_in_transit()
+        original = settings.validate_delivery_location
+        settings.validate_delivery_location = False
+        self.addCleanup(setattr, settings, "validate_delivery_location", original)
+        with (
+            patch("app.shipments.geofence.geo_service.has_shipment_geofence") as has_geofence,
+            patch("app.shipments.geofence.geo_service.point_in_shipment_geofence") as point_inside,
+            patch("app.shipments.geofence.geo_service.geocode_address") as geocode,
+            patch("app.shipments.geofence.send_delivery_geofence_alert_email") as alert_email,
+        ):
+            self._as(RECIPIENT)
+            response = self.client.post(
+                "/api/v1/shipments/entregar-grupal",
+                json={
+                    "route_id": route["id"],
+                    "recipient_id": recipient["id"],
+                    "shipment_ids": shipment_ids,
+                    "checklist": RECEPTION_CHECKLIST,
+                    "signature_data_url": RECEPTION_SIGNATURE,
+                },
+            )
+        self.assertEqual(200, response.status_code, response.text)
+        has_geofence.assert_not_called()
+        point_inside.assert_not_called()
+        geocode.assert_not_called()
+        alert_email.assert_not_called()
+
+    def test_third_party_delivery_outside_geofence_is_blocked(self) -> None:
+        now = datetime.now(UTC)
+        shipment_id = uuid4()
+        with self.Session() as db:
+            db.add(
+                ShipmentRecord(
+                    id=shipment_id,
+                    nombre_resp_remitente="Remitente Ruta",
+                    empresa_remitente="",
+                    dir_recogida="Calle 1 # 2-3",
+                    hora_recogida=now,
+                    prioridad="MISMO_DIA",
+                    peso_kg=Decimal("2"),
+                    alto_cm=Decimal("1"),
+                    ancho_cm=Decimal("1"),
+                    largo_cm=Decimal("1"),
+                    descripcion_contenido="Caja tercero",
+                    nota_paquete="",
+                    nombre_resp_destino="Destino tercero",
+                    empresa_destino="",
+                    hora_recibo_desde=now,
+                    hora_recibo_hasta=now,
+                    dir_entrega="KR 50C # 63 - 27, Medellín, Antioquia",
+                    estado="EN_TRANSITO",
+                    receptor_no_registrado=True,
+                    created_at=now,
+                    updated_at=now,
+                    remitente_id=SENDER_ID,
+                    destinatario_id=None,
+                    transportador_id=CARRIER_ID,
+                )
+            )
+            db.commit()
+        original = settings.validate_delivery_location
+        settings.validate_delivery_location = True
+        self.addCleanup(setattr, settings, "validate_delivery_location", original)
+        with (
+            patch(
+                "app.shipments.geofence.geo_service.has_shipment_geofence",
+                return_value=True,
+            ),
+            patch(
+                "app.shipments.geofence.geo_service.point_in_shipment_geofence",
+                return_value=False,
+            ),
+            patch(
+                "app.shipments.geofence.send_delivery_geofence_alert_email",
+                return_value=True,
+            ) as alert_email,
+        ):
+            self._as(CARRIER)
+            response = self.client.post(
+                f"/api/v1/shipments/{shipment_id}/entregar-tercero",
+                json={
+                    "recipient_name": "Tercero Receptor",
+                    "recipient_document": "123456789",
+                    "signature_data_url": RECEPTION_SIGNATURE,
+                    "photo_data_urls": [],
+                    "latitude": 6.250312,
+                    "longitude": -75.565123,
+                    "accuracy_m": 15,
+                },
+            )
+        self.assertEqual(409, response.status_code, response.text)
+        self.assertEqual("La ubicación de entrega no coincide, valide.", response.json()["detail"])
+        alert_email.assert_called_once()
+        with self.Session() as db:
+            shipment = db.get(ShipmentRecord, shipment_id)
+            self.assertEqual("EN_TRANSITO", shipment.estado)
+            messages = list(
+                db.scalars(
+                    select(ChatMessageRecord).where(
+                        ChatMessageRecord.shipment_id == shipment_id
+                    )
+                )
+            )
+            self.assertEqual(1, len(messages))
+            self.assertIn("La ubicación de entrega no coincide, valide.", messages[0].body)
+
+    def test_route_creation_caches_one_geofence_per_package_when_enabled(self) -> None:
+        original = settings.validate_delivery_location
+        settings.validate_delivery_location = True
+        self.addCleanup(setattr, settings, "validate_delivery_location", original)
+        geocoded = SimpleNamespace(
+            latitude=6.250312,
+            longitude=-75.565123,
+            address="KR 50C # 63 - 27, Prado Centro",
+            display_name="KR 50C # 63 - 27, Medellín, Antioquia, Colombia",
+        )
+        with (
+            patch("app.geo.service.geocode_address", return_value=geocoded) as geocode,
+            patch(
+                "app.geo.service.store_shipment_geofence",
+                return_value={"type": "Polygon", "coordinates": []},
+            ) as store,
+        ):
+            route = self._create_route()
+        self.assertEqual(2, route["total_packages"])
+        self.assertEqual(1, geocode.call_count)
+        self.assertEqual(2, store.call_count)
+
+    def test_single_shipment_creation_creates_geofence_when_enabled(self) -> None:
+        original = settings.validate_delivery_location
+        settings.validate_delivery_location = True
+        self.addCleanup(setattr, settings, "validate_delivery_location", original)
+        geocoded = SimpleNamespace(
+            latitude=4.6521,
+            longitude=-74.0512,
+            address="Calle 45 # 10-20, Bogotá",
+            display_name="Calle 45 # 10-20, Bogotá, Colombia",
+        )
+        with (
+            patch("app.geo.service.geocode_address", return_value=geocoded) as geocode,
+            patch(
+                "app.geo.service.store_shipment_geofence",
+                return_value={"type": "Polygon", "coordinates": []},
+            ) as store,
+        ):
+            self._as(SENDER)
+            response = self.client.post(
+                "/api/v1/shipments",
+                json={
+                    "description": "Caja con geocerca",
+                    "weight_kg": 2,
+                    "origin_address": "Calle 1 # 2-3, Bogotá D.C., Cundinamarca",
+                    "origin_address_data": {
+                        "country_code": "CO",
+                        "department": "Cundinamarca",
+                        "city": "Bogota",
+                        "address_line": "Calle 1 # 2-3",
+                    },
+                    "destination_address": "Calle 45 # 10-20, Bogotá D.C., Cundinamarca",
+                    "destination_address_data": {
+                        "country_code": "CO",
+                        "department": "Cundinamarca",
+                        "city": "Bogota",
+                        "address_line": "Calle 45 # 10-20",
+                    },
+                    "origin_contact": "Remitente Ruta",
+                    "origin_phone": "3001234567",
+                    "destination_contact": "Destino Ruta",
+                    "destination_phone": "3007654321",
+                    "declared_value": 150000,
+                    "declared_value_currency": "COP",
+                    "payment_timing": "contra_entrega",
+                    "payment_method": "efectivo",
+                },
+            )
+        self.assertEqual(201, response.status_code, response.text)
+        self.assertEqual(1, geocode.call_count)
+        self.assertEqual(1, store.call_count)
 
 
 if __name__ == "__main__":

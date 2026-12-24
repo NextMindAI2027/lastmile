@@ -165,6 +165,7 @@ def _global_config_from_runtime() -> dict[str, Any]:
         "is_doble_opt_in": bool(settings.is_doble_opt_in),
         "is_transition_emails": bool(settings.is_transition_emails),
         "blockchain_on": bool(settings.blockchain_on),
+        "validate_delivery_location": bool(settings.validate_delivery_location),
         "frontend_url": settings.frontend_url,
         "timezone": settings.timezone,
     }
@@ -182,6 +183,7 @@ def _global_read(config: dict[str, Any]) -> GlobalSettingsRead:
         is_doble_opt_in=bool(config.get("is_doble_opt_in", True)),
         is_transition_emails=bool(config.get("is_transition_emails", True)),
         blockchain_on=bool(config.get("blockchain_on", True)),
+        validate_delivery_location=bool(config.get("validate_delivery_location", False)),
         frontend_url=str(config.get("frontend_url", "")),
         timezone=str(config.get("timezone") or "America/Bogota"),
     )
@@ -194,6 +196,8 @@ def apply_global_config(config: dict[str, Any]) -> None:
         settings.is_transition_emails = bool(config["is_transition_emails"])
     if "blockchain_on" in config:
         settings.blockchain_on = 1 if bool(config["blockchain_on"]) else 0
+    if "validate_delivery_location" in config:
+        settings.validate_delivery_location = bool(config["validate_delivery_location"])
     if "frontend_url" in config and config["frontend_url"] is not None:
         settings.frontend_url = str(config["frontend_url"]).strip().rstrip("/")
     if "timezone" in config and config["timezone"] is not None:

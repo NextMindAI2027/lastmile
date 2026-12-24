@@ -21,6 +21,7 @@ from app.chat.models import ChatMessageRecord
 from app.commissions.schemas import TrackingQueryOut
 from app.commissions.service import list_shipment_settlements, record_vas_usage, settle_shipment_commissions
 from app.core.config import settings
+from app.geo import service as geo_service
 from app.core.storage import resolve_stored_path, stored_path_for
 from app.db.session import get_db
 from app.referrals.models import UserReferral
@@ -42,6 +43,10 @@ from app.shipments.attachments import (
 )
 from app.shipments.delivery_chat import add_delivery_chat_message
 from app.shipments.email_notifications import notify_shipment_transition
+from app.shipments.geofence import (
+    DELIVERY_LOCATION_MISMATCH_DETAIL,
+    validate_delivery_geofence,
+)
 from app.shipments.durations import (
     calculate_route_estimate,
     elapsed_since_previous_transition,
@@ -707,6 +712,17 @@ def confirm_reception(
         ensure_qr_fresh(command.delivery_qr_generated_at, label="QR de entrega")
 
     now = datetime.now(timezone.utc)
+    if settings.validate_delivery_location and not validate_delivery_geofence(
+        db,
+        shipment,
+        latitude=command.latitude,
+        longitude=command.longitude,
+        accuracy_m=command.accuracy_m,
+        actor_id=user_id,
+        actor_name=user.name,
+    ):
+        raise HTTPException(status_code=409, detail=DELIVERY_LOCATION_MISMATCH_DETAIL)
+
     _record_status_transition(
         db,
         shipment,
@@ -725,6 +741,12 @@ def confirm_reception(
         actor_id=user_id,
     )
     shipment.observacion_receptor = observacion
+    if command.latitude is not None and command.longitude is not None:
+        shipment.entrega_latitud = Decimal(str(command.latitude))
+        shipment.entrega_longitud = Decimal(str(command.longitude))
+        shipment.entrega_precision_m = (
+            Decimal(str(command.accuracy_m)) if command.accuracy_m is not None else None
+        )
     shipment.hora_entrega_real = now
     record_carrier_delivery_delay(db, shipment, now)
     shipment.updated_at = now
@@ -805,6 +827,22 @@ def confirm_group_reception(
 
     now = datetime.now(timezone.utc)
     observacion = (command.observacion or "").strip()
+    active_shipments = [shipment for shipment in shipments if shipment.estado != "ENTREGADO"]
+    if settings.validate_delivery_location and active_shipments:
+        location_failed = False
+        for shipment in active_shipments:
+            if not validate_delivery_geofence(
+                db,
+                shipment,
+                latitude=command.latitude,
+                longitude=command.longitude,
+                accuracy_m=command.accuracy_m,
+                actor_id=user_id,
+                actor_name=user.name,
+            ):
+                location_failed = True
+        if location_failed:
+            raise HTTPException(status_code=409, detail=DELIVERY_LOCATION_MISMATCH_DETAIL)
     for shipment in shipments:
         if shipment.estado == "ENTREGADO":
             continue
@@ -825,6 +863,12 @@ def confirm_group_reception(
             actor_id=user_id,
         )
         shipment.observacion_receptor = observacion
+        if command.latitude is not None and command.longitude is not None:
+            shipment.entrega_latitud = Decimal(str(command.latitude))
+            shipment.entrega_longitud = Decimal(str(command.longitude))
+            shipment.entrega_precision_m = (
+                Decimal(str(command.accuracy_m)) if command.accuracy_m is not None else None
+            )
         shipment.hora_entrega_real = now
         record_carrier_delivery_delay(db, shipment, now)
         shipment.updated_at = now
@@ -1384,6 +1428,18 @@ def confirm_third_party_delivery(
         history_note += f" · {recipient_relationship}"
     if observacion:
         history_note += f" · {observacion}"
+
+    if settings.validate_delivery_location and not validate_delivery_geofence(
+        db,
+        shipment,
+        latitude=command.latitude,
+        longitude=command.longitude,
+        accuracy_m=command.accuracy_m,
+        actor_id=user_id,
+        actor_name=user.name,
+        address=command.address,
+    ):
+        raise HTTPException(status_code=409, detail=DELIVERY_LOCATION_MISMATCH_DETAIL)
 
     _record_status_transition(
         db,
@@ -2253,6 +2309,16 @@ def create_shipment(
         address_line=command.destination_address_data.address_line,
         country_code=command.destination_address_data.country_code,
     )
+    geofence_center: tuple[float, float] | None = None
+    if settings.validate_delivery_location:
+        try:
+            geocoded = geo_service.geocode_address(destination_address.formatted_address)
+        except geo_service.GeoEasyError as exc:
+            raise HTTPException(
+                status_code=exc.status_code,
+                detail=f"No se pudo crear la geocerca de entrega: {exc.detail}",
+            ) from exc
+        geofence_center = (geocoded.latitude, geocoded.longitude)
 
     record = ShipmentRecord(
         id=uuid4(),
@@ -2317,6 +2383,20 @@ def create_shipment(
         db.flush()
         persist_shipment_address(db, record.id, ORIGIN_KIND, origin_address, now)
         persist_shipment_address(db, record.id, DESTINATION_KIND, destination_address, now)
+        if geofence_center is not None:
+            try:
+                geo_service.store_shipment_geofence(
+                    db,
+                    record.id,
+                    geofence_center[0],
+                    geofence_center[1],
+                )
+            except geo_service.GeoEasyError as exc:
+                db.rollback()
+                raise HTTPException(
+                    status_code=exc.status_code,
+                    detail=f"No se pudo crear la geocerca de entrega: {exc.detail}",
+                ) from exc
         db.add(
             ShipmentStatusHistory(
                 id=uuid4(),

@@ -13,6 +13,7 @@ import SignaturePad from '../../confirmacionrecepcion/components/SignaturePad';
 import qrcode from '../../../services/qrCode';
 import {
   deliverToThirdParty,
+  getGeoConfig,
   getShipmentReceipt,
   type AuthSession,
   type ShipmentReceipt,
@@ -141,6 +142,7 @@ export default function EntregaTercero({
   const [location, setLocation] = useState<DeliveryLocation | null>(null);
   const [locating, setLocating] = useState(false);
   const [locationError, setLocationError] = useState('');
+  const [requireDeliveryLocation, setRequireDeliveryLocation] = useState(false);
   const [deliveryTime, setDeliveryTime] = useState<Date | null>(null);
   const [discrepancyOpen, setDiscrepancyOpen] = useState(false);
   const [discrepancyText, setDiscrepancyText] = useState('');
@@ -168,6 +170,18 @@ export default function EntregaTercero({
     const timer = window.setTimeout(() => setToast(null), 3600);
     return () => window.clearTimeout(timer);
   }, [toast]);
+
+  useEffect(() => {
+    let active = true;
+    getGeoConfig(session)
+      .then(config => {
+        if (active) setRequireDeliveryLocation(Boolean(config.validate_delivery_location));
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [session]);
 
   useEffect(() => {
     let cancelled = false;
@@ -291,8 +305,9 @@ export default function EntregaTercero({
     if (documentValue.trim().length < 3) missing.push('documento del receptor');
     if (!signatureSaved) missing.push('firma del receptor');
     if (!photoDataUrl) missing.push('foto de evidencia');
+    if (requireDeliveryLocation && !location) missing.push('ubicación GPS');
     return missing;
-  }, [documentValue, photoDataUrl, signatureSaved, validated]);
+  }, [documentValue, location, photoDataUrl, requireDeliveryLocation, signatureSaved, validated]);
   const canConfirm = missingItems.length === 0 && !isDelivered && !submitting;
 
   const requestClose = useCallback(() => {
@@ -1009,7 +1024,7 @@ export default function EntregaTercero({
                 </span>
                 <h2 id="et-location-title" className="et-section-title">Ubicación GPS y Hora de Entrega</h2>
                 <span className={`et-badge${location ? ' is-completed' : ''}`}>
-                  {location ? 'Paso 4 completado' : 'Paso 4 (opcional)'}
+                  {location ? 'Paso 4 completado' : requireDeliveryLocation ? 'Paso 4 (obligatorio)' : 'Paso 4 (opcional)'}
                 </span>
               </div>
 

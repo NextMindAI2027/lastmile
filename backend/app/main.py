@@ -17,6 +17,7 @@ from app.core.security_headers import SecurityHeadersMiddleware
 from app.db.session import SessionLocal
 from app.events.middleware import EventsGuardMiddleware
 from app.events.router import router as events_router
+from app.geo.router import router as geo_router
 from app.incidents.router import router as incidents_router
 from app.incidents.support_router import router as incident_support_router
 from app.locations.router import router as locations_router
@@ -137,6 +138,7 @@ def create_app() -> FastAPI:
     application.include_router(rates_router, prefix=settings.api_v1_prefix)
     application.include_router(account_rates_router, prefix=settings.api_v1_prefix)
     application.include_router(events_router, prefix=settings.api_v1_prefix)
+    application.include_router(geo_router, prefix=settings.api_v1_prefix)
     application.include_router(ratings_router, prefix=settings.api_v1_prefix)
     application.include_router(chat_router, prefix=settings.api_v1_prefix)
     application.include_router(incidents_router, prefix=settings.api_v1_prefix)

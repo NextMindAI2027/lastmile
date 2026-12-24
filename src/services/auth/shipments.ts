@@ -1,5 +1,13 @@
 import { apiFetch } from '../http';
 import { API_BASE_URL, getErrorMessage } from './shared';
+import {
+  isBackendUnreachable,
+  isCarrierSession,
+  readCarrierTransitBids,
+  readCarrierTransitShipments,
+  writeCarrierTransitBids,
+  writeCarrierTransitShipments,
+} from '../offline/carrierTransitCache';
 import type {
   AuthSession,
   AuthenticatedUser,
@@ -26,6 +34,26 @@ import type {
   VisibleShipment,
 } from './index';
 
+function usesCarrierTransitCache(
+  session: AuthSession,
+  status: string | undefined,
+  dateFrom: string | undefined,
+  dateTo: string | undefined,
+  shipmentId: string | undefined,
+  includeClosed: boolean,
+  excludeTest: boolean,
+): boolean {
+  return Boolean(
+    isCarrierSession(session)
+    && !dateFrom
+    && !dateTo
+    && !shipmentId
+    && !includeClosed
+    && !excludeTest
+    && (!status || status === 'EN_TRANSITO'),
+  );
+}
+
 export async function getVisibleShipments(
   session: AuthSession,
   status?: 'EN_PUJA' | 'PENDIENTE_RECOGIDA' | 'EN_TRANSITO' | 'DEVOLUCION' | 'DEVOLUCION_EN_TRANSITO' | 'INCIDENTE' | 'NO_ENTREGADO' | 'ENTREGADO' | 'CERRADO',
@@ -43,11 +71,30 @@ export async function getVisibleShipments(
   if (includeClosed) params.set('include_closed', 'true');
   if (excludeTest) params.set('exclude_test', 'true');
   const query = params.toString() ? `?${params.toString()}` : '';
-  const response = await apiFetch(`${API_BASE_URL}/shipments/visible${query}`, {
-    headers: { Authorization: `Bearer ${session.access_token}` },
-  });
-  if (!response.ok) throw new Error(await getErrorMessage(response));
-  return (await response.json()) as VisibleShipment[];
+  const useCarrierCache = usesCarrierTransitCache(
+    session,
+    status,
+    dateFrom,
+    dateTo,
+    shipmentId,
+    includeClosed,
+    excludeTest,
+  );
+  try {
+    const response = await apiFetch(`${API_BASE_URL}/shipments/visible${query}`, {
+      headers: { Authorization: `Bearer ${session.access_token}` },
+    });
+    if (!response.ok) throw new Error(await getErrorMessage(response));
+    const shipments = (await response.json()) as VisibleShipment[];
+    if (useCarrierCache) writeCarrierTransitShipments(session.user.id, shipments);
+    return shipments;
+  } catch (error) {
+    if (useCarrierCache && isBackendUnreachable(error)) {
+      const cached = readCarrierTransitShipments(session.user.id);
+      if (cached !== null) return cached;
+    }
+    throw error;
+  }
 }
 
 export interface ShipmentStatusHistoryItem {
@@ -683,6 +730,9 @@ export interface ReceptionEvidence {
   photoDataUrls?: string[];
   checklist?: ReceptionChecklistPayload;
   deliveryQrGeneratedAt?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  accuracyM?: number | null;
 }
 
 export interface RecipientLookupResult {
@@ -765,6 +815,9 @@ export async function confirmReception(
       signature_data_url: evidence.signatureDataUrl || null,
       photo_data_urls: evidence.photoDataUrls || [],
       delivery_qr_generated_at: evidence.deliveryQrGeneratedAt || null,
+      latitude: evidence.latitude ?? null,
+      longitude: evidence.longitude ?? null,
+      accuracy_m: evidence.accuracyM ?? null,
     }),
   });
   if (!response.ok) throw new Error(await getErrorMessage(response));
@@ -795,6 +848,9 @@ export async function confirmGroupReception(
       signature_data_url: evidence.signatureDataUrl || null,
       photo_data_urls: evidence.photoDataUrls || [],
       delivery_qr_generated_at: evidence.deliveryQrGeneratedAt || null,
+      latitude: evidence.latitude ?? null,
+      longitude: evidence.longitude ?? null,
+      accuracy_m: evidence.accuracyM ?? null,
     }),
   });
   if (!response.ok) throw new Error(await getErrorMessage(response));
@@ -1401,9 +1457,20 @@ export interface ShipmentBid {
 
 /** Pujas enviadas por el transportista autenticado. */
 export async function getMyBids(session: AuthSession): Promise<MyBid[]> {
-  const response = await apiFetch(`${API_BASE_URL}/bids/mine`, {
-    headers: { Authorization: `Bearer ${session.access_token}` },
-  });
-  if (!response.ok) throw new Error(await getErrorMessage(response));
-  return (await response.json()) as MyBid[];
+  const useCarrierCache = isCarrierSession(session);
+  try {
+    const response = await apiFetch(`${API_BASE_URL}/bids/mine`, {
+      headers: { Authorization: `Bearer ${session.access_token}` },
+    });
+    if (!response.ok) throw new Error(await getErrorMessage(response));
+    const bids = (await response.json()) as MyBid[];
+    if (useCarrierCache) writeCarrierTransitBids(session.user.id, bids);
+    return bids;
+  } catch (error) {
+    if (useCarrierCache && isBackendUnreachable(error)) {
+      const cached = readCarrierTransitBids(session.user.id);
+      if (cached !== null) return cached;
+    }
+    throw error;
+  }
 }

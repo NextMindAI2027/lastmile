@@ -32,6 +32,7 @@ class SystemSettingsTests(unittest.TestCase):
             "is_doble_opt_in": settings.is_doble_opt_in,
             "is_transition_emails": settings.is_transition_emails,
             "blockchain_on": settings.blockchain_on,
+            "validate_delivery_location": settings.validate_delivery_location,
             "frontend_url": settings.frontend_url,
             "timezone": settings.timezone,
         }
@@ -74,6 +75,8 @@ class SystemSettingsTests(unittest.TestCase):
         body = response.json()
         self.assertIn("email", body)
         self.assertIn("global_variables", body)
+        self.assertIn("validate_delivery_location", body["global_variables"])
+        self.assertFalse(body["global_variables"]["validate_delivery_location"])
         self.assertIn("database", body)
         self.assertIn("menu", body)
         self.assertTrue(body["menu"]["single_package"]["remitente"]["freemium"]["personal"])
@@ -94,6 +97,7 @@ class SystemSettingsTests(unittest.TestCase):
                 "is_doble_opt_in": False,
                 "is_transition_emails": False,
                 "blockchain_on": False,
+                "validate_delivery_location": True,
                 "frontend_url": "https://enviofacil.example/",
                 "timezone": "America/Mexico_City",
             },
@@ -104,17 +108,20 @@ class SystemSettingsTests(unittest.TestCase):
         self.assertFalse(body["is_doble_opt_in"])
         self.assertFalse(body["is_transition_emails"])
         self.assertFalse(body["blockchain_on"])
+        self.assertTrue(body["validate_delivery_location"])
         self.assertEqual("https://enviofacil.example", body["frontend_url"])
         self.assertEqual("America/Mexico_City", body["timezone"])
         self.assertFalse(settings.is_doble_opt_in)
         self.assertFalse(settings.is_transition_emails)
         self.assertEqual(0, settings.blockchain_on)
+        self.assertTrue(settings.validate_delivery_location)
         self.assertEqual("https://enviofacil.example", settings.frontend_url)
         self.assertEqual("America/Mexico_City", settings.timezone)
 
         with self.Session() as db:
             saved = service.get_settings(db)
             self.assertFalse(saved.global_variables.is_doble_opt_in)
+            self.assertTrue(saved.global_variables.validate_delivery_location)
             self.assertIsNotNone(saved.updated_at)
 
     def test_menu_options_default_resolution_and_persistence(self) -> None:

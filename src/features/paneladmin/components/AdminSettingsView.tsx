@@ -53,6 +53,7 @@ interface EmailFormState {
 interface GlobalFormState {
   is_doble_opt_in: boolean;
   blockchain_on: boolean;
+  validate_delivery_location: boolean;
   frontend_url: string;
   timezone: string;
 }
@@ -160,6 +161,7 @@ function globalFormFrom(settings: AdminGlobalSettings): GlobalFormState {
   return {
     is_doble_opt_in: settings.is_doble_opt_in,
     blockchain_on: settings.blockchain_on,
+    validate_delivery_location: Boolean(settings.validate_delivery_location),
     frontend_url: settings.frontend_url,
     timezone: settings.timezone || 'America/Bogota',
   };
@@ -185,7 +187,7 @@ export default function AdminSettingsView({ session, onNotify }: Props) {
   const [menuForm, setMenuForm] = useState<AdminMenuSettings | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [savingSection, setSavingSection] = useState<'email' | 'global' | 'database' | 'menu' | null>(null);
+  const [savingSection, setSavingSection] = useState<'email' | 'global' | 'geo' | 'database' | 'menu' | null>(null);
   const [testingDatabase, setTestingDatabase] = useState(false);
   const [databaseTest, setDatabaseTest] = useState<AdminDatabaseTestResult | null>(null);
 
@@ -253,6 +255,7 @@ export default function AdminSettingsView({ session, onNotify }: Props) {
       const updated = await updateAdminGlobalSettings(session, {
         is_doble_opt_in: globalForm.is_doble_opt_in,
         blockchain_on: globalForm.blockchain_on,
+        validate_delivery_location: globalForm.validate_delivery_location,
         frontend_url: globalForm.frontend_url.trim(),
         timezone: globalForm.timezone.trim(),
       });
@@ -261,6 +264,24 @@ export default function AdminSettingsView({ session, onNotify }: Props) {
       onNotify('Variables globales actualizadas correctamente', 'success');
     } catch (cause) {
       onNotify(errorMessage(cause, 'No fue posible guardar las variables globales'), 'error');
+    } finally {
+      setSavingSection(null);
+    }
+  };
+
+  const saveGeolocation = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!globalForm) return;
+    setSavingSection('geo');
+    try {
+      const updated = await updateAdminGlobalSettings(session, {
+        validate_delivery_location: globalForm.validate_delivery_location,
+      });
+      setSettings(current => (current ? { ...current, global_variables: updated } : current));
+      setGlobalForm(globalFormFrom(updated));
+      onNotify('Configuración de geolocalización actualizada correctamente', 'success');
+    } catch (cause) {
+      onNotify(errorMessage(cause, 'No fue posible guardar la configuración de geolocalización'), 'error');
     } finally {
       setSavingSection(null);
     }
@@ -629,6 +650,48 @@ export default function AdminSettingsView({ session, onNotify }: Props) {
         <div className="admin-settings-actions">
           <button className="btn btn-primary" id="saveGlobalSettings" type="submit" disabled={savingSection !== null}>
             {savingSection === 'global' ? 'Guardando...' : 'Guardar variables globales'}
+          </button>
+        </div>
+      </form>
+
+      <form className="glass-card admin-settings-card admin-settings-span-2" id="adminGeoSettingsForm" onSubmit={event => void saveGeolocation(event)}>
+        <div className="card-header">
+          <div>
+            <div className="card-title">
+              <span className="icon">📍</span>
+              <span>Geolocalización</span>
+            </div>
+            <div className="card-subtitle">
+              Validación de la ubicación de entrega contra la geocerca (geoEasy)
+            </div>
+          </div>
+        </div>
+
+        <div className="admin-settings-fields">
+          <label className="admin-settings-switch admin-settings-span-2">
+            <input
+              id="globalValidateDeliveryLocation"
+              type="checkbox"
+              checked={globalForm.validate_delivery_location}
+              onChange={event => setGlobalForm({
+                ...globalForm,
+                validate_delivery_location: event.target.checked,
+              })}
+            />
+            <span>
+              <strong>validateDeliveryLocation</strong>
+              <small>
+                Si está activo, al crear un envío se genera su geocerca con geoEasy (Nominatim + PostGIS ST_Buffer)
+                y al entregar se valida la ubicación con ST_Contains. Si está desactivado, no se llama a geoEasy
+                para validar la ubicación de entrega.
+              </small>
+            </span>
+          </label>
+        </div>
+
+        <div className="admin-settings-actions">
+          <button className="btn btn-primary" id="saveGeolocationSettings" type="submit" disabled={savingSection !== null}>
+            {savingSection === 'geo' ? 'Guardando...' : 'Guardar geolocalización'}
           </button>
         </div>
       </form>

@@ -196,6 +196,15 @@ class GroupReceptionCommand(BaseModel):
     signature_data_url: str = Field(min_length=1, max_length=8_000_000)
     photo_data_urls: list[str] = Field(default_factory=list, max_length=5)
     delivery_qr_generated_at: datetime | None = None
+    latitude: float | None = Field(default=None, ge=-90, le=90)
+    longitude: float | None = Field(default=None, ge=-180, le=180)
+    accuracy_m: float | None = Field(default=None, ge=0, le=100_000)
+
+    @model_validator(mode="after")
+    def validate_location(self) -> "GroupReceptionCommand":
+        if (self.latitude is None) != (self.longitude is None):
+            raise ValueError("La latitud y la longitud deben enviarse juntas")
+        return self
 
 
 class ReceptionObservationCommand(BaseModel):
@@ -204,6 +213,15 @@ class ReceptionObservationCommand(BaseModel):
     signature_data_url: str = Field(min_length=1, max_length=8_000_000)
     photo_data_urls: list[str] = Field(default_factory=list, max_length=5)
     delivery_qr_generated_at: datetime | None = None
+    latitude: float | None = Field(default=None, ge=-90, le=90)
+    longitude: float | None = Field(default=None, ge=-180, le=180)
+    accuracy_m: float | None = Field(default=None, ge=0, le=100_000)
+
+    @model_validator(mode="after")
+    def validate_location(self) -> "ReceptionObservationCommand":
+        if (self.latitude is None) != (self.longitude is None):
+            raise ValueError("La latitud y la longitud deben enviarse juntas")
+        return self
 
 
 ReturnCheckKey = Literal[
