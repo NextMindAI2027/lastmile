@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getSession } from '../../../services/auth';
 import BrandLogoWithVersion from '../../../shared/brand/BrandLogoWithVersion';
+import BrandNameWithTooltip from '../../../shared/brand/BrandNameWithTooltip';
 import { GridShipmentCard } from '../components/GridShipmentCard';
 import {
   GRID_FILTER_TABS,
@@ -197,7 +198,7 @@ export default function GridEnviosPage() {
         <div className="header-content">
           <div className="brand">
             <BrandLogoWithVersion wrapperClassName="brand-logo corporate-brand" width={32} height={32} />
-            <span className="brand-text">Envío Fácil</span>
+            <BrandNameWithTooltip className="brand-text">Envío Fácil</BrandNameWithTooltip>
           </div>
           <div className="header-actions">
             <button type="button" className="icon-btn" aria-label="Notificaciones">

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { RegisterRequest, UsageType } from '../../../services/auth';
+import BrandNameWithTooltip from '../../../shared/brand/BrandNameWithTooltip';
 import './registro-access-gate.css';
 
 type RegisterRole = RegisterRequest['role'];
@@ -101,10 +102,10 @@ export default function RegistroAccessGate({ onContinue }: RegistroAccessGatePro
             <img className="corporate-logo" src="/logo-logistica-pin-rojo.svg" width="32" height="32" alt="Logística Última Milla" />
           </span>
           <div>
-            <strong className="registro-gate-brand-name">
+            <BrandNameWithTooltip as="strong" className="registro-gate-brand-name">
               <span className="registro-brand-envio">Envío</span>{' '}
               <span className="registro-brand-facil">Fácil</span>
-            </strong>
+            </BrandNameWithTooltip>
             <span>Círculo de Confianza</span>
           </div>
         </div>

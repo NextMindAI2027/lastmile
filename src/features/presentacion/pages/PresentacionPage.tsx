@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { PRESENTATION_SECTIONS } from '../components/PresentationSections';
 import BrandLogoWithVersion from '../../../shared/brand/BrandLogoWithVersion';
+import BrandNameWithTooltip from '../../../shared/brand/BrandNameWithTooltip';
 import './presentacion.css';
 
 const TOTAL_SECTIONS = PRESENTATION_SECTIONS.length;
@@ -119,9 +120,9 @@ export default function PresentacionPage() {
       <header className="top-bar">
         <div className="top-brand">
           <BrandLogoWithVersion wrapperClassName="top-brand-logo corporate-brand" width={32} height={32} />
-          <span className="top-brand-name">
+          <BrandNameWithTooltip className="top-brand-name">
             <span className="brand-word-envio">Envío</span> <span className="brand-word-facil">Fácil</span>
-          </span>
+          </BrandNameWithTooltip>
         </div>
         <nav className="top-nav" aria-label="Secciones de la presentación">
           {PRESENTATION_SECTIONS.map((section, index) => (

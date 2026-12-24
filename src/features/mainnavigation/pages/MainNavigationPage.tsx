@@ -17,6 +17,7 @@ import LogoutConfirmModal from '../components/LogoutConfirmModal';
 import ShellCreationSheet from '../components/ShellCreationSheet';
 import ShellPickupModal from '../components/ShellPickupModal';
 import MainNavigationToast, { useToast } from '../components/Toast';
+import BrandNameWithTooltip from '../../../shared/brand/BrandNameWithTooltip';
 import BrandLogoWithVersion from '../../../shared/brand/BrandLogoWithVersion';
 import type {
   MainNavigationSection,
@@ -1161,7 +1162,9 @@ export default function MainNavigationPage() {
         <div className="header-content">
           <div className="brand">
             <BrandLogoWithVersion wrapperClassName="brand-logo corporate-brand" width={32} height={32} />
-            <span className="brand-name"><span className="brand-word-envio">Envío</span> <span className="brand-word-facil">Fácil</span></span>
+            <BrandNameWithTooltip className="brand-name">
+              <span className="brand-word-envio">Envío</span> <span className="brand-word-facil">Fácil</span>
+            </BrandNameWithTooltip>
           </div>
 
           <div className="header-context">

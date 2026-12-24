@@ -1,5 +1,6 @@
 import PanelAdminIcon from './PanelAdminIcon';
 import BrandLogoWithVersion from '../../../shared/brand/BrandLogoWithVersion';
+import BrandNameWithTooltip from '../../../shared/brand/BrandNameWithTooltip';
 
 type Props = {
   userName: string;
@@ -39,9 +40,9 @@ export default function PanelAdminTopbar({
           <div className="brand">
             <BrandLogoWithVersion wrapperClassName="brand-logo corporate-brand" width={32} height={32} />
             <div className="brand-text">
-              <span className="brand-title">
+              <BrandNameWithTooltip className="brand-title">
                 <span className="brand-envio">Envío</span> <span className="brand-facil">Fácil</span>
-              </span>
+              </BrandNameWithTooltip>
               <span className="brand-subtitle">Panel Admin</span>
             </div>
           </div>

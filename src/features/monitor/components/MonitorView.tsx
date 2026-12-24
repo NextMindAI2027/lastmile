@@ -11,6 +11,7 @@ import type {
 } from '../models/monitor.model';
 import MonitorItemCard from './MonitorItemCard';
 import BrandLogoWithVersion from '../../../shared/brand/BrandLogoWithVersion';
+import BrandNameWithTooltip from '../../../shared/brand/BrandNameWithTooltip';
 import '../pages/monitor.css';
 
 const FILTER_ANIMATION_MS = 200;
@@ -164,7 +165,7 @@ export default function MonitorView({ page = 'monitor' }: MonitorViewProps) {
           <div className="brand">
             <BrandLogoWithVersion wrapperClassName="brand-logo corporate-brand" width={32} height={32} />
             <div className="brand-text">
-              <span className="brand-title">Envío Fácil</span>
+              <BrandNameWithTooltip className="brand-title">Envío Fácil</BrandNameWithTooltip>
               <span className="brand-subtitle">Monitor en vivo</span>
             </div>
           </div>

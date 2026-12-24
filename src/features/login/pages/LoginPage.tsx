@@ -9,6 +9,7 @@ import RegistroThemeToggle from '../../registro/components/RegistroThemeToggle';
 import { loginService } from '../services/login.service';
 import { APP_VERSION } from '../../../utils/version';
 import BrandLogoWithVersion from '../../../shared/brand/BrandLogoWithVersion';
+import BrandNameWithTooltip from '../../../shared/brand/BrandNameWithTooltip';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -142,7 +143,12 @@ export default function LoginPage() {
             <BrandLogoWithVersion wrapperClassName="logo corporate-brand" width={48} height={48} />
             <h1>BIENVENIDO</h1>
           </div>
-          <p>Inicia sesión <span style={{ color: 'blue' }}>Envío</span>&nbsp;<span style={{ color: 'red' }}>Fácil</span></p>
+          <p>
+            Inicia sesión{' '}
+            <BrandNameWithTooltip>
+              <span style={{ color: 'blue' }}>Envío</span>&nbsp;<span style={{ color: 'red' }}>Fácil</span>
+            </BrandNameWithTooltip>
+          </p>
         </header>
 
         <form id="loginForm" noValidate onSubmit={event => void submit(event)}>

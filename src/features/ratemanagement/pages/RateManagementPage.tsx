@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { getAdminUsers, getSession, updateAdminUser } from '../../../services/auth';
 import BrandLogoWithVersion from '../../../shared/brand/BrandLogoWithVersion';
+import BrandNameWithTooltip from '../../../shared/brand/BrandNameWithTooltip';
 import {
   ACCOUNT_TYPES,
   CATEGORY_META,
@@ -621,7 +622,9 @@ export default function RateManagementPage() {
               alt="Logística Última Milla"
             />
             <div>
-              <h1><span className="rm-title-envio">Envío</span> <span className="rm-title-facil">Fácil</span></h1>
+              <BrandNameWithTooltip as="h1">
+                <span className="rm-title-envio">Envío</span> <span className="rm-title-facil">Fácil</span>
+              </BrandNameWithTooltip>
               <p>Administrador de Tarifas</p>
             </div>
           </div>
