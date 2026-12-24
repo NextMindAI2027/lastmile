@@ -1984,3 +1984,14 @@ html[data-theme="light"] .creation-request-page .floating-field:focus-within > .
     grid-template-columns: 1fr;
   }
 }
+
+.creation-request-page .trust-circle-modal .modal-body p {
+  margin: 0 0 10px;
+  line-height: 1.5;
+}
+.creation-request-page .trust-circle-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 18px;
+}

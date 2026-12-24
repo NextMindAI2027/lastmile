@@ -13,7 +13,8 @@ from sqlalchemy import create_engine, select
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from app.auth.models import AccountType, AppUser
+from app.alarms.models import SystemAlarm
+from app.auth.models import AccountType, AppUser, UserRegistrationLocation
 from app.auth.schemas import AuthenticatedUser
 from app.auth.security import get_current_user
 from app.chat.models import ChatMessageRecord
@@ -25,6 +26,7 @@ from app.commissions.models import (
     CommissionVasUsage,
 )
 from app.db.session import get_db
+from app.geo.models import GeolocationZone, UserGeolocationZone
 from app.locations.models import City, Country
 from app.main import app
 from app.rates.models import RateManagementSettings
@@ -96,6 +98,10 @@ class ShippingRouteEndpointTests(unittest.TestCase):
             Country.__table__,
             City.__table__,
             AppUser.__table__,
+            UserRegistrationLocation.__table__,
+            GeolocationZone.__table__,
+            UserGeolocationZone.__table__,
+            SystemAlarm.__table__,
             AddressRecord.__table__,
             ShipmentRecord.__table__,
             ShipmentContact.__table__,
@@ -1520,6 +1526,170 @@ class ShippingRouteEndpointTests(unittest.TestCase):
         self.assertEqual(2, route["total_packages"])
         self.assertEqual(1, geocode.call_count)
         self.assertEqual(2, store.call_count)
+
+    def _trust_shipment_payload(self) -> dict:
+        return {
+            "description": "Caja fuera de círculo de confianza",
+            "weight_kg": 2,
+            "origin_address": "Calle 1 # 2-3, Bogotá D.C., Cundinamarca",
+            "origin_address_data": {
+                "country_code": "CO",
+                "department": "Cundinamarca",
+                "city": "Bogota",
+                "address_line": "Calle 1 # 2-3",
+            },
+            "destination_address": "Calle 45 # 10-20, Medellín, Antioquia",
+            "destination_address_data": {
+                "country_code": "CO",
+                "department": "Antioquia",
+                "city": "Medellin",
+                "address_line": "Calle 45 # 10-20",
+            },
+            "origin_contact": "Remitente Ruta",
+            "origin_phone": "3001234567",
+            "destination_contact": "Destinatario Ruta",
+            "destination_phone": "3007654321",
+            "destination_email": "recipient@routecheck.test",
+            "declared_value": 150000,
+            "declared_value_currency": "COP",
+            "payment_timing": "contra_entrega",
+            "payment_method": "efectivo",
+        }
+
+    def test_recipient_outside_trust_zone_requires_confirmation_and_creates_alarm(self) -> None:
+        original = settings.validate_delivery_location
+        settings.validate_delivery_location = False
+        self.addCleanup(setattr, settings, "validate_delivery_location", original)
+        now = datetime.now(UTC)
+        zone_id = uuid4()
+        with self.Session() as db:
+            db.add(
+                GeolocationZone(
+                    id=zone_id,
+                    name="Zona Bogotá",
+                    filename="bogota.geojson",
+                    geometry_type="Polygon",
+                    geojson={
+                        "type": "Polygon",
+                        "coordinates": [[
+                            [-74.2, 4.5],
+                            [-73.9, 4.5],
+                            [-73.9, 4.8],
+                            [-74.2, 4.8],
+                            [-74.2, 4.5],
+                        ]],
+                    },
+                    created_by_id=SENDER_ID,
+                    created_at=now,
+                    updated_at=now,
+                )
+            )
+            db.add(
+                UserGeolocationZone(
+                    user_id=RECIPIENT_ID,
+                    zone_id=zone_id,
+                    assigned_at=now,
+                )
+            )
+            db.commit()
+        geocoded = SimpleNamespace(
+            latitude=6.250312,
+            longitude=-75.565123,
+            address="Calle 45 # 10-20, Medellín",
+            display_name="Calle 45 # 10-20, Medellín, Antioquia, Colombia",
+        )
+        payload = self._trust_shipment_payload()
+        with (
+            patch("app.geo.service.geocode_address", return_value=geocoded),
+            patch(
+                "app.geo.service.store_shipment_geofence",
+                return_value={"type": "Polygon", "coordinates": []},
+            ),
+        ):
+            self._as(SENDER)
+            blocked = self.client.post("/api/v1/shipments", json=payload)
+        self.assertEqual(409, blocked.status_code, blocked.text)
+        self.assertEqual(
+            "El destinatario del envío, no esta dentro dentro de la zona del círculo de confianza. "
+            "¿Desea crear el envío de todos modos?",
+            blocked.json()["detail"],
+        )
+        with self.Session() as db:
+            self.assertEqual(0, len(list(db.scalars(select(ShipmentRecord)))))
+            self.assertEqual(0, len(list(db.scalars(select(SystemAlarm)))))
+
+        confirmed_payload = {**payload, "confirm_outside_trust_circle": True}
+        with (
+            patch("app.geo.service.geocode_address", return_value=geocoded),
+            patch(
+                "app.geo.service.store_shipment_geofence",
+                return_value={"type": "Polygon", "coordinates": []},
+            ),
+        ):
+            self._as(SENDER)
+            created = self.client.post("/api/v1/shipments", json=confirmed_payload)
+        self.assertEqual(201, created.status_code, created.text)
+        with self.Session() as db:
+            alarms = list(db.scalars(select(SystemAlarm)))
+            self.assertEqual(1, len(alarms))
+            self.assertEqual("Alta", alarms[0].priority)
+            self.assertEqual("recipient_outside_geolocation_zone", alarms[0].alarm_type)
+            self.assertEqual(str(created.json()["id"]), str(alarms[0].shipment_id))
+
+    def test_recipient_inside_trust_zone_creates_without_confirmation_or_alarm(self) -> None:
+        original = settings.validate_delivery_location
+        settings.validate_delivery_location = False
+        self.addCleanup(setattr, settings, "validate_delivery_location", original)
+        now = datetime.now(UTC)
+        zone_id = uuid4()
+        with self.Session() as db:
+            db.add(
+                GeolocationZone(
+                    id=zone_id,
+                    name="Zona Medellín",
+                    filename="medellin.geojson",
+                    geometry_type="Polygon",
+                    geojson={
+                        "type": "Polygon",
+                        "coordinates": [[
+                            [-75.7, 6.1],
+                            [-75.4, 6.1],
+                            [-75.4, 6.4],
+                            [-75.7, 6.4],
+                            [-75.7, 6.1],
+                        ]],
+                    },
+                    created_by_id=SENDER_ID,
+                    created_at=now,
+                    updated_at=now,
+                )
+            )
+            db.add(
+                UserGeolocationZone(
+                    user_id=RECIPIENT_ID,
+                    zone_id=zone_id,
+                    assigned_at=now,
+                )
+            )
+            db.commit()
+        geocoded = SimpleNamespace(
+            latitude=6.250312,
+            longitude=-75.565123,
+            address="Calle 45 # 10-20, Medellín",
+            display_name="Calle 45 # 10-20, Medellín, Antioquia, Colombia",
+        )
+        with (
+            patch("app.geo.service.geocode_address", return_value=geocoded),
+            patch(
+                "app.geo.service.store_shipment_geofence",
+                return_value={"type": "Polygon", "coordinates": []},
+            ),
+        ):
+            self._as(SENDER)
+            created = self.client.post("/api/v1/shipments", json=self._trust_shipment_payload())
+        self.assertEqual(201, created.status_code, created.text)
+        with self.Session() as db:
+            self.assertEqual(0, len(list(db.scalars(select(SystemAlarm)))))
 
     def test_single_shipment_creation_creates_geofence_when_enabled(self) -> None:
         original = settings.validate_delivery_location

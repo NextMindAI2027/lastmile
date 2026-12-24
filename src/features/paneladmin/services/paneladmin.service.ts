@@ -10,6 +10,7 @@ import {
   getAdminNodes,
   getAdminProfiles,
   getAdminSummary,
+  getAdminSystemAlarms,
   getAdminUser,
   getAdminUsers,
   getAdminVersionHistory,
@@ -26,6 +27,7 @@ import {
   type AdminNode,
   type AdminProfile,
   type AdminSummary,
+  type AdminSystemAlarm,
   type AdminUser,
   type AdminUserCreateInput,
   type AdminUserUpdateInput,
@@ -78,6 +80,9 @@ export const paneladminService = {
   },
   getVersionHistory(session: AuthSession): Promise<AdminVersionHistoryItem[]> {
     return getAdminVersionHistory(session, 100);
+  },
+  getSystemAlarms(session: AuthSession): Promise<AdminSystemAlarm[]> {
+    return getAdminSystemAlarms(session, 100);
   },
   getNodes(session: AuthSession): Promise<AdminNode[]> {
     return getAdminNodes(session, 100);

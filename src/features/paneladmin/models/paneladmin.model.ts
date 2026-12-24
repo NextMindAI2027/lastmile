@@ -18,6 +18,7 @@ export type PanelAdminView =
   | 'incident-support'
   | 'support'
   | 'geoeasy-test'
+  | 'alarms'
   | 'transactions'
   | 'nodes'
   | 'version-history'

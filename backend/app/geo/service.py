@@ -415,6 +415,41 @@ def point_in_local_polygon(
     return _point_in_geojson_polygon(float(longitude), float(latitude), polygon)
 
 
+def distance_meters(
+    latitude_a: float,
+    longitude_a: float,
+    latitude_b: float,
+    longitude_b: float,
+) -> float:
+    """Distancia geodésica aproximada (haversine) en metros."""
+    earth_radius_m = 6_371_000.0
+    lat_a = math.radians(float(latitude_a))
+    lat_b = math.radians(float(latitude_b))
+    delta_lat = lat_b - lat_a
+    delta_lon = math.radians(float(longitude_b) - float(longitude_a))
+    haversine = (
+        math.sin(delta_lat / 2) ** 2
+        + math.cos(lat_a) * math.cos(lat_b) * math.sin(delta_lon / 2) ** 2
+    )
+    return 2 * earth_radius_m * math.asin(min(1.0, math.sqrt(haversine)))
+
+
+def is_point_within_trust_circle(
+    center_latitude: float,
+    center_longitude: float,
+    latitude: float,
+    longitude: float,
+    radius_m: float = DEFAULT_GEOFENCE_RADIUS_METERS,
+) -> bool:
+    """Comprueba si un punto está dentro del radio del círculo de confianza."""
+    return distance_meters(
+        center_latitude,
+        center_longitude,
+        latitude,
+        longitude,
+    ) <= max(0.0, float(radius_m))
+
+
 def _store_geolocation_zone_geometry(db: Session, zone: GeolocationZone) -> None:
     try:
         bind = db.get_bind()

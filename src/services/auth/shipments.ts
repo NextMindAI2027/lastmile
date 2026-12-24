@@ -688,6 +688,17 @@ export async function updateAdminUserNotificationPreferences(
   return (await response.json()) as NotificationPreferencesDto;
 }
 
+export const RECIPIENT_OUTSIDE_TRUST_CIRCLE_MESSAGE =
+  'El destinatario del envío, no esta dentro dentro de la zona del círculo de confianza.';
+export const RECIPIENT_OUTSIDE_TRUST_CIRCLE_QUESTION = '¿Desea crear el envío de todos modos?';
+
+export class RecipientOutsideTrustCircleError extends Error {
+  constructor(detail?: string) {
+    super(detail || `${RECIPIENT_OUTSIDE_TRUST_CIRCLE_MESSAGE} ${RECIPIENT_OUTSIDE_TRUST_CIRCLE_QUESTION}`);
+    this.name = 'RecipientOutsideTrustCircleError';
+  }
+}
+
 export async function createShipment(
   session: AuthSession,
   payload: ShipmentCreatePayload,
@@ -700,6 +711,19 @@ export async function createShipment(
     },
     body: JSON.stringify(payload),
   });
+  if (response.status === 409) {
+    let detail = '';
+    try {
+      const body = (await response.clone().json()) as { detail?: unknown };
+      if (typeof body.detail === 'string') detail = body.detail;
+    } catch {
+      detail = '';
+    }
+    if (/c[ií]rculo de confianza/i.test(detail)) {
+      throw new RecipientOutsideTrustCircleError(detail);
+    }
+    throw new Error(detail || (await getErrorMessage(response)));
+  }
   if (!response.ok) throw new Error(await getErrorMessage(response));
   const shipment = (await response.json()) as VisibleShipment;
   shipment.idempotent_replay = response.headers.get('Idempotency-Replayed') === 'true';

@@ -10,6 +10,7 @@ import {
   type AdminFinanceDashboard,
   type AdminNode,
   type AdminSummary,
+  type AdminSystemAlarm,
   type AdminUser,
   type AdminVersionHistoryItem,
   type AuthSession,
@@ -36,6 +37,7 @@ import PanelAdminTopbar from '../components/PanelAdminTopbar';
 import AdminSettingsView from '../components/AdminSettingsView';
 import AdminTransactionsView from '../components/AdminTransactionsView';
 import AdminUsersView from '../components/AdminUsersView';
+import AdminAlarmsView from '../components/AdminAlarmsView';
 import AdminVersionHistoryView from '../components/AdminVersionHistoryView';
 import TestGeoEasy from '../components/TestGeoEasy';
 import NextMindLogo from '../../../shared/brand/NextMindLogo';
@@ -86,6 +88,7 @@ function PanelAdminContent({ session, embedded }: { session: AuthSession; embedd
   const eventsRequest = useRef(0);
   const nodesRequest = useRef(0);
   const versionHistoryRequest = useRef(0);
+  const alarmsRequest = useRef(0);
   const usersViewActive = useRef(false);
   const chargesViewActive = useRef(false);
   const selectedChargeShipmentRef = useRef<string | null>(null);
@@ -142,6 +145,10 @@ function PanelAdminContent({ session, embedded }: { session: AuthSession; embedd
   const [versionHistory, setVersionHistory] = useState<AdminVersionHistoryItem[]>([]);
   const [versionHistoryLoading, setVersionHistoryLoading] = useState(false);
   const [versionHistoryError, setVersionHistoryError] = useState<string | null>(null);
+
+  const [alarms, setAlarms] = useState<AdminSystemAlarm[]>([]);
+  const [alarmsLoading, setAlarmsLoading] = useState(false);
+  const [alarmsError, setAlarmsError] = useState<string | null>(null);
 
   const userName = String(session.user.name || 'Administrador');
 
@@ -344,6 +351,25 @@ function PanelAdminContent({ session, embedded }: { session: AuthSession; embedd
     }
   }, [session]);
 
+  const loadAlarms = useCallback(async () => {
+    const requestId = ++alarmsRequest.current;
+    setAlarmsLoading(true);
+    setAlarmsError(null);
+    try {
+      const data = await paneladminService.getSystemAlarms(session);
+      if (!mounted.current || requestId !== alarmsRequest.current) return;
+      setAlarms(Array.isArray(data) ? data : []);
+    } catch (error) {
+      if (!mounted.current || requestId !== alarmsRequest.current) return;
+      setAlarms([]);
+      setAlarmsError(errorMessage(error, 'No fue posible cargar las alarmas del sistema'));
+    } finally {
+      if (mounted.current && requestId === alarmsRequest.current) {
+        setAlarmsLoading(false);
+      }
+    }
+  }, [session]);
+
   const loadNodes = useCallback(async (silent = false) => {
     const requestId = ++nodesRequest.current;
     setNodesLoading(true);
@@ -433,8 +459,10 @@ function PanelAdminContent({ session, embedded }: { session: AuthSession; embedd
     else if (target === 'transactions') void loadEvents();
     else if (target === 'nodes') void loadNodes(false);
     else if (target === 'version-history') void loadVersionHistory();
+    else if (target === 'alarms') void loadAlarms();
   }, [
     chargeQuery,
+    loadAlarms,
     loadBlockedCarriers,
     loadChargeShipments,
     loadEvents,
@@ -455,6 +483,18 @@ function PanelAdminContent({ session, embedded }: { session: AuthSession; embedd
 
   const refreshDashboard = async () => {
     setRefreshing(true);
+    if (view === 'alarms') {
+      showToast('Actualizando alarmas del sistema...', 'info');
+      try {
+        await loadAlarms();
+      } finally {
+        if (mounted.current) {
+          setRefreshing(false);
+          showToast('✅ Alarmas del sistema actualizadas', 'success');
+        }
+      }
+      return;
+    }
     if (view === 'version-history') {
       showToast('Actualizando historial de versiones...', 'info');
       try {
@@ -647,6 +687,19 @@ function PanelAdminContent({ session, embedded }: { session: AuthSession; embedd
           event.actor_name || event.actor_id || '',
           event.actor_role ? roleLabel(event.actor_role) : '',
           event.version,
+        ]),
+      ]);
+    } else if (view === 'alarms') {
+      downloadCsv(`admin-alarmas-${stamp}.csv`, [
+        ['Fecha', 'Prioridad', 'Tipo', 'Título', 'Descripción', 'Envío', 'Detalles'],
+        ...alarms.map(item => [
+          item.created_at || '',
+          item.priority,
+          item.alarm_type,
+          item.title,
+          item.description,
+          item.shipment_code || item.shipment_id || '',
+          JSON.stringify(item.details || {}),
         ]),
       ]);
     } else if (view === 'version-history') {
@@ -902,6 +955,15 @@ function PanelAdminContent({ session, embedded }: { session: AuthSession; embedd
             {view === 'support' && (
               <SupportAdmin session={session} onNotify={showToast} />
             )}
+          </section>
+
+          <section className="admin-view" data-admin-view="alarms" hidden={view !== 'alarms'}>
+            <AdminAlarmsView
+              items={alarms}
+              loading={alarmsLoading}
+              error={alarmsError}
+              onRefresh={() => void loadAlarms()}
+            />
           </section>
 
           <section className="admin-view" data-admin-view="geoeasy-test" hidden={view !== 'geoeasy-test'}>

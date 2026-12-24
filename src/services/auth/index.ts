@@ -147,6 +147,7 @@ export interface ShipmentCreatePayload {
   payment_provider?: 'nequi' | 'daviplata' | 'otros' | null;
   payment_observation?: string;
   preferred_carrier_id?: string | null;
+  confirm_outside_trust_circle?: boolean;
 }
 
 export type ShipmentAttachmentKind = 'remision' | 'factura' | 'nota_credito' | 'otro' | 'firma' | 'foto' | 'foto_recogida';

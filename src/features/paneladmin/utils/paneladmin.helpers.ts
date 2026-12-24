@@ -18,6 +18,10 @@ export const VIEW_META: Record<PanelAdminView, PanelAdminViewMeta> = {
     title: 'GeoEasy',
     subtitle: 'Pruebas manuales de geocodificación, geocercas y validación de ubicaciones',
   },
+  alarms: {
+    title: 'Alarmas',
+    subtitle: 'Alarmas del sistema generadas durante el proceso de envío',
+  },
   metrics: {
     title: '📈 Métricas',
     subtitle: 'Análisis de transiciones, tiempos, entregas y calificaciones',

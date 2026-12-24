@@ -1,19 +1,26 @@
 from datetime import date, datetime, time, timedelta, timezone
 from decimal import Decimal
 from pathlib import Path
+from typing import Any
 from uuid import UUID, uuid4
 
 import json
 import hashlib
+import logging
 import re
 
 from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, Query, Response, UploadFile, status
 from fastapi.responses import FileResponse
-from sqlalchemy import func, or_, select, update
+from sqlalchemy import func, inspect, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.auth.models import AppUser
+from app.alarms.service import (
+    ALARM_PRIORITY_HIGH,
+    ALARM_TYPE_RECIPIENT_OUTSIDE_ZONE,
+    create_system_alarm,
+)
+from app.auth.models import AppUser, UserRegistrationLocation
 from app.auth.photos import user_photo_file
 from app.auth.schemas import AuthenticatedUser
 from app.auth.security import get_current_user
@@ -89,8 +96,50 @@ from app.vehicles.schemas import CarrierVehicleOut
 router = APIRouter(prefix="/shipments", tags=["envíos"])
 bids_router = APIRouter(prefix="/bids", tags=["pujas"])
 
+logger = logging.getLogger(__name__)
 EMAIL_PATTERN = re.compile(r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
 TRANSPORTER_ASSIGNED_CHAT_MESSAGE = "Se ha asignado el transportador al envío"
+TRUST_CIRCLE_OUTSIDE_DETAIL = (
+    "El destinatario del envío, no esta dentro dentro de la zona del círculo de confianza. "
+    "¿Desea crear el envío de todos modos?"
+)
+
+
+def _table_exists(db: Session, table_name: str) -> bool:
+    try:
+        return inspect(db.connection()).has_table(table_name)
+    except Exception:
+        return False
+
+
+def _recipient_trust_zone_data(
+    db: Session,
+    recipient_id: UUID,
+) -> tuple[list[Any], UserRegistrationLocation | None]:
+    zones: list[Any] = []
+    if _table_exists(db, "geolocationzone") and _table_exists(db, "user_geolocation_zones"):
+        try:
+            zones = geo_service.get_user_geolocation_zones(db, recipient_id)
+        except Exception:
+            logger.exception("No fue posible consultar zonas del destinatario %s", recipient_id)
+            zones = []
+    if zones:
+        return zones, None
+    location = None
+    if _table_exists(db, "userRegistrationLocation"):
+        try:
+            location = db.scalar(
+                select(UserRegistrationLocation).where(
+                    UserRegistrationLocation.user_id == recipient_id
+                )
+            )
+        except Exception:
+            logger.exception(
+                "No fue posible consultar la ubicación de registro del destinatario %s",
+                recipient_id,
+            )
+            location = None
+    return zones, location
 
 
 def _normalize_idempotency_key(value: str | None) -> str | None:
@@ -147,6 +196,7 @@ def _shipment_creation_fingerprint(command: ShipmentCreateCommand) -> str:
             payload[key] = str(value)
         elif isinstance(value, str):
             payload[key] = value.strip()
+    payload.pop("confirm_outside_trust_circle", None)
     payload["destination_email"] = payload["destination_email"].lower()
     payload["declared_value_currency"] = payload["declared_value_currency"].upper()
     serialized = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
@@ -2285,6 +2335,7 @@ def create_shipment(
     )
 
     recipient_id = None
+    recipient: AppUser | None = None
     recipient_email = command.destination_email.strip().lower()
     if recipient_email:
         recipient = db.scalar(
@@ -2309,16 +2360,53 @@ def create_shipment(
         address_line=command.destination_address_data.address_line,
         country_code=command.destination_address_data.country_code,
     )
+    recipient_zones: list[Any] = []
+    recipient_location: UserRegistrationLocation | None = None
+    if recipient is not None:
+        recipient_zones, recipient_location = _recipient_trust_zone_data(db, recipient.id)
+
     geofence_center: tuple[float, float] | None = None
-    if settings.validate_delivery_location:
+    needs_destination_center = (
+        settings.validate_delivery_location
+        or bool(recipient_zones)
+        or recipient_location is not None
+    )
+    if needs_destination_center:
         try:
             geocoded = geo_service.geocode_address(destination_address.formatted_address)
+            geofence_center = (geocoded.latitude, geocoded.longitude)
         except geo_service.GeoEasyError as exc:
-            raise HTTPException(
-                status_code=exc.status_code,
-                detail=f"No se pudo crear la geocerca de entrega: {exc.detail}",
-            ) from exc
-        geofence_center = (geocoded.latitude, geocoded.longitude)
+            if settings.validate_delivery_location:
+                raise HTTPException(
+                    status_code=exc.status_code,
+                    detail=f"No se pudo crear la geocerca de entrega: {exc.detail}",
+                ) from exc
+            logger.warning(
+                "No fue posible geocodificar el destino para validar el círculo de confianza: %s",
+                exc.detail,
+            )
+
+    recipient_outside_trust_circle = False
+    if recipient is not None and geofence_center is not None:
+        center_latitude, center_longitude = geofence_center
+        if recipient_zones:
+            recipient_outside_trust_circle = not any(
+                geo_service.point_in_local_polygon(
+                    zone.geojson or {},
+                    center_latitude,
+                    center_longitude,
+                )
+                for zone in recipient_zones
+            )
+        elif recipient_location is not None:
+            recipient_outside_trust_circle = not geo_service.is_point_within_trust_circle(
+                float(recipient_location.latitude),
+                float(recipient_location.longitude),
+                center_latitude,
+                center_longitude,
+            )
+    if recipient_outside_trust_circle and not command.confirm_outside_trust_circle:
+        raise HTTPException(status_code=409, detail=TRUST_CIRCLE_OUTSIDE_DETAIL)
 
     record = ShipmentRecord(
         id=uuid4(),
@@ -2397,6 +2485,28 @@ def create_shipment(
                     status_code=exc.status_code,
                     detail=f"No se pudo crear la geocerca de entrega: {exc.detail}",
                 ) from exc
+        if recipient_outside_trust_circle and recipient is not None:
+            shipment_code = str(record.id).split("-", 1)[0].upper()
+            create_system_alarm(
+                db,
+                priority=ALARM_PRIORITY_HIGH,
+                alarm_type=ALARM_TYPE_RECIPIENT_OUTSIDE_ZONE,
+                title=f"Destinatario fuera de zona de geolocalización · envío {shipment_code}",
+                description=(
+                    "El destinatario del envío no está dentro de la zona del círculo de confianza."
+                ),
+                shipment_id=record.id,
+                details={
+                    "recipient_id": str(recipient.id),
+                    "recipient_name": recipient.name,
+                    "recipient_email": recipient.email,
+                    "destination_address": destination_address.formatted_address,
+                    "destination_latitude": geofence_center[0] if geofence_center else None,
+                    "destination_longitude": geofence_center[1] if geofence_center else None,
+                    "zone_names": [zone.name for zone in recipient_zones],
+                },
+                created_at=now,
+            )
         db.add(
             ShipmentStatusHistory(
                 id=uuid4(),

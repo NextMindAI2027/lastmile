@@ -31,6 +31,9 @@ import { creacionsolicitudentregaService } from '../services/creacionsolicituden
 import {
   clearSession,
   getSession,
+  RECIPIENT_OUTSIDE_TRUST_CIRCLE_MESSAGE,
+  RECIPIENT_OUTSIDE_TRUST_CIRCLE_QUESTION,
+  RecipientOutsideTrustCircleError,
   type CarrierOption,
   type ShipmentAddressInput,
   type ShipmentAttachmentUpload,
@@ -380,6 +383,11 @@ export default function CreacionSolicitudEntregaPage({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [createdShipment, setCreatedShipment] = useState<VisibleShipment | null>(null);
   const [confirmationOpen, setConfirmationOpen] = useState(false);
+  const [trustCircleOpen, setTrustCircleOpen] = useState(false);
+  const pendingTrustCircleRef = useRef<{
+    payload: ShipmentCreatePayload;
+    attachments: ShipmentAttachmentUpload[];
+  } | null>(null);
 
   const isCargo = variant === 'carga';
   const packageSingular = isCargo ? 'la carga' : 'el paquete';
@@ -891,6 +899,15 @@ export default function CreacionSolicitudEntregaPage({
 
     const attachments: ShipmentAttachmentUpload[] = uploadFilesRef.current?.getAttachments() ?? [];
 
+    await submitShipmentPayload(payload, attachments, false);
+  };
+
+  const submitShipmentPayload = async (
+    payload: ShipmentCreatePayload,
+    attachments: ShipmentAttachmentUpload[],
+    confirmOutsideTrustCircle: boolean,
+  ) => {
+    if (isSubmitting) return;
     setIsSubmitting(true);
     try {
       const session = getSession();
@@ -899,7 +916,10 @@ export default function CreacionSolicitudEntregaPage({
         throw new Error('Tu sesión ha expirado. Inicia sesión nuevamente.');
       }
 
-      const created = await creacionsolicitudentregaService.createWithAttachments(session, payload, attachments);
+      const requestPayload: ShipmentCreatePayload = confirmOutsideTrustCircle
+        ? { ...payload, confirm_outside_trust_circle: true }
+        : payload;
+      const created = await creacionsolicitudentregaService.createWithAttachments(session, requestPayload, attachments);
       if (!created.idempotent_replay) playLienzoSound();
       setCreatedShipment(created);
       setConfirmationOpen(true);
@@ -911,6 +931,11 @@ export default function CreacionSolicitudEntregaPage({
         showToast('El envío quedó marcado como “Receptor no registrado”; el transportista deberá entregarlo a un tercero.', 'info');
       }
     } catch (cause) {
+      if (cause instanceof RecipientOutsideTrustCircleError) {
+        pendingTrustCircleRef.current = { payload, attachments };
+        setTrustCircleOpen(true);
+        return;
+      }
       const message = cause instanceof Error ? cause.message : 'No fue posible crear la solicitud';
       if (/sesión|token|autenticación|401/i.test(message)) {
         clearSession();
@@ -920,6 +945,19 @@ export default function CreacionSolicitudEntregaPage({
     } finally {
       setIsSubmitting(false);
     }
+  };
+
+  const cancelTrustCircle = () => {
+    pendingTrustCircleRef.current = null;
+    setTrustCircleOpen(false);
+  };
+
+  const confirmTrustCircle = async () => {
+    const pending = pendingTrustCircleRef.current;
+    pendingTrustCircleRef.current = null;
+    setTrustCircleOpen(false);
+    if (!pending) return;
+    await submitShipmentPayload(pending.payload, pending.attachments, true);
   };
 
   const copyShipmentNumber = async () => {
@@ -1131,6 +1169,54 @@ export default function CreacionSolicitudEntregaPage({
             <p id="weightLimitMessage">
               Paquetes de más de 32 Kg, son considerados como carga, ya no se califican como paquetería, utilice la opción de carga para un viaje.
             </p>
+          </div>
+        </div>
+      </div>
+
+      <div
+        className={`modal-overlay${trustCircleOpen ? ' active' : ''}`}
+        id="trustCircleOverlay"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="trustCircleTitle"
+        aria-hidden={!trustCircleOpen}
+        onClick={event => {
+          if (event.target === event.currentTarget) cancelTrustCircle();
+        }}
+      >
+        <div className="modal warning-modal trust-circle-modal">
+          <div className="modal-header">
+            <h3 id="trustCircleTitle">
+              <WarningIcon />
+              Círculo de confianza
+            </h3>
+            <button
+              type="button"
+              className="modal-close"
+              id="trustCircleClose"
+              aria-label="Cerrar aviso de círculo de confianza"
+              onClick={cancelTrustCircle}
+            >
+              <CloseIcon />
+            </button>
+          </div>
+          <div className="modal-body">
+            <p id="trustCircleMessage">{RECIPIENT_OUTSIDE_TRUST_CIRCLE_MESSAGE}</p>
+            <p id="trustCircleQuestion">{RECIPIENT_OUTSIDE_TRUST_CIRCLE_QUESTION}</p>
+            <div className="confirmation-actions trust-circle-actions">
+              <button type="button" className="btn btn-secondary" id="trustCircleCancelBtn" onClick={cancelTrustCircle}>
+                No, cancelar
+              </button>
+              <button
+                type="button"
+                className="btn btn-primary"
+                id="trustCircleConfirmBtn"
+                onClick={() => void confirmTrustCircle()}
+                disabled={isSubmitting}
+              >
+                Sí, crear envío
+              </button>
+            </div>
           </div>
         </div>
       </div>

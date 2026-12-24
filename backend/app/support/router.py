@@ -7,6 +7,8 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
+from app.alarms.schemas import SystemAlarmOut
+from app.alarms.service import list_system_alarms
 from app.auth.models import AppUser
 from app.auth.schemas import AuthenticatedUser
 from app.auth.security import get_current_user, normalize_role
@@ -135,6 +137,34 @@ def get_support_admin_settings(
 ) -> SupportSettingsRead:
     _require_support_admin(user)
     return get_support_settings(db)
+
+
+@admin_router.get("/alarms", response_model=list[SystemAlarmOut])
+def list_support_admin_alarms(
+    limit: int = Query(default=100, ge=1, le=300),
+    user: AuthenticatedUser = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> list[SystemAlarmOut]:
+    _require_support_admin(user)
+    alarms = list_system_alarms(db, limit=limit)
+    return [
+        SystemAlarmOut(
+            id=str(alarm.id),
+            priority=alarm.priority,
+            alarm_type=alarm.alarm_type,
+            title=alarm.title,
+            description=alarm.description or "",
+            shipment_id=str(alarm.shipment_id) if alarm.shipment_id else None,
+            shipment_code=(
+                str(alarm.shipment_id).split("-", 1)[0].upper()
+                if alarm.shipment_id
+                else None
+            ),
+            details=alarm.details or {},
+            created_at=alarm.created_at,
+        )
+        for alarm in alarms
+    ]
 
 
 @admin_router.put("/settings", response_model=SupportSettingsRead)

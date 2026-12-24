@@ -10,6 +10,7 @@ from sqlalchemy import create_engine, select
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
+from app.alarms.models import SystemAlarm
 from app.auth.models import AppUser
 from app.chat.models import ChatMessageRecord
 from app.core.config import settings
@@ -28,6 +29,7 @@ class DeliveryGeofenceAlertTests(unittest.TestCase):
         for table in (
             AppUser.__table__,
             ShipmentRecord.__table__,
+            SystemAlarm.__table__,
             ChatMessageRecord.__table__,
             SupportSettings.__table__,
         ):
@@ -151,6 +153,11 @@ class DeliveryGeofenceAlertTests(unittest.TestCase):
             self.assertEqual(1, len(messages))
             self.assertIn("La ubicación de entrega no coincide, valide.", messages[0].body)
             self.assertIn("4.650000", messages[0].body)
+            alarms = list(db.scalars(select(SystemAlarm)))
+            self.assertEqual(1, len(alarms))
+            self.assertEqual("Urgente", alarms[0].priority)
+            self.assertEqual("delivery_outside_geofence", alarms[0].alarm_type)
+            self.assertEqual(self.shipment_id, alarms[0].shipment_id)
 
     def test_inside_geofence_does_not_alert_or_change_chat(self) -> None:
         settings.validate_delivery_location = True
@@ -179,6 +186,7 @@ class DeliveryGeofenceAlertTests(unittest.TestCase):
         self.assertTrue(inside)
         send_email.assert_not_called()
         with self.Session() as db:
+            self.assertEqual(0, len(list(db.scalars(select(SystemAlarm)))))
             count = len(
                 list(
                     db.scalars(

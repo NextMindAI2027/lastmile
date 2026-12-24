@@ -9,6 +9,11 @@ from uuid import UUID
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.alarms.service import (
+    ALARM_PRIORITY_URGENT,
+    ALARM_TYPE_DELIVERY_OUTSIDE_GEOFENCE,
+    create_system_alarm,
+)
 from app.auth.models import AppUser
 from app.core.config import settings
 from app.core.timezone import to_local
@@ -182,6 +187,26 @@ def validate_delivery_geofence(
         return True
 
     attempted_at = datetime.now(timezone.utc)
+    code = str(shipment.id).split("-", 1)[0].upper()
+    create_system_alarm(
+        db,
+        priority=ALARM_PRIORITY_URGENT,
+        alarm_type=ALARM_TYPE_DELIVERY_OUTSIDE_GEOFENCE,
+        title=f"Entrega fuera de geocerca · envío {code}",
+        description=reason or "La ubicación de entrega no está dentro de la geocerca del envío.",
+        shipment_id=shipment.id,
+        details={
+            "latitude": latitude,
+            "longitude": longitude,
+            "accuracy_m": accuracy_m,
+            "actor_id": str(actor_id) if actor_id else None,
+            "actor_name": actor_name,
+            "reason": reason,
+            "address": address,
+        },
+        created_at=attempted_at,
+        commit=True,
+    )
     try:
         add_geofence_mismatch_chat_message(
             db,

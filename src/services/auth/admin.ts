@@ -53,6 +53,18 @@ export interface AdminSummary {
 
 export type AdminVersionChangeType = 'MAJOR' | 'MINOR' | 'PATCH';
 
+export interface AdminSystemAlarm {
+  id: string;
+  priority: 'Urgente' | 'Alta' | 'Media' | 'Baja' | string;
+  alarm_type: string;
+  title: string;
+  description: string;
+  shipment_id: string | null;
+  shipment_code: string | null;
+  details: Record<string, unknown>;
+  created_at: string;
+}
+
 export interface AdminVersionHistoryItem {
   id: number;
   version: string;
@@ -342,6 +354,17 @@ export async function getAdminVersionHistory(
   });
   if (!response.ok) throw new Error(await getErrorMessage(response));
   return (await response.json()) as AdminVersionHistoryItem[];
+}
+
+export async function getAdminSystemAlarms(
+  session: AuthSession,
+  limit = 100,
+): Promise<AdminSystemAlarm[]> {
+  const response = await apiFetch(`${API_BASE_URL}/admin/support/alarms?limit=${limit}`, {
+    headers: { Authorization: `Bearer ${session.access_token}` },
+  });
+  if (!response.ok) throw new Error(await getErrorMessage(response));
+  return (await response.json()) as AdminSystemAlarm[];
 }
 
 export async function getAdminNodes(session: AuthSession, limit = 100): Promise<AdminNode[]> {

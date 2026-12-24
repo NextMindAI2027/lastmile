@@ -389,6 +389,7 @@ class ShipmentCreateCommand(BaseModel):
     payment_provider: Literal["nequi", "daviplata", "otros"] | None = None
     payment_observation: str = Field(default="", max_length=1000)
     preferred_carrier_id: UUID | None = None
+    confirm_outside_trust_circle: bool = False
 
     @model_validator(mode="after")
     def validate_payment_provider(self):

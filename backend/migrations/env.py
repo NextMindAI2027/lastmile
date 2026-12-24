@@ -5,6 +5,7 @@ from alembic import context
 from sqlalchemy import engine_from_config, pool
 
 from app.admin import version_history as admin_version_history_models  # noqa: F401 - registra historial de versiones
+from app.alarms import models as alarm_models  # noqa: F401 - registra alarmas del sistema
 from app.auth import models as auth_models  # noqa: F401 - registra metadata de usuarios
 from app.chat import models as chat_models  # noqa: F401 - registra metadata de chat
 from app.commissions import models as commission_models  # noqa: F401 - registra cuentas y liquidaciones de comisiones
