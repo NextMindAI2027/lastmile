@@ -2,9 +2,11 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 import threading
 import time
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 from uuid import UUID
 
@@ -23,6 +25,7 @@ from sqlalchemy.orm import Session
 logger = logging.getLogger(__name__)
 
 DEFAULT_GEOFENCE_RADIUS_METERS = 200.0
+PROJECT_ROOT = Path(__file__).resolve().parents[3]
 NOMINATIM_USER_AGENT = "EnvioFacil-geoEasy/1.0 (https://enviofacil.tech)"
 NOMINATIM_TIMEOUT_SECONDS = 10.0
 _NOMINATIM_MIN_INTERVAL_SECONDS = 1.0
@@ -48,6 +51,10 @@ class GeoEasyServiceError(GeoEasyError):
 
 class GeoEasyGeofenceError(GeoEasyError):
     status_code = 500
+
+
+class GeoEasyLocalPolygonError(GeoEasyError):
+    status_code = 422
 
 
 @dataclass(frozen=True, slots=True)
@@ -119,6 +126,145 @@ def geocode_address(address: str) -> GeocodeResult:
         latitude=float(location.latitude),
         longitude=float(location.longitude),
     )
+
+
+def _resolve_local_geojson_path(file_path: str | Path) -> Path:
+    if not isinstance(file_path, (str, Path)):
+        raise GeoEasyLocalPolygonError(
+            "El polígono local debe recibir una ruta de archivo .geojson"
+        )
+    raw_path = Path(file_path)
+    if raw_path.suffix.lower() != ".geojson":
+        raise GeoEasyLocalPolygonError(
+            "El archivo del polígono local debe tener extensión .geojson"
+        )
+    candidates = [raw_path] if raw_path.is_absolute() else [PROJECT_ROOT / raw_path, raw_path]
+    for candidate in candidates:
+        if candidate.is_file():
+            return candidate.resolve()
+    raise GeoEasyLocalPolygonError(f"No se encontró el archivo GeoJSON: {file_path}")
+
+
+def _normalize_geojson_position(position: Any) -> list[float]:
+    if not isinstance(position, (list, tuple)) or len(position) < 2:
+        raise GeoEasyLocalPolygonError(
+            "Cada posición del polígono debe incluir longitud y latitud"
+        )
+    longitude, latitude = position[0], position[1]
+    for value in (longitude, latitude):
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise GeoEasyLocalPolygonError(
+                "Las coordenadas del polígono deben ser números"
+            )
+        if not math.isfinite(float(value)):
+            raise GeoEasyLocalPolygonError(
+                "Las coordenadas del polígono deben ser finitas"
+            )
+    longitude = float(longitude)
+    latitude = float(latitude)
+    if not -180.0 <= longitude <= 180.0:
+        raise GeoEasyLocalPolygonError(
+            "La longitud del polígono debe estar entre -180 y 180"
+        )
+    if not -90.0 <= latitude <= 90.0:
+        raise GeoEasyLocalPolygonError(
+            "La latitud del polígono debe estar entre -90 y 90"
+        )
+    return [longitude, latitude]
+
+
+def _normalize_geojson_ring(ring: Any) -> list[list[float]]:
+    if not isinstance(ring, (list, tuple)) or len(ring) < 3:
+        raise GeoEasyLocalPolygonError(
+            "Cada anillo del polígono debe tener al menos 3 posiciones"
+        )
+    positions = [_normalize_geojson_position(position) for position in ring]
+    if positions[0] != positions[-1]:
+        positions.append(list(positions[0]))
+    if len(positions) < 4:
+        raise GeoEasyLocalPolygonError(
+            "Cada anillo del polígono debe tener al menos 3 posiciones distintas"
+        )
+    return positions
+
+
+def _normalize_geojson_polygon(coordinates: Any) -> list[list[list[float]]]:
+    if not isinstance(coordinates, (list, tuple)) or not coordinates:
+        raise GeoEasyLocalPolygonError(
+            "El polígono debe contener al menos un anillo de coordenadas"
+        )
+    return [_normalize_geojson_ring(ring) for ring in coordinates]
+
+
+def _extract_geojson_polygons(payload: Any) -> list[list[list[list[float]]]]:
+    if not isinstance(payload, dict):
+        raise GeoEasyLocalPolygonError("El archivo GeoJSON debe contener un objeto")
+    geometry_type = payload.get("type")
+    if geometry_type == "FeatureCollection":
+        features = payload.get("features")
+        if not isinstance(features, list) or not features:
+            raise GeoEasyLocalPolygonError(
+                "El FeatureCollection debe contener al menos una característica"
+            )
+        polygons: list[list[list[list[float]]]] = []
+        for feature in features:
+            if not isinstance(feature, dict):
+                raise GeoEasyLocalPolygonError("Cada característica del GeoJSON debe ser un objeto")
+            geometry = feature.get("geometry")
+            if geometry is None:
+                continue
+            polygons.extend(_extract_geojson_polygons(geometry))
+        if not polygons:
+            raise GeoEasyLocalPolygonError("El GeoJSON no contiene ningún polígono")
+        return polygons
+    if geometry_type == "Feature":
+        geometry = payload.get("geometry")
+        if geometry is None:
+            raise GeoEasyLocalPolygonError("La característica del GeoJSON no tiene geometría")
+        return _extract_geojson_polygons(geometry)
+    if geometry_type == "GeometryCollection":
+        geometries = payload.get("geometries")
+        if not isinstance(geometries, list) or not geometries:
+            raise GeoEasyLocalPolygonError(
+                "La colección de geometrías debe contener al menos una geometría"
+            )
+        polygons = []
+        for geometry in geometries:
+            polygons.extend(_extract_geojson_polygons(geometry))
+        if not polygons:
+            raise GeoEasyLocalPolygonError("El GeoJSON no contiene ningún polígono")
+        return polygons
+    if geometry_type == "Polygon":
+        return [_normalize_geojson_polygon(payload.get("coordinates"))]
+    if geometry_type == "MultiPolygon":
+        coordinates = payload.get("coordinates")
+        if not isinstance(coordinates, (list, tuple)) or not coordinates:
+            raise GeoEasyLocalPolygonError(
+                "El MultiPolygon debe contener al menos un polígono"
+            )
+        return [_normalize_geojson_polygon(polygon) for polygon in coordinates]
+    raise GeoEasyLocalPolygonError(
+        f"Tipo de geometría GeoJSON no soportado: {geometry_type!r}"
+    )
+
+
+def setLocalPolygon(file_path: str | Path) -> dict[str, Any]:
+    """Carga un archivo .geojson local y crea un polígono EPSG:4326 para validar una zona."""
+    path = _resolve_local_geojson_path(file_path)
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8-sig"))
+    except json.JSONDecodeError as exc:
+        raise GeoEasyLocalPolygonError(
+            f"El archivo {path.name} no contiene JSON válido"
+        ) from exc
+    except OSError as exc:
+        raise GeoEasyLocalPolygonError(
+            f"No fue posible leer el archivo {path.name}"
+        ) from exc
+    polygons = _extract_geojson_polygons(payload)
+    if len(polygons) == 1:
+        return {"type": "Polygon", "coordinates": polygons[0]}
+    return {"type": "MultiPolygon", "coordinates": polygons}
 
 
 def create_circular_polygon(

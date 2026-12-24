@@ -37,6 +37,7 @@ import AdminSettingsView from '../components/AdminSettingsView';
 import AdminTransactionsView from '../components/AdminTransactionsView';
 import AdminUsersView from '../components/AdminUsersView';
 import AdminVersionHistoryView from '../components/AdminVersionHistoryView';
+import TestGeoEasy from '../components/TestGeoEasy';
 import NextMindLogo from '../../../shared/brand/NextMindLogo';
 import type {
   PanelAdminNavTarget,
@@ -900,6 +901,12 @@ function PanelAdminContent({ session, embedded }: { session: AuthSession; embedd
           <section className="admin-view" data-admin-view="support" hidden={view !== 'support'}>
             {view === 'support' && (
               <SupportAdmin session={session} onNotify={showToast} />
+            )}
+          </section>
+
+          <section className="admin-view" data-admin-view="geoeasy-test" hidden={view !== 'geoeasy-test'}>
+            {view === 'geoeasy-test' && (
+              <TestGeoEasy session={session} onNotify={showToast} />
             )}
           </section>
 

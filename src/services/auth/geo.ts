@@ -32,6 +32,13 @@ export interface GeoValidationResult {
   matching_shipments: string[];
 }
 
+export interface ShipmentGeofenceResult {
+  shipment_id: string;
+  code: string;
+  has_geofence: boolean;
+  polygon: Record<string, unknown> | null;
+}
+
 function authHeaders(session: AuthSession): Record<string, string> {
   return { Authorization: `Bearer ${session.access_token}` };
 }
@@ -76,15 +83,47 @@ export async function validateShipmentGeoLocation(
   latitude: number,
   longitude: number,
 ): Promise<GeoValidationResult> {
+  return validateGeoLocation(session, { shipment_id: shipmentId, latitude, longitude });
+}
+
+export async function validateGeoLocation(
+  session: AuthSession,
+  payload: { shipment_id?: string | null; latitude: number; longitude: number },
+): Promise<GeoValidationResult> {
   const response = await apiFetch(`${API_BASE_URL}/geo/validate`, {
     method: 'POST',
     headers: { ...authHeaders(session), 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      shipment_id: shipmentId,
-      latitude,
-      longitude,
-    }),
+    body: JSON.stringify(payload),
   });
   if (!response.ok) throw new Error(await getErrorMessage(response));
   return (await response.json()) as GeoValidationResult;
+}
+
+export async function getShipmentGeofence(
+  session: AuthSession,
+  shipmentId: string,
+): Promise<ShipmentGeofenceResult> {
+  const response = await apiFetch(
+    `${API_BASE_URL}/geo/shipments/${encodeURIComponent(shipmentId)}/geofence`,
+    { headers: authHeaders(session) },
+  );
+  if (!response.ok) throw new Error(await getErrorMessage(response));
+  return (await response.json()) as ShipmentGeofenceResult;
+}
+
+export async function createShipmentGeofence(
+  session: AuthSession,
+  shipmentId: string,
+  payload: { address?: string; latitude?: number; longitude?: number; radius_m?: number },
+): Promise<GeoGeofenceResult> {
+  const response = await apiFetch(
+    `${API_BASE_URL}/geo/shipments/${encodeURIComponent(shipmentId)}/geofence`,
+    {
+      method: 'POST',
+      headers: { ...authHeaders(session), 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    },
+  );
+  if (!response.ok) throw new Error(await getErrorMessage(response));
+  return (await response.json()) as GeoGeofenceResult;
 }

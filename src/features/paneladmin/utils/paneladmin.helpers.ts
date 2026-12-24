@@ -14,6 +14,10 @@ export const VIEW_META: Record<PanelAdminView, PanelAdminViewMeta> = {
     title: 'Soporte',
     subtitle: 'Gestiona el correo de soporte, los tickets por usuario y las soluciones enviadas',
   },
+  'geoeasy-test': {
+    title: 'GeoEasy',
+    subtitle: 'Pruebas manuales de geocodificación, geocercas y validación de ubicaciones',
+  },
   metrics: {
     title: '📈 Métricas',
     subtitle: 'Análisis de transiciones, tiempos, entregas y calificaciones',

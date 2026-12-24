@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import json
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 from unittest.mock import patch
 from uuid import uuid4
@@ -85,6 +87,83 @@ class GeoEasyServiceTests(unittest.TestCase):
             with self.assertRaises(service.GeoEasyServiceError) as context:
                 service.geocode_address("Calle 1 # 2-3, Bogotá")
         self.assertEqual(502, context.exception.status_code)
+
+    def test_set_local_polygon_loads_puente_nacional_geojson(self) -> None:
+        polygon = service.setLocalPolygon("PuenteNacional.geojson")
+        self.assertEqual("Polygon", polygon["type"])
+        self.assertEqual(1, len(polygon["coordinates"]))
+        ring = polygon["coordinates"][0]
+        self.assertEqual(945, len(ring))
+        self.assertEqual(ring[0], ring[-1])
+        self.assertEqual([-73.745525, 5.870033], ring[0])
+        longitudes = [position[0] for position in ring]
+        latitudes = [position[1] for position in ring]
+        self.assertAlmostEqual(-73.775451, min(longitudes), places=6)
+        self.assertAlmostEqual(-73.599907, max(longitudes), places=6)
+        self.assertAlmostEqual(5.712003, min(latitudes), places=6)
+        self.assertAlmostEqual(5.929421, max(latitudes), places=6)
+
+    def test_set_local_polygon_normalizes_unclosed_ring_and_multipolygon(self) -> None:
+        payload = {
+            "type": "FeatureCollection",
+            "features": [
+                {
+                    "type": "Feature",
+                    "properties": {"name": "Zona A"},
+                    "geometry": {
+                        "type": "Polygon",
+                        "coordinates": [[[0, 0], [1, 0], [1, 1]]],
+                    },
+                },
+                {
+                    "type": "Feature",
+                    "properties": {"name": "Zona B"},
+                    "geometry": {
+                        "type": "Polygon",
+                        "coordinates": [[[2, 2], [3, 2], [3, 3], [2, 2]]],
+                    },
+                },
+            ],
+        }
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "zonas.geojson"
+            path.write_text(json.dumps(payload), encoding="utf-8")
+            polygon = service.setLocalPolygon(path)
+        self.assertEqual("MultiPolygon", polygon["type"])
+        self.assertEqual(2, len(polygon["coordinates"]))
+        first_ring = polygon["coordinates"][0][0]
+        self.assertEqual([[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 0.0]], first_ring)
+
+    def test_set_local_polygon_rejects_invalid_file_and_geometry(self) -> None:
+        with self.assertRaises(service.GeoEasyLocalPolygonError) as missing:
+            service.setLocalPolygon("NoExiste.geojson")
+        self.assertEqual(422, missing.exception.status_code)
+        with self.assertRaises(service.GeoEasyLocalPolygonError):
+            service.setLocalPolygon("PuenteNacional.txt")
+        with TemporaryDirectory() as directory:
+            invalid_json = Path(directory) / "invalido.geojson"
+            invalid_json.write_text("{no-json", encoding="utf-8")
+            with self.assertRaises(service.GeoEasyLocalPolygonError):
+                service.setLocalPolygon(invalid_json)
+            point = Path(directory) / "punto.geojson"
+            point.write_text(
+                json.dumps({"type": "Point", "coordinates": [0, 0]}),
+                encoding="utf-8",
+            )
+            with self.assertRaises(service.GeoEasyLocalPolygonError):
+                service.setLocalPolygon(point)
+            out_of_range = Path(directory) / "fuera.geojson"
+            out_of_range.write_text(
+                json.dumps(
+                    {
+                        "type": "Polygon",
+                        "coordinates": [[[0, 0], [181, 0], [0, 1], [0, 0]]],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            with self.assertRaises(service.GeoEasyLocalPolygonError):
+                service.setLocalPolygon(out_of_range)
 
     def test_create_circular_polygon_uses_st_buffer(self) -> None:
         db = FakeSession([FakeResult(scalar=json.dumps(POLYGON))])

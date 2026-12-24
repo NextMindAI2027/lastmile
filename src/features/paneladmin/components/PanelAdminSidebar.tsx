@@ -205,6 +205,17 @@ export default function PanelAdminSidebar({
             <span className="nav-label">Soporte</span>
           </div>
           <div
+            className={navSubitemClass('geoeasy-test')}
+            data-nav="geoeasy-test"
+            role="button"
+            tabIndex={0}
+            onClick={() => onNavigate('geoeasy-test')}
+            onKeyDown={activateOnKey(() => onNavigate('geoeasy-test'))}
+          >
+            <span className="nav-subitem-marker">↳</span>
+            <span className="nav-label">GeoEasy</span>
+          </div>
+          <div
             className={`nav-item${activeView === 'settings' ? ' active' : ''}`}
             data-nav="config"
             role="button"
