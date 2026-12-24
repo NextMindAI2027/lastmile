@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import ActorRatingModal from '../../ratings/components/ActorRatingModal';
+import FullscreenPhotoViewer from '../../../shared/media/FullscreenPhotoViewer';
 import {
   clearSession,
   getSession,
@@ -137,6 +138,7 @@ type AttachmentProps = {
   compact?: boolean;
   canDownload?: boolean;
   canAccessFile?: boolean;
+  onPreview?: (url: string, label: string) => void;
 };
 
 function AttachmentCard({
@@ -146,6 +148,7 @@ function AttachmentCard({
   compact = false,
   canDownload = false,
   canAccessFile = true,
+  onPreview,
 }: AttachmentProps) {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [downloading, setDownloading] = useState(false);
@@ -196,7 +199,19 @@ function AttachmentCard({
     <article className={`receipt-attachment${compact ? ' compact' : ''}`}>
       <div className="receipt-attachment-preview">
         {isImage && canAccessFile && previewUrl ? (
-          <img src={previewUrl} alt={label} />
+          onPreview ? (
+            <button
+              type="button"
+              className="receipt-attachment-preview-button"
+              onClick={() => onPreview(previewUrl, label)}
+              aria-label={`Ver ${label} en pantalla completa`}
+              title="Ver en pantalla completa"
+            >
+              <img src={previewUrl} alt={label} />
+            </button>
+          ) : (
+            <img src={previewUrl} alt={label} />
+          )
         ) : isImage && canAccessFile && !failed ? (
           <span className="receipt-attachment-loader" aria-label="Cargando vista previa" />
         ) : (
@@ -395,6 +410,7 @@ export default function ConfirmacionExitosaPage({ embedded = false }: Props) {
   const [downloadingPdf, setDownloadingPdf] = useState(false);
   const [selectedActor, setSelectedActor] = useState<ReceiptActor | null>(null);
   const [ratingReminderDismissed, setRatingReminderDismissed] = useState(false);
+  const [fullscreenPhoto, setFullscreenPhoto] = useState<{ src: string; alt: string } | null>(null);
 
   const loadReceipt = useCallback(async (activeSession: AuthSession) => {
     setLoading(true);
@@ -439,6 +455,12 @@ export default function ConfirmacionExitosaPage({ embedded = false }: Props) {
     () => (receipt && session ? buildRatingReminder(receipt, session.user.id) : null),
     [receipt, session],
   );
+
+  const openAttachmentPreview = useCallback((src: string, alt: string) => {
+    setFullscreenPhoto({ src, alt });
+  }, []);
+
+  const closeAttachmentPreview = useCallback(() => setFullscreenPhoto(null), []);
 
   const documentAttachments = receipt?.attachments.filter(isDocumentAttachment) ?? [];
   const evidenceAttachments = receipt?.attachments.filter(item => item.kind === 'firma' || item.kind === 'foto') ?? [];
@@ -742,6 +764,7 @@ export default function ConfirmacionExitosaPage({ embedded = false }: Props) {
                           compact
                           canDownload={canDownloadDocuments}
                           canAccessFile={canDownloadDocuments}
+                          onPreview={openAttachmentPreview}
                         />
                       ))}
                     </div>
@@ -773,6 +796,7 @@ export default function ConfirmacionExitosaPage({ embedded = false }: Props) {
                         shipmentId={receipt.id}
                         attachment={attachment}
                         canDownload={attachment.kind === 'foto'}
+                        onPreview={openAttachmentPreview}
                       />
                     ))}
                   </div>
@@ -818,6 +842,14 @@ export default function ConfirmacionExitosaPage({ embedded = false }: Props) {
           actor={selectedActor}
           onClose={() => setSelectedActor(null)}
           onRated={handleRated}
+        />
+      )}
+
+      {fullscreenPhoto && (
+        <FullscreenPhotoViewer
+          src={fullscreenPhoto.src}
+          alt={fullscreenPhoto.alt}
+          onClose={closeAttachmentPreview}
         />
       )}
     </div>

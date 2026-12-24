@@ -1,6 +1,8 @@
 import json
+import tempfile
 import unittest
 from datetime import UTC, datetime
+from pathlib import Path
 from decimal import Decimal
 from unittest.mock import patch
 from uuid import UUID, uuid4
@@ -332,6 +334,36 @@ class ShippingRouteEndpointTests(unittest.TestCase):
             for recipient in route["recipients"]
             for package in recipient["packages"]
         ]
+
+    def test_recipient_can_view_carrier_photo_and_other_users_cannot(self) -> None:
+        route = self._create_route()
+        self._accept(route)
+        shipment_id = route["recipients"][0]["packages"][0]["shipment_id"]
+        with self.Session() as db:
+            carrier = db.get(AppUser, CARRIER_ID)
+            assert carrier is not None
+            carrier.photo_path = "users/USR_carrier.png"
+            db.commit()
+        with tempfile.NamedTemporaryFile(suffix=".png", delete=False) as handle:
+            handle.write(b"fake-carrier-photo")
+            photo_path = Path(handle.name)
+        self.addCleanup(lambda: photo_path.unlink(missing_ok=True))
+        with patch(
+            "app.shipments.router.user_photo_file",
+            return_value=(photo_path, "image/png"),
+        ):
+            self._as(RECIPIENT)
+            response = self.client.get(f"/api/v1/shipments/{shipment_id}/carrier-photo")
+            self.assertEqual(200, response.status_code, response.text)
+            self.assertEqual(b"fake-carrier-photo", response.content)
+            self.assertEqual("image/png", response.headers["content-type"])
+            self._as(OTHER_USER)
+            forbidden = self.client.get(f"/api/v1/shipments/{shipment_id}/carrier-photo")
+            self.assertEqual(403, forbidden.status_code)
+        with patch("app.shipments.router.user_photo_file", return_value=None):
+            self._as(RECIPIENT)
+            missing = self.client.get(f"/api/v1/shipments/{shipment_id}/carrier-photo")
+            self.assertEqual(404, missing.status_code)
 
     def test_pickup_evidence_accepts_multiple_photos(self) -> None:
         route = self._create_route()

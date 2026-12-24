@@ -1138,6 +1138,23 @@ export async function getShipmentAttachmentFile(
   return response.blob();
 }
 
+/** Fotografía de perfil del transportador asignado, visible para participantes del envío. */
+export async function getShipmentCarrierPhoto(
+  session: AuthSession,
+  shipmentId: string,
+): Promise<Blob | null> {
+  const response = await apiFetch(
+    `${API_BASE_URL}/shipments/${encodeURIComponent(shipmentId)}/carrier-photo`,
+    {
+      headers: { Authorization: `Bearer ${session.access_token}` },
+      cache: 'no-store',
+    },
+  );
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error(await getErrorMessage(response));
+  return response.blob();
+}
+
 export interface PickupEvidencePayload {
   /** Compatibilidad con llamadas de una sola foto. */
   photoDataUrl?: string;

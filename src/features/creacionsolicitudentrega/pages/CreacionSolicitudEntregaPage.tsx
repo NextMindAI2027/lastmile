@@ -38,6 +38,7 @@ import {
   type VisibleShipment,
 } from '../../../services/auth';
 import { isValidPhone, sanitizePhoneInput } from '../../../utils/phone';
+import { playLienzoSound } from '../../../shared/audio/lienzoSound';
 import './creacion-solicitud-entrega.css';
 
 export type ShipmentRequestVariant = 'paquete' | 'carga';
@@ -899,6 +900,7 @@ export default function CreacionSolicitudEntregaPage({
       }
 
       const created = await creacionsolicitudentregaService.createWithAttachments(session, payload, attachments);
+      if (!created.idempotent_replay) playLienzoSound();
       setCreatedShipment(created);
       setConfirmationOpen(true);
 

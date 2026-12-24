@@ -14,6 +14,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.auth.models import AppUser
+from app.auth.photos import user_photo_file
 from app.auth.schemas import AuthenticatedUser
 from app.auth.security import get_current_user
 from app.chat.models import ChatMessageRecord
@@ -1854,6 +1855,38 @@ def download_shipment_receipt(
             "Content-Disposition": f'attachment; filename="recibo_{receipt.code}.pdf"',
             "Cache-Control": "no-store",
         },
+    )
+
+
+@router.get("/{shipment_id}/carrier-photo")
+def get_shipment_carrier_photo(
+    shipment_id: UUID,
+    db: Session = Depends(get_db),
+    user: AuthenticatedUser = Depends(get_current_user),
+):
+    try:
+        user_id = UUID(user.id)
+    except ValueError as exc:
+        raise HTTPException(status_code=401, detail="Sesión inválida") from exc
+
+    shipment = db.get(ShipmentRecord, shipment_id)
+    if shipment is None:
+        raise HTTPException(status_code=404, detail="La solicitud de entrega no existe")
+    if not _can_access_shipment(shipment, user, user_id, db=db):
+        raise HTTPException(status_code=403, detail="No tienes acceso a los datos del transportador")
+    if shipment.transportador_id is None:
+        raise HTTPException(status_code=404, detail="El envío no tiene transportador asignado")
+    carrier = db.get(AppUser, shipment.transportador_id)
+    if carrier is None or not carrier.is_active:
+        raise HTTPException(status_code=404, detail="El transportador no está disponible")
+    photo = user_photo_file(carrier.photo_path)
+    if photo is None:
+        raise HTTPException(status_code=404, detail="El transportador no tiene fotografía registrada")
+    path, media_type = photo
+    return FileResponse(
+        path,
+        media_type=media_type,
+        headers={"Cache-Control": "private, no-store"},
     )
 
 

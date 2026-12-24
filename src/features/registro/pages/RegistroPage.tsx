@@ -25,6 +25,7 @@ import Terms from '../components/Terms';
 import { REGISTRATION_LOCATION_REQUIRED_MESSAGE } from '../models/registro.model';
 import { registroService } from '../services/registro.service';
 import FloatingField from '../../../shared/components/FloatingField';
+import { playLienzoSound } from '../../../shared/audio/lienzoSound';
 import './registro-address-validation.css';
 import './registro-page-theme.css';
 import './registro-stepper.css';
@@ -370,6 +371,7 @@ export default function RegistroPage() {
     setSubmitting(true);
     try {
       const session = await registroService.register(payload);
+      playLienzoSound();
       const requiresValidation = session.user.requires_email_validation ?? IsDobleOptIn;
       navigate(requiresValidation ? '/login' : '/app/home', { replace: true });
     } catch (cause) {

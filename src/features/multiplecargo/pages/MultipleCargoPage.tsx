@@ -29,6 +29,7 @@ import {
 import { PHONE_VALIDATION_MESSAGE, isValidPhone, sanitizePhoneInput } from '../../../utils/phone';
 import { formatCop, formatCopInput, parseCopInput, splitCopAmount } from '../../../utils/currency';
 import FloatingField from '../../../shared/components/FloatingField';
+import { playLienzoSound } from '../../../shared/audio/lienzoSound';
 import '../../shippingroute/pages/shippingroute.css';
 
 const STEPS = [
@@ -1334,6 +1335,7 @@ export default function MultipleCargoPage() {
             recipients: recipientsPayload,
             publish: !sameRecipient,
           });
+      playLienzoSound();
       setRouteId(result.id);
       setRouteCode(result.code);
 

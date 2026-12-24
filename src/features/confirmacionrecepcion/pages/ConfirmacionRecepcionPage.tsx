@@ -17,6 +17,7 @@ import ReceptionToast from '../components/ReceptionToast';
 import ReturnModal from '../components/ReturnModal';
 import SignaturePad from '../components/SignaturePad';
 import SuccessModal from '../components/SuccessModal';
+import PickupDetailsModal from '../components/PickupDetailsModal';
 import type {
   ReceptionChecklistKey,
   ReceptionContext,
@@ -34,6 +35,7 @@ import {
   preparePhotoDataUrl,
   type LocalPhoto,
 } from '../../../shared/media/photoCaptureUtils';
+import { playLienzoSound } from '../../../shared/audio/lienzoSound';
 import './confirmacion-recepcion.css';
 
 const CHECKLIST_ITEMS: Array<{ key: ReceptionChecklistKey; label: string }> = [
@@ -76,6 +78,7 @@ export default function ConfirmacionRecepcionPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
   const [showReturnModal, setShowReturnModal] = useState(false);
+  const [showPickupModal, setShowPickupModal] = useState(false);
   const [deliveredAt, setDeliveredAt] = useState(context.deliveredAt ?? '');
   const [toast, setToast] = useState<ToastState | null>(null);
   const [pendingCarrierRating, setPendingCarrierRating] = useState<PendingCarrierRating | null>(null);
@@ -98,6 +101,12 @@ export default function ConfirmacionRecepcionPage() {
 
   const codeLabel = isGroup ? `${groupShipmentIds.length} paquete(s)` : displayCode(context.code);
   const weightLabel = displayWeight(context.weight);
+  const pickupShipmentIds = isGroup
+    ? groupShipmentIds
+    : context.shipmentId
+      ? [context.shipmentId]
+      : [];
+  const closePickupModal = useCallback(() => setShowPickupModal(false), []);
   const allChecked = CHECKLIST_ITEMS.every(item => checks[item.key]);
   const uncheckedLabels = CHECKLIST_ITEMS.filter(item => !checks[item.key]).map(item => item.label);
   const canConfirm = Boolean(context.shipmentId || isGroup) && allChecked && hasSignature && Boolean(signatureDataUrl) && !isSubmitting;
@@ -315,6 +324,7 @@ export default function ConfirmacionRecepcionPage() {
           observations,
           { signatureDataUrl, photoDataUrls, checklist, deliveryQrGeneratedAt: context.deliveredAt },
         );
+        playLienzoSound();
         setDeliveredAt(
           updatedGroup[0]?.actual_delivery_at ?? context.deliveredAt ?? new Date().toISOString(),
         );
@@ -334,6 +344,7 @@ export default function ConfirmacionRecepcionPage() {
         checklist,
         deliveryQrGeneratedAt: context.deliveredAt,
       });
+      playLienzoSound();
       setDeliveredAt(updated.actual_delivery_at ?? context.deliveredAt ?? new Date().toISOString());
       window.dispatchEvent(new CustomEvent('refresh-receptor-shipments', { bubbles: true }));
 
@@ -479,6 +490,14 @@ export default function ConfirmacionRecepcionPage() {
         />
       )}
 
+      {showPickupModal && pickupShipmentIds.length > 0 && (
+        <PickupDetailsModal
+          shipmentIds={pickupShipmentIds}
+          fallbackCarrierName={context.carrierName}
+          onClose={closePickupModal}
+        />
+      )}
+
       <header className="reception-header">
         <div className="reception-header-content">
           <button type="button" className="reception-back" id="backBtn" onClick={handleBack}>
@@ -506,6 +525,20 @@ export default function ConfirmacionRecepcionPage() {
               <span id="receptionDestination">{context.destination || 'Destino'}</span>
             </div>
           </div>
+          {pickupShipmentIds.length > 0 && (
+            <button
+              type="button"
+              className="reception-pickup-button"
+              id="viewPickupBtn"
+              onClick={() => setShowPickupModal(true)}
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+                <circle cx="12" cy="13" r="4" />
+              </svg>
+              <span>Ver recogida</span>
+            </button>
+          )}
         </section>
 
         <form id="receptionForm" noValidate onSubmit={handleSubmit} aria-busy={isSubmitting}>

@@ -9,6 +9,7 @@ import {
   type RouteReceiptDto,
   type ShipmentAttachment,
 } from '../../../services/auth';
+import FullscreenPhotoViewer from '../../../shared/media/FullscreenPhotoViewer';
 import './shippingroute.css';
 
 const STATUS_LABELS: Record<string, string> = {
@@ -45,10 +46,12 @@ function EvidenceImage({
   session,
   attachment,
   code,
+  onPreview,
 }: {
   session: AuthSession;
   attachment: ShipmentAttachment;
   code: string;
+  onPreview: (url: string, label: string) => void;
 }) {
   const [url, setUrl] = useState('');
   const [failed, setFailed] = useState(false);
@@ -77,7 +80,15 @@ function EvidenceImage({
   return (
     <figure className="route-receipt-evidence">
       {url ? (
-        <img src={url} alt={label} />
+        <button
+          type="button"
+          className="route-receipt-evidence-button"
+          onClick={() => onPreview(url, label)}
+          aria-label={`Ver ${label} en pantalla completa`}
+          title="Ver en pantalla completa"
+        >
+          <img src={url} alt={label} />
+        </button>
       ) : (
         <div className="route-receipt-evidence-placeholder">
           {failed ? 'No disponible' : 'Cargando evidencia…'}
@@ -101,6 +112,7 @@ export default function RouteReceiptPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [downloading, setDownloading] = useState(false);
+  const [fullscreenPhoto, setFullscreenPhoto] = useState<{ src: string; alt: string } | null>(null);
 
   useEffect(() => {
     const session = getSession();
@@ -222,6 +234,7 @@ export default function RouteReceiptPage() {
                     session={session}
                     attachment={attachment}
                     code={codeByShipment.get(attachment.shipment_id) || ''}
+                    onPreview={(src, label) => setFullscreenPhoto({ src, alt: label })}
                   />
                 ))}
               </div>
@@ -235,6 +248,14 @@ export default function RouteReceiptPage() {
           </p>
         </article>
       ) : null}
+
+      {fullscreenPhoto && (
+        <FullscreenPhotoViewer
+          src={fullscreenPhoto.src}
+          alt={fullscreenPhoto.alt}
+          onClose={() => setFullscreenPhoto(null)}
+        />
+      )}
     </div>
   );
 }

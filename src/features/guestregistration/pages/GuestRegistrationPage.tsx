@@ -89,7 +89,7 @@ export default function GuestRegistrationPage() {
     [search],
   );
   const [stage, setStage] = useState<IntroStage>(() => (guestName ? 'name' : 'video'));
-  const [introMuted, setIntroMuted] = useState(true);
+  const [introMuted, setIntroMuted] = useState(false);
   const [introProgress, setIntroProgress] = useState(0);
 
   const inviterName = useMemo(() => {
@@ -122,11 +122,21 @@ export default function GuestRegistrationPage() {
   }, [stage]);
 
   useEffect(() => {
-    if (stage !== 'video') return;
+    if (stage !== 'video') return undefined;
     const video = introVideoRef.current;
-    if (!video) return;
+    if (!video) return undefined;
+    let cancelled = false;
     video.muted = introMuted;
-    void video.play().catch(() => undefined);
+    void video.play().catch(error => {
+      if (cancelled || introMuted) return;
+      if (error instanceof DOMException && error.name === 'NotAllowedError') {
+        video.muted = true;
+        setIntroMuted(true);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [stage, introMuted]);
 
   useEffect(() => {
@@ -229,7 +239,7 @@ export default function GuestRegistrationPage() {
           <video
             ref={introVideoRef}
             className="guest-intro-video"
-            src="/video.mp4"
+            src="/introEnvioFacil.mp4"
             autoPlay
             muted={introMuted}
             playsInline

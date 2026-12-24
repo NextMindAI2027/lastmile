@@ -29,6 +29,7 @@ import type {
   PickupQrPayload,
 } from '../../../shared/qr/payload';
 import QrToast, { useQrToast } from '../../../shared/qr/QrToast';
+import { playLienzoSound } from '../../../shared/audio/lienzoSound';
 import './qr-escaneo.css';
 
 export type ScannedDeliveryPayload = DeliveryQrPayload;
@@ -557,6 +558,7 @@ export default function QREscaneoPage({
 
         try {
           await confirmPickup(groupPayload);
+          playLienzoSound();
           setStatus(`✅ ¡Recogida grupal confirmada! ${groupCount} paquete(s) en tránsito`);
           showToast(`¡Recogida grupal confirmada para ${groupCount} paquete(s)!`, 'success');
           stopCamera();
@@ -609,6 +611,7 @@ export default function QREscaneoPage({
       );
       try {
         await confirmPickup(pickupPayload);
+        playLienzoSound();
         setStatus('✅ ¡Recogida confirmada! El envío está en tránsito');
         showToast('¡Recogida confirmada! El envío está en tránsito.', 'success');
         stopCamera();

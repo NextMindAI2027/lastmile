@@ -26,6 +26,7 @@ import {
 import { PHONE_VALIDATION_MESSAGE, isValidPhone, sanitizePhoneInput } from '../../../utils/phone';
 import { formatCop, formatCopInput, parseCopInput, splitCopAmount } from '../../../utils/currency';
 import FloatingField from '../../../shared/components/FloatingField';
+import { playLienzoSound } from '../../../shared/audio/lienzoSound';
 import './shippingroute.css';
 
 const STEPS = [
@@ -773,6 +774,7 @@ export default function ShippingRoutePage() {
         publish: true,
       });
 
+      playLienzoSound();
       const shipmentByDescription = new Map<string, string>();
       result.recipients.forEach(routeRecipient => {
         routeRecipient.packages.forEach(routePackage => {

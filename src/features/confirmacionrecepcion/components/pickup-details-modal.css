@@ -1,0 +1,441 @@
+.pickup-details-overlay {
+  position: fixed;
+  z-index: 1100;
+  inset: 0;
+  display: flex;
+  overflow-y: auto;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 18px;
+  background: rgba(2, 6, 23, 0.78);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  animation: pickup-details-fade 0.22s ease;
+}
+
+@keyframes pickup-details-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes pickup-details-in {
+  from { opacity: 0; transform: translateY(18px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.pickup-details-modal {
+  width: 100%;
+  max-width: 720px;
+  margin: auto;
+  padding: 22px;
+  border: 1px solid rgba(244, 114, 182, 0.28);
+  border-radius: 22px;
+  background: linear-gradient(160deg, rgba(30, 27, 75, 0.98), rgba(15, 23, 42, 0.98));
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55);
+  color: #f1f5f9;
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  animation: pickup-details-in 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.pickup-details-modal *,
+.pickup-details-modal *::before,
+.pickup-details-modal *::after {
+  box-sizing: border-box;
+}
+
+.pickup-details-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.pickup-details-kicker {
+  display: block;
+  margin-bottom: 4px;
+  color: #f9a8d4;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.pickup-details-header h2 {
+  margin: 0;
+  color: #f8fafc;
+  font-size: 1.3rem;
+  font-weight: 750;
+  line-height: 1.2;
+}
+
+.pickup-details-close {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 auto;
+  padding: 0;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #f8fafc;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.pickup-details-close:hover {
+  border-color: rgba(244, 114, 182, 0.55);
+  background: rgba(236, 72, 153, 0.18);
+}
+
+.pickup-details-close svg {
+  width: 18px;
+  height: 18px;
+}
+
+.pickup-details-state {
+  display: grid;
+  min-height: 190px;
+  place-items: center;
+  align-content: center;
+  gap: 14px;
+  padding: 22px 12px;
+  border: 1px dashed rgba(255, 255, 255, 0.14);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.03);
+  color: #cbd5e1;
+  text-align: center;
+}
+
+.pickup-details-state p {
+  max-width: 440px;
+  margin: 0;
+  font-size: 0.86rem;
+  line-height: 1.5;
+}
+
+.pickup-details-state.is-error {
+  border-color: rgba(239, 68, 68, 0.4);
+  background: rgba(239, 68, 68, 0.08);
+  color: #fecaca;
+}
+
+.pickup-details-state-icon {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(239, 68, 68, 0.22);
+  color: #fca5a5;
+  font-weight: 800;
+}
+
+.pickup-details-spinner {
+  width: 34px;
+  height: 34px;
+  border: 3px solid rgba(255, 255, 255, 0.14);
+  border-top-color: #f472b6;
+  border-radius: 50%;
+  animation: pickup-details-spin 0.8s linear infinite;
+}
+
+@keyframes pickup-details-spin {
+  to { transform: rotate(360deg); }
+}
+
+.pickup-details-retry,
+.pickup-details-ok {
+  min-height: 44px;
+  padding: 11px 18px;
+  border: 0;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #ec4899, #8b5cf6);
+  color: #fff;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 750;
+  transition: box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.pickup-details-retry:hover,
+.pickup-details-ok:hover {
+  box-shadow: 0 10px 24px rgba(236, 72, 153, 0.35);
+  transform: translateY(-1px);
+}
+
+.pickup-details-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.pickup-details-carrier,
+.pickup-details-meta-item {
+  padding: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  border-radius: 15px;
+  background: rgba(255, 255, 255, 0.045);
+}
+
+.pickup-details-label {
+  display: block;
+  margin-bottom: 8px;
+  color: #94a3b8;
+  font-size: 0.7rem;
+  font-weight: 750;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.pickup-details-carrier-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.pickup-details-carrier-photo,
+.pickup-details-carrier-placeholder {
+  width: 68px;
+  height: 68px;
+  flex: 0 0 auto;
+  border-radius: 16px;
+  border: 2px solid rgba(244, 114, 182, 0.45);
+  object-fit: cover;
+  background: rgba(236, 72, 153, 0.16);
+}
+
+.pickup-details-carrier-placeholder {
+  display: grid;
+  place-items: center;
+  color: #f9a8d4;
+  font-size: 1.05rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+}
+
+.pickup-details-carrier-copy {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+
+.pickup-details-carrier-copy strong {
+  color: #f8fafc;
+  font-size: 0.92rem;
+  overflow-wrap: anywhere;
+}
+
+.pickup-details-carrier-copy span {
+  color: #94a3b8;
+  font-size: 0.74rem;
+}
+
+.pickup-details-meta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.pickup-details-meta-item strong {
+  color: #f8fafc;
+  font-size: 0.94rem;
+  font-weight: 750;
+  overflow-wrap: anywhere;
+}
+
+.pickup-details-photos-section {
+  padding: 15px;
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.035);
+}
+
+.pickup-details-photos-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.pickup-details-photos-header h3 {
+  margin: 0;
+  color: #f1f5f9;
+  font-size: 0.86rem;
+  font-weight: 750;
+  line-height: 1.3;
+}
+
+.pickup-details-count {
+  display: inline-grid;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 8px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 999px;
+  background: rgba(236, 72, 153, 0.22);
+  color: #f9a8d4;
+  font-size: 0.74rem;
+  font-weight: 800;
+}
+
+.pickup-details-photo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+}
+
+.pickup-details-photo-card {
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 13px;
+  background: rgba(15, 23, 42, 0.65);
+}
+
+.pickup-details-photo-card img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.pickup-details-photo-card figcaption {
+  padding: 8px 9px;
+  color: #cbd5e1;
+  font-size: 0.68rem;
+  font-weight: 650;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.pickup-details-empty {
+  margin: 0;
+  padding: 18px 12px;
+  border: 1px dashed rgba(255, 255, 255, 0.14);
+  border-radius: 12px;
+  color: #94a3b8;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.pickup-details-footer {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 16px;
+}
+
+.pickup-details-ok {
+  width: 100%;
+  max-width: 220px;
+}
+
+@media (max-width: 560px) {
+  .pickup-details-overlay {
+    padding: 10px;
+  }
+
+  .pickup-details-modal {
+    padding: 18px 14px;
+    border-radius: 18px;
+  }
+
+  .pickup-details-summary {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pickup-details-photo-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .pickup-details-ok {
+    max-width: none;
+  }
+}
+
+.pickup-details-photo-button {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: zoom-in;
+}
+
+.pickup-details-photo-button:focus-visible {
+  outline: 2px solid #f472b6;
+  outline-offset: -2px;
+}
+
+.pickup-details-photo-button img {
+  transition: transform 0.25s ease;
+}
+
+.pickup-details-photo-button:hover img {
+  transform: scale(1.03);
+}
+
+.pickup-photo-fullscreen {
+  position: fixed;
+  z-index: 1300;
+  inset: 0;
+  display: flex;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: #000;
+  animation: pickup-details-fade 0.2s ease;
+}
+
+.pickup-photo-fullscreen-image {
+  display: block;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  max-width: 100vw;
+  max-height: 100dvh;
+  object-fit: contain;
+  background: #000;
+}
+
+.pickup-photo-fullscreen-close {
+  position: fixed;
+  z-index: 1;
+  top: max(16px, env(safe-area-inset-top));
+  right: max(16px, env(safe-area-inset-right));
+  display: grid;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.58);
+  color: #fff;
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.pickup-photo-fullscreen-close:hover {
+  background: rgba(236, 72, 153, 0.82);
+  transform: scale(1.04);
+}
+
+.pickup-photo-fullscreen-close svg {
+  width: 22px;
+  height: 22px;
+}

@@ -2229,6 +2229,32 @@ html[data-theme="light"] .shipping-route-bid-detail-list li { background: rgba(1
   background: #fff;
 }
 
+.route-receipt-evidence-button {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  cursor: zoom-in;
+}
+
+.route-receipt-evidence-button:focus-visible {
+  outline: 2px solid var(--ec-primary, #5b8dff);
+  outline-offset: 2px;
+}
+
+.route-receipt-evidence-button img {
+  display: block;
+  transition: transform 0.2s ease;
+}
+
+.route-receipt-evidence-button:hover img {
+  transform: scale(1.03);
+}
+
 .route-receipt-evidence-placeholder {
   display: grid;
   min-height: 120px;
