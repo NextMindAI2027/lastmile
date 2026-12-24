@@ -11,8 +11,11 @@ import {
   getVisibleShipments,
   logout,
   updateMyProfile,
+  updateMyVehicle,
   type AuthSession,
+  type CarrierVehicleCrewMember,
   type CarrierVehicleDetails,
+  type CarrierVehicleInput,
   type CarrierVehicleType,
   type UserProfile,
   type UserRateItem,
@@ -448,11 +451,38 @@ function vehicleCrewMeta(member: CarrierVehicleDetails['driver']): string {
   return [member.license ? `Lic. ${member.license}` : '', member.phone].filter(Boolean).join(' · ');
 }
 
-function VehiclesModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+type VehicleCrewKind = 'driver' | 'helper';
+type VehicleCrewDraft = {
+  name: string;
+  document: string;
+  phone: string;
+  license: string;
+};
+
+const EMPTY_VEHICLE_CREW_DRAFT: VehicleCrewDraft = {
+  name: '',
+  document: '',
+  phone: '',
+  license: '',
+};
+
+function VehiclesModal({
+  open,
+  onClose,
+  onNotify,
+}: {
+  open: boolean;
+  onClose: () => void;
+  onNotify?: (message: string, type: 'success' | 'error' | 'info') => void;
+}) {
   const [vehicles, setVehicles] = useState<CarrierVehicleDetails[] | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const [crewEditor, setCrewEditor] = useState<{ vehicleId: string; kind: VehicleCrewKind } | null>(null);
+  const [crewDraft, setCrewDraft] = useState<VehicleCrewDraft>(EMPTY_VEHICLE_CREW_DRAFT);
+  const [crewError, setCrewError] = useState<string | null>(null);
+  const [crewSaving, setCrewSaving] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -488,6 +518,113 @@ function VehiclesModal({ open, onClose }: { open: boolean; onClose: () => void }
     };
   }, [open, attempt]);
 
+  useEffect(() => {
+    if (open) return;
+    setCrewEditor(null);
+    setCrewDraft(EMPTY_VEHICLE_CREW_DRAFT);
+    setCrewError(null);
+    setCrewSaving(false);
+  }, [open]);
+
+  const targetVehicle = crewEditor && vehicles
+    ? vehicles.find(vehicle => vehicle.id === crewEditor.vehicleId) ?? null
+    : null;
+  const editingCrewMember = crewEditor && targetVehicle
+    ? (crewEditor.kind === 'driver' ? targetVehicle.driver : targetVehicle.helper)
+    : null;
+  const crewKindLabel = crewEditor?.kind === 'driver' ? 'conductor' : 'ayudante';
+
+  const openCrewEditor = (vehicle: CarrierVehicleDetails, kind: VehicleCrewKind) => {
+    const member = kind === 'driver' ? vehicle.driver : vehicle.helper;
+    setCrewDraft({
+      name: member?.name ?? '',
+      document: member?.document ?? '',
+      phone: sanitizePhoneInput(member?.phone ?? ''),
+      license: member?.license ?? '',
+    });
+    setCrewError(null);
+    setCrewSaving(false);
+    setCrewEditor({ vehicleId: vehicle.id, kind });
+  };
+
+  const closeCrewEditor = () => {
+    if (crewSaving) return;
+    setCrewEditor(null);
+    setCrewError(null);
+  };
+
+  const saveCrew = async () => {
+    if (!crewEditor || !targetVehicle) return;
+    const session = getSession();
+    if (!session) {
+      setCrewError('No hay una sesión activa para guardar los datos.');
+      return;
+    }
+    const name = crewDraft.name.trim();
+    const document = crewDraft.document.trim();
+    const phone = crewDraft.phone.trim();
+    const license = crewDraft.license.trim();
+    if (name.length < 2) {
+      setCrewError('Ingresa el nombre completo.');
+      return;
+    }
+    if (document.length < 3) {
+      setCrewError('Ingresa un documento válido.');
+      return;
+    }
+    if (!phone) {
+      setCrewError('Ingresa el teléfono.');
+      return;
+    }
+    if (!isValidPhone(phone)) {
+      setCrewError(PHONE_VALIDATION_MESSAGE);
+      return;
+    }
+    if (crewEditor.kind === 'driver' && license.length < 3) {
+      setCrewError('La licencia del conductor es obligatoria.');
+      return;
+    }
+
+    const member: CarrierVehicleCrewMember = {
+      name,
+      document,
+      phone,
+      license: license || null,
+    };
+    const payload: CarrierVehicleInput = {
+      vehicle_type: targetVehicle.vehicle_type,
+      plate: targetVehicle.plate,
+      capacity_kg: Number(targetVehicle.capacity_kg),
+      model: targetVehicle.model,
+      driver: crewEditor.kind === 'driver' ? member : targetVehicle.driver,
+      helper: crewEditor.kind === 'helper' ? member : targetVehicle.helper,
+    };
+
+    setCrewSaving(true);
+    setCrewError(null);
+    try {
+      const updated = await updateMyVehicle(session, targetVehicle.id, payload);
+      setVehicles(current => (
+        current
+          ? current.map(vehicle => vehicle.id === updated.id ? updated : vehicle)
+          : current
+      ));
+      setCrewEditor(null);
+      onNotify?.(
+        `${crewEditor.kind === 'driver' ? 'Conductor' : 'Ayudante'} ${editingCrewMember ? 'actualizado' : 'creado'} correctamente`,
+        'success',
+      );
+    } catch (cause) {
+      setCrewError(
+        cause instanceof Error
+          ? cause.message
+          : 'No fue posible guardar los datos del integrante.',
+      );
+    } finally {
+      setCrewSaving(false);
+    }
+  };
+
   return (
     <SettingsModalShell
       open={open}
@@ -506,77 +643,194 @@ function VehiclesModal({ open, onClose }: { open: boolean; onClose: () => void }
           </svg>
         </div>
         <div>
-          <h3 id="settingsVehiclesTitle">Vehículos</h3>
-          <p>Vehículos asociados a tu perfil de transportador.</p>
+          <h3 id="settingsVehiclesTitle">
+            {crewEditor
+              ? `${editingCrewMember ? 'Editar' : 'Crear'} ${crewKindLabel}`
+              : 'Vehículos'}
+          </h3>
+          <p>
+            {crewEditor && targetVehicle
+              ? `${editingCrewMember ? 'Actualiza' : 'Completa'} los datos del ${crewKindLabel} para el vehículo ${targetVehicle.plate}.`
+              : 'Vehículos asociados a tu perfil de transportador.'}
+          </p>
         </div>
       </div>
 
-      {loading ? (
-        <div className="settings-vehicles-empty">Cargando vehículos...</div>
-      ) : error ? (
-        <div className="settings-vehicles-empty settings-vehicles-error" role="alert">
-          {error}
-        </div>
-      ) : !vehicles || vehicles.length === 0 ? (
-        <div className="settings-vehicles-empty">
-          Aún no tienes vehículos asociados a tu cuenta.
-        </div>
+      {crewEditor && targetVehicle ? (
+        <form
+          className="settings-crew-form"
+          noValidate
+          onSubmit={event => {
+            event.preventDefault();
+            void saveCrew();
+          }}
+        >
+          <div className="settings-crew-vehicle">
+            <span>Vehículo</span>
+            <strong>{targetVehicle.plate}</strong>
+          </div>
+          <div className="settings-crew-grid">
+            <label className="settings-crew-field settings-crew-field-wide">
+              <span>Nombre completo *</span>
+              <input
+                id="settingsCrewName"
+                type="text"
+                value={crewDraft.name}
+                onChange={event => setCrewDraft(current => ({ ...current, name: event.target.value }))}
+                placeholder="Nombre completo"
+                maxLength={180}
+                autoFocus
+                required
+              />
+            </label>
+            <label className="settings-crew-field">
+              <span>Documento *</span>
+              <input
+                id="settingsCrewDocument"
+                type="text"
+                value={crewDraft.document}
+                onChange={event => setCrewDraft(current => ({ ...current, document: event.target.value }))}
+                placeholder="Número de documento"
+                maxLength={40}
+                required
+              />
+            </label>
+            <label className="settings-crew-field">
+              <span>Teléfono *</span>
+              <input
+                id="settingsCrewPhone"
+                type="tel"
+                inputMode="numeric"
+                value={crewDraft.phone}
+                onChange={event => setCrewDraft(current => ({
+                  ...current,
+                  phone: sanitizePhoneInput(event.target.value),
+                }))}
+                placeholder="3001234567"
+                maxLength={10}
+                required
+              />
+            </label>
+            <label className="settings-crew-field settings-crew-field-wide">
+              <span>Licencia {crewEditor.kind === 'driver' ? '*' : '(opcional)'}</span>
+              <input
+                id="settingsCrewLicense"
+                type="text"
+                value={crewDraft.license}
+                onChange={event => setCrewDraft(current => ({ ...current, license: event.target.value }))}
+                placeholder={crewEditor.kind === 'driver' ? 'Número de licencia' : 'Si aplica'}
+                maxLength={40}
+                required={crewEditor.kind === 'driver'}
+              />
+            </label>
+          </div>
+          {crewError && <p className="settings-crew-error" role="alert">{crewError}</p>}
+          <div className="settings-modal-actions settings-vehicles-actions">
+            <button
+              id="settingsCrewCancel"
+              type="button"
+              className="settings-modal-btn"
+              onClick={closeCrewEditor}
+              disabled={crewSaving}
+            >
+              Cancelar
+            </button>
+            <button
+              id="settingsCrewSave"
+              type="submit"
+              className="settings-modal-btn primary"
+              disabled={crewSaving}
+            >
+              {crewSaving ? 'Guardando…' : `Guardar ${crewKindLabel}`}
+            </button>
+          </div>
+        </form>
       ) : (
         <>
-          <p className="settings-vehicles-count">
-            {vehicles.length === 1
-              ? '1 vehículo registrado'
-              : `${vehicles.length} vehículos registrados`}
-          </p>
-          <div className="settings-vehicles-list">
-            {vehicles.map(vehicle => (
-              <article className="settings-vehicle-card" key={vehicle.id}>
-                <div className="settings-vehicle-top">
-                  <span className="settings-vehicle-plate">{vehicle.plate}</span>
-                  <span className="settings-vehicle-type">
-                    {vehicleTypeLabels[vehicle.vehicle_type] ?? vehicle.vehicle_type}
-                  </span>
-                </div>
-                <div className="settings-vehicle-meta">
-                  <span>Capacidad <strong>{formatVehicleCapacity(vehicle.capacity_kg)}</strong></span>
-                  <span>Modelo <strong>{vehicle.model}</strong></span>
-                </div>
-                <div className="settings-vehicle-crew">
-                  <div className={`settings-vehicle-crew-item${vehicle.driver ? '' : ' is-empty'}`}>
-                    <span>Conductor</span>
-                    <strong>{vehicle.driver?.name || 'Sin asignar'}</strong>
-                    {vehicle.driver && vehicleCrewMeta(vehicle.driver) && (
-                      <small>{vehicleCrewMeta(vehicle.driver)}</small>
-                    )}
-                  </div>
-                  <div className={`settings-vehicle-crew-item${vehicle.helper ? '' : ' is-empty'}`}>
-                    <span>Ayudante</span>
-                    <strong>{vehicle.helper?.name || 'Sin asignar'}</strong>
-                    {vehicle.helper && vehicleCrewMeta(vehicle.helper) && (
-                      <small>{vehicleCrewMeta(vehicle.helper)}</small>
-                    )}
-                  </div>
-                </div>
-              </article>
-            ))}
+          {loading ? (
+            <div className="settings-vehicles-empty">Cargando vehículos...</div>
+          ) : error ? (
+            <div className="settings-vehicles-empty settings-vehicles-error" role="alert">
+              {error}
+            </div>
+          ) : !vehicles || vehicles.length === 0 ? (
+            <div className="settings-vehicles-empty">
+              Aún no tienes vehículos asociados a tu cuenta.
+            </div>
+          ) : (
+            <>
+              <p className="settings-vehicles-count">
+                {vehicles.length === 1
+                  ? '1 vehículo registrado'
+                  : `${vehicles.length} vehículos registrados`}
+              </p>
+              <div className="settings-vehicles-list">
+                {vehicles.map(vehicle => (
+                  <article className="settings-vehicle-card" key={vehicle.id}>
+                    <div className="settings-vehicle-top">
+                      <span className="settings-vehicle-plate">{vehicle.plate}</span>
+                      <span className="settings-vehicle-type">
+                        {vehicleTypeLabels[vehicle.vehicle_type] ?? vehicle.vehicle_type}
+                      </span>
+                    </div>
+                    <div className="settings-vehicle-meta">
+                      <span>Capacidad <strong>{formatVehicleCapacity(vehicle.capacity_kg)}</strong></span>
+                      <span>Modelo <strong>{vehicle.model}</strong></span>
+                    </div>
+                    <div className="settings-vehicle-crew">
+                      <div className={`settings-vehicle-crew-item${vehicle.driver ? '' : ' is-empty'}`}>
+                        <span>Conductor</span>
+                        <strong>{vehicle.driver?.name || 'Sin asignar'}</strong>
+                        {vehicle.driver && vehicleCrewMeta(vehicle.driver) && (
+                          <small>{vehicleCrewMeta(vehicle.driver)}</small>
+                        )}
+                      </div>
+                      <div className={`settings-vehicle-crew-item${vehicle.helper ? '' : ' is-empty'}`}>
+                        <span>Ayudante</span>
+                        <strong>{vehicle.helper?.name || 'Sin asignar'}</strong>
+                        {vehicle.helper && vehicleCrewMeta(vehicle.helper) && (
+                          <small>{vehicleCrewMeta(vehicle.helper)}</small>
+                        )}
+                      </div>
+                    </div>
+                    <div className="settings-vehicle-crew-actions">
+                      <button
+                        type="button"
+                        className="settings-vehicle-crew-create"
+                        onClick={() => openCrewEditor(vehicle, 'driver')}
+                      >
+                        {vehicle.driver ? 'Editar conductor' : 'Crear conductor'}
+                      </button>
+                      <button
+                        type="button"
+                        className="settings-vehicle-crew-create"
+                        onClick={() => openCrewEditor(vehicle, 'helper')}
+                      >
+                        {vehicle.helper ? 'Editar ayudante' : 'Crear ayudante'}
+                      </button>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </>
+          )}
+
+          <div className="settings-modal-actions settings-vehicles-actions">
+            {error && !loading && (
+              <button
+                type="button"
+                className="settings-modal-btn"
+                onClick={() => setAttempt(current => current + 1)}
+              >
+                Reintentar
+              </button>
+            )}
+            <button type="button" className="settings-modal-btn primary" onClick={onClose}>
+              Cerrar
+            </button>
           </div>
         </>
       )}
-
-      <div className="settings-modal-actions settings-vehicles-actions">
-        {error && !loading && (
-          <button
-            type="button"
-            className="settings-modal-btn"
-            onClick={() => setAttempt(current => current + 1)}
-          >
-            Reintentar
-          </button>
-        )}
-        <button type="button" className="settings-modal-btn primary" onClick={onClose}>
-          Cerrar
-        </button>
-      </div>
     </SettingsModalShell>
   );
 }
@@ -1581,7 +1835,11 @@ export default function SettingsView() {
         )}
       <ThemeModal open={themeModalOpen} theme={theme} onClose={closeThemeModal} onSelect={selectTheme} />
       <AccountRatesModal open={accountRatesModalOpen} onClose={closeAccountRatesModal} />
-      <VehiclesModal open={vehiclesModalOpen} onClose={closeVehiclesModal} />
+      <VehiclesModal
+        open={vehiclesModalOpen}
+        onClose={closeVehiclesModal}
+        onNotify={showToast}
+      />
       <Fas open={fasOpen} onClose={closeFas} />
       <Process open={processOpen} onClose={closeProcess} />
       {termsOpen && (

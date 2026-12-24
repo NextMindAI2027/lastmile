@@ -1309,6 +1309,116 @@
     color: var(--settings-modal-muted);
     font-weight: 500;
   }
+  .settings-modal-overlay .settings-vehicle-crew-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .settings-modal-overlay .settings-vehicle-crew-create {
+    flex: 1 1 130px;
+    padding: 8px 10px;
+    border: 1px solid var(--settings-modal-border);
+    border-radius: 9px;
+    background: var(--settings-modal-button);
+    color: var(--settings-modal-text);
+    font: inherit;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: border-color .2s, background .2s, color .2s;
+  }
+  .settings-modal-overlay .settings-vehicle-crew-create:hover {
+    border-color: rgba(0, 212, 255, .55);
+    background: rgba(0, 212, 255, .1);
+    color: #00d4ff;
+  }
+  html[data-theme="light"] .settings-modal-overlay .settings-vehicle-crew-create:hover {
+    border-color: rgba(3, 105, 161, .4);
+    background: #e0f2fe;
+    color: #075985;
+  }
+  .settings-modal-overlay .settings-crew-form {
+    display: grid;
+    gap: 14px;
+    text-align: left;
+  }
+  .settings-modal-overlay .settings-crew-vehicle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 12px;
+    border: 1px solid var(--settings-modal-border);
+    border-radius: 11px;
+    background: var(--settings-modal-button);
+    color: var(--settings-modal-muted);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .4px;
+    text-transform: uppercase;
+  }
+  .settings-modal-overlay .settings-crew-vehicle strong {
+    color: var(--settings-modal-text);
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 14px;
+    letter-spacing: .7px;
+  }
+  .settings-modal-overlay .settings-crew-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .settings-modal-overlay .settings-crew-field {
+    display: grid;
+    gap: 6px;
+    color: var(--settings-modal-text);
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .settings-modal-overlay .settings-crew-field-wide { grid-column: 1 / -1; }
+  .settings-modal-overlay .settings-crew-field > span {
+    color: var(--settings-modal-muted);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: .4px;
+    text-transform: uppercase;
+  }
+  .settings-modal-overlay .settings-crew-field input {
+    width: 100%;
+    padding: 11px 12px;
+    border: 1px solid var(--settings-modal-border);
+    border-radius: 10px;
+    background: var(--settings-modal-button);
+    color: var(--settings-modal-text);
+    font: inherit;
+    font-size: 13px;
+    outline: none;
+  }
+  .settings-modal-overlay .settings-crew-field input::placeholder {
+    color: var(--settings-modal-muted);
+    opacity: .7;
+  }
+  .settings-modal-overlay .settings-crew-field input:focus {
+    border-color: #00d4ff;
+    box-shadow: 0 0 0 3px rgba(0, 212, 255, .14);
+  }
+  .settings-modal-overlay .settings-crew-error {
+    margin: 0;
+    padding: 9px 11px;
+    border: 1px solid rgba(239, 68, 68, .35);
+    border-radius: 10px;
+    background: rgba(239, 68, 68, .1);
+    color: #fca5a5;
+    font-size: 12px;
+    line-height: 1.4;
+  }
+  html[data-theme="light"] .settings-modal-overlay .settings-crew-error {
+    color: #b91c1c;
+  }
+  @media (max-width: 600px) {
+    .settings-modal-overlay .settings-crew-grid { grid-template-columns: 1fr; }
+  }
   .settings-modal-overlay .settings-vehicles-empty {
     padding: 26px 16px;
     border: 1px dashed var(--settings-modal-border);
