@@ -1,7 +1,7 @@
 {
   "name": "entrega-chain-frontend",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.2.1",
   "type": "module",
   "engines": {
     "node": ">=20"
@@ -9,7 +9,13 @@
   "scripts": {
     "dev": "vite",
     "typecheck": "tsc -b --pretty false",
-    "build": "npm run typecheck && vite build",
+    "build": "node scripts/version.mjs stamp && npm run typecheck && vite build",
+    "version:show": "node scripts/version.mjs show",
+    "version:check": "node scripts/version.mjs check",
+    "version:stamp": "node scripts/version.mjs stamp",
+    "version:patch": "node scripts/version.mjs bump patch",
+    "version:minor": "node scripts/version.mjs bump minor",
+    "version:major": "node scripts/version.mjs bump major",
     "preview": "vite preview",
     "test:e2e": "playwright test",
     "legacy:report": "node scripts/legacy-report.mjs",

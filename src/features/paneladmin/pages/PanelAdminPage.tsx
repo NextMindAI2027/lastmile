@@ -19,6 +19,7 @@ import SupportAdmin from '../../supportadmin/SupportAdmin';
 import MetricsPage from '../../metricas/pages/MetricsPage';
 import MetricasEstandarPage from '../../metricas/pages/MetricasEstandarPage';
 import ShippingRouteListPage from '../../shippingroute/pages/ShippingRouteListPage';
+import { APP_VERSION } from '../../../utils/version';
 import AdminBlockedCarriersView from '../components/AdminBlockedCarriersView';
 import AdminChargesView from '../components/AdminChargesView';
 import AdminDashboardView from '../components/AdminDashboardView';
@@ -852,6 +853,7 @@ function PanelAdminContent({ session, embedded }: { session: AuthSession; embedd
         <span className="panel-admin-footer-copy">
           © {new Date().getFullYear()} NextMindAI S.A.S. Todos los derechos reservados.
         </span>
+        <span className="panel-admin-version" id="panelAdminVersion">Versión {APP_VERSION}</span>
         <NextMindLogo className="panel-admin-nextmind-logo" />
       </footer>
 

@@ -7,6 +7,25 @@ import react from '@vitejs/plugin-react';
 // Certificado autofirmado de desarrollo (certs/). La cámara del móvil
 // (getUserMedia) exige contexto seguro: HTTPS o localhost.
 const projectDir = path.dirname(fileURLToPath(import.meta.url));
+const versionFile = path.join(projectDir, 'version.json');
+
+function readAppVersion(): string {
+  try {
+    const data = JSON.parse(fs.readFileSync(versionFile, 'utf8')) as {
+      semantic_version?: string;
+      build_date?: string;
+    };
+    const semantic = String(data.semantic_version || '').trim();
+    const buildDate = String(data.build_date || '').trim();
+    if (/^\d+\.\d+\.\d+$/.test(semantic) && /^\d{4}\.\d{2}\.\d{2}$/.test(buildDate)) {
+      return `${buildDate}_${semantic}`;
+    }
+  } catch {
+    return '0.0.0';
+  }
+  return '0.0.0';
+}
+
 const keyFile = path.join(projectDir, 'certs', 'dev-key.pem');
 const certFile = path.join(projectDir, 'certs', 'dev-cert.pem');
 const httpsConfig = fs.existsSync(keyFile) && fs.existsSync(certFile)
@@ -37,6 +56,9 @@ function spaRoutesBeforeHtmlPrototypes(): Plugin {
 }
 
 export default defineConfig({
+  define: {
+    __APP_VERSION__: JSON.stringify(readAppVersion()),
+  },
   plugins: [react(), spaRoutesBeforeHtmlPrototypes()],
   server: {
     host: true,

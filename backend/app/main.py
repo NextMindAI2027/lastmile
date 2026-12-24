@@ -14,6 +14,7 @@ from app.commissions.router import router as commissions_router
 from app.core.config import settings
 from app.core.request_id import RequestIdMiddleware
 from app.core.security_headers import SecurityHeadersMiddleware
+from app.core.version import get_version_info
 from app.db.session import SessionLocal
 from app.events.middleware import EventsGuardMiddleware
 from app.events.router import router as events_router
@@ -108,9 +109,10 @@ async def lifespan(_: FastAPI):
 
 def create_app() -> FastAPI:
     docs_enabled = not settings.is_production
+    version_info = get_version_info()
     application = FastAPI(
         title=settings.app_name,
-        version="0.1.0",
+        version=version_info.version,
         lifespan=lifespan,
         docs_url="/docs" if docs_enabled else None,
         redoc_url="/redoc" if docs_enabled else None,
@@ -152,7 +154,13 @@ def create_app() -> FastAPI:
 
     @application.get("/health", tags=["salud"])
     def health():
-        return {"status": "ok", "service": settings.app_name}
+        current = get_version_info()
+        return {
+            "status": "ok",
+            "service": settings.app_name,
+            "version": current.version,
+            "build_date": current.build_date,
+        }
 
     return application
 

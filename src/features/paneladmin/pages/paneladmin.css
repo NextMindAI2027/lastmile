@@ -3035,3 +3035,11 @@ html[data-theme="light"] .panel-admin-page .admin-charges-group-statement-btn {
 html[data-theme="light"] .panel-admin-page .admin-charges-group-total strong {
     color: #047857;
 }
+
+.panel-admin-version {
+    min-width: 0;
+    color: inherit;
+    font-family: 'SF Mono', Monaco, Consolas, monospace;
+    font-size: 0.72rem;
+    opacity: 0.8;
+}

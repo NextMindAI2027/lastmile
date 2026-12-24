@@ -639,3 +639,12 @@
     animation: none;
   }
 }
+
+.guest-registration-page .guest-version {
+  margin-top: 8px;
+  text-align: center;
+  color: var(--footer-muted);
+  font-family: 'SF Mono', Monaco, Consolas, monospace;
+  font-size: .7rem;
+  opacity: .8;
+}

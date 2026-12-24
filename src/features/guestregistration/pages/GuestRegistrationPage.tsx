@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { getSession } from '../../../services/auth';
+import { APP_VERSION } from '../../../utils/version';
 import '../guestregistration.css';
 import '../guestregistration-host.css';
 
@@ -732,6 +733,7 @@ export default function GuestRegistrationPage() {
             <div className="footer-bottom">
               © 2026 <NextMindLogo className="nextmind-logo nextmind-logo--copyright" /> Envío Fácil. Todos los derechos reservados. Hecho con confianza para tu comunidad.
             </div>
+            <div className="guest-version" id="guestVersion">Versión {APP_VERSION}</div>
           </div>
         </footer>
 
