@@ -83,6 +83,10 @@
   .settings-component .back-btn svg { width: 18px; height: 18px; }
   .settings-component .header-title {
     color: #000;
+    background: none;
+    -webkit-background-clip: border-box;
+    background-clip: border-box;
+    -webkit-text-fill-color: #000;
     font-family: 'Space Grotesk', sans-serif;
     font-size: 17px; font-weight: 700;
     overflow: hidden;
@@ -849,6 +853,50 @@
     text-align: left;
     font-size: 13px;
   }
+  .settings-notifications-copy {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .settings-notifications-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    flex: 0 0 auto;
+    min-height: 34px;
+    padding: 0 12px;
+    border: 1px solid var(--settings-modal-border);
+    border-radius: 10px;
+    background: var(--settings-modal-button);
+    color: var(--settings-modal-text);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background .2s, border-color .2s;
+  }
+  .settings-notifications-close:hover {
+    background: var(--settings-modal-button-hover);
+    border-color: var(--settings-modal-text);
+  }
+  .settings-notifications-close:focus-visible {
+    outline: 2px solid #00d4ff;
+    outline-offset: 2px;
+  }
+  .settings-notifications-close svg {
+    width: 15px;
+    height: 15px;
+    flex: 0 0 auto;
+  }
+  @media (max-width: 520px) {
+    .settings-notifications-close span {
+      display: none;
+    }
+    .settings-notifications-close {
+      width: 34px;
+      padding: 0;
+    }
+  }
   .settings-modal-overlay .settings-rates-head {
     display: flex;
     align-items: flex-start;
@@ -874,6 +922,40 @@
     margin: 0;
     text-align: left;
     font-size: 13px;
+  }
+  .settings-modal-overlay .settings-rates-copy {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .settings-modal-x-close {
+    display: grid;
+    place-items: center;
+    flex: 0 0 34px;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border: 1px solid var(--settings-modal-border);
+    border-radius: 10px;
+    background: var(--settings-modal-button);
+    color: var(--settings-modal-text);
+    cursor: pointer;
+    transition: background .2s, border-color .2s, color .2s;
+  }
+  .settings-modal-x-close:hover {
+    border-color: rgba(239, 68, 68, .4);
+    background: rgba(239, 68, 68, .12);
+    color: #ef4444;
+  }
+  .settings-modal-x-close:focus-visible {
+    outline: 2px solid #00d4ff;
+    outline-offset: 2px;
+  }
+  .settings-modal-x-close svg {
+    width: 15px;
+    height: 15px;
+  }
+  html[data-theme="light"] .settings-modal-x-close:hover {
+    color: #b91c1c;
   }
   .settings-modal-overlay .settings-rates-context {
     display: flex;

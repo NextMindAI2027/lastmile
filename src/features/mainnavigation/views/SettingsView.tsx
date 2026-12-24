@@ -348,10 +348,21 @@ function AccountRatesModal({ open, onClose }: { open: boolean; onClose: () => vo
             <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
           </svg>
         </div>
-        <div>
+        <div className="settings-rates-copy">
           <h3 id="settingsAccountRatesTitle">Tarifas</h3>
           <p>Tarifas asignadas a tu cuenta según tu tipo de uso y clase de cuenta.</p>
         </div>
+        <button
+          type="button"
+          className="settings-modal-x-close"
+          id="accountRatesCloseBtn"
+          aria-label="Cerrar tarifas"
+          onClick={onClose}
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18M6 6l12 12" />
+          </svg>
+        </button>
       </div>
 
       <div className="settings-rates-context">
@@ -1871,10 +1882,22 @@ export default function SettingsView() {
               <path d="M10 21a2 2 0 0 0 4 0" />
             </svg>
           </div>
-          <div>
+          <div className="settings-notifications-copy">
             <h3 id="settingsNotificationsTitle">Notificaciones</h3>
             <p>Elige qué avisos del proceso del envío quieres recibir.</p>
           </div>
+          <button
+            type="button"
+            className="settings-notifications-close"
+            id="notificationSettingsCloseBtn"
+            aria-label="Cerrar notificaciones"
+            onClick={closeNotificationSettings}
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M18 6 6 18M6 6l12 12" />
+            </svg>
+            <span>Cerrar</span>
+          </button>
         </div>
         <NotificationPreferencesPanel />
       </SettingsModalShell>
