@@ -82,6 +82,7 @@
   .settings-component .back-btn:hover { background: var(--card-strong); border-color: var(--border-strong); }
   .settings-component .back-btn svg { width: 18px; height: 18px; }
   .settings-component .header-title {
+    color: #000;
     font-family: 'Space Grotesk', sans-serif;
     font-size: 17px; font-weight: 700;
     overflow: hidden;
@@ -810,6 +811,43 @@
     overflow-y: auto;
     text-align: left;
     padding: 22px;
+  }
+  .settings-modal.settings-notifications-modal {
+    display: flex;
+    flex-direction: column;
+    width: min(720px, 100%);
+    max-width: 720px;
+    max-height: min(88dvh, 780px);
+    padding: 22px;
+    overflow: hidden;
+    text-align: left;
+  }
+  .settings-notifications-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 14px;
+    flex: 0 0 auto;
+  }
+  .settings-notifications-icon {
+    display: grid;
+    flex: 0 0 46px;
+    width: 46px;
+    height: 46px;
+    place-items: center;
+    border-radius: 14px;
+    background: rgba(0, 212, 255, 0.13);
+    color: #00d4ff;
+  }
+  .settings-notifications-icon svg { width: 22px; height: 22px; }
+  .settings-notifications-head h3 {
+    margin: 0 0 4px;
+    text-align: left;
+  }
+  .settings-notifications-head p {
+    margin: 0;
+    text-align: left;
+    font-size: 13px;
   }
   .settings-modal-overlay .settings-rates-head {
     display: flex;

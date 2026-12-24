@@ -12,6 +12,7 @@ from app.auth.models import AppUser
 from app.core.config import settings
 from app.core.timezone import to_local
 from app.email.service import send_email
+from app.notifications import preferences
 from app.shipments.models import (
     ShipmentContact,
     ShipmentRecord,
@@ -49,6 +50,12 @@ def send_shipment_in_transit_email(db: Session, shipment: ShipmentRecord) -> Non
     recipient_email, recipient_name = _user_email_and_name(db, shipment.destinatario_id)
     if not recipient_email:
         return
+    if not preferences.is_notification_enabled(
+        db,
+        shipment.destinatario_id,
+        preferences.SHIPMENT_IN_TRANSIT,
+    ):
+        return
     template = (TEMPLATES_DIR / "shipment_in_transit.html").read_text(encoding="utf-8")
     base_url = settings.frontend_base_url
     tracking_url = f"{base_url}/seguimiento?shipmentId={shipment.id}"
@@ -81,6 +88,12 @@ def send_shipment_delivered_email(db: Session, shipment: ShipmentRecord) -> None
     """Avisa al remitente que el envío fue entregado e incluye el enlace al recibo."""
     sender_email, sender_name = _user_email_and_name(db, shipment.remitente_id)
     if not sender_email:
+        return
+    if not preferences.is_notification_enabled(
+        db,
+        shipment.remitente_id,
+        preferences.SHIPMENT_DELIVERED,
+    ):
         return
     contact = db.scalar(
         select(ShipmentContact).where(ShipmentContact.shipment_id == shipment.id)
@@ -129,6 +142,12 @@ def send_shipment_incident_email(db: Session, shipment: ShipmentRecord) -> bool:
     """Avisa al remitente que el envío pasó a estado INCIDENTE."""
     sender_email, sender_name = _user_email_and_name(db, shipment.remitente_id)
     if not sender_email:
+        return False
+    if not preferences.is_notification_enabled(
+        db,
+        shipment.remitente_id,
+        preferences.SHIPMENT_INCIDENT,
+    ):
         return False
     base_url = settings.frontend_base_url
     template = (TEMPLATES_DIR / "shipment_incident.html").read_text(encoding="utf-8")

@@ -19,6 +19,10 @@ from app.incidents.support_schemas import (
     IncidentSupportPlanCreate,
     IncidentSupportPlanRead,
 )
+from app.notifications.preferences import (
+    INCIDENT_SUPPORT_REQUEST,
+    is_notification_enabled,
+)
 from app.shipments.models import ShipmentContact, ShipmentRecord
 
 router = APIRouter(prefix="/incident-support", tags=["apoyo de incidentes"])
@@ -157,9 +161,13 @@ def create_support_plan(
     db.add(plan)
     db.flush()
 
-    drivers = db.scalars(
-        select(AppUser).where(AppUser.role == "transportista", AppUser.is_active.is_(True))
-    ).all()
+    drivers = [
+        driver
+        for driver in db.scalars(
+            select(AppUser).where(AppUser.role == "transportista", AppUser.is_active.is_(True))
+        ).all()
+        if is_notification_enabled(db, driver.id, INCIDENT_SUPPORT_REQUEST)
+    ]
     title = f"Apoyo requerido para el envío {_shipment_code(shipment)}"
     message = (
         f"Recoger paquete intacto en {pickup_address} y llevarlo a {shipment.dir_entrega}. "

@@ -230,11 +230,20 @@ export default function SettingsMarkup() {
         <div className="config-section">
           <div className="config-section-title">Notificaciones</div>
           <div className="config-list">
-            <div className="menu-item">
+            <div
+              className="menu-item"
+              id="settingsNotificationsOption"
+              data-notification-settings-action="open"
+              role="button"
+              tabIndex={0}
+            >
               <div className="mi">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 7 3 9H3c0-2 3-2 3-9z"/><path d="M10 21a2 2 0 0 0 4 0"/></svg>
               </div>
-              <div className="label">Notificaciones</div>
+              <div>
+                <div className="label">Notificaciones</div>
+                <div style={{ fontSize: '12px', color: 'var(--text-dim)' }}>Elige qué avisos del proceso del envío quieres recibir</div>
+              </div>
               <div className="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6"/></svg></div>
             </div>
           </div>
@@ -276,21 +285,6 @@ export default function SettingsMarkup() {
           </div>
         </div>
 
-        <div className="config-section">
-          <div className="config-section-title">Privacidad</div>
-          <div className="config-list">
-            <div className="menu-item">
-              <div className="mi green">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-              </div>
-              <div>
-                <div className="label">Datos y permisos</div>
-                <div style={{ fontSize: '12px', color: 'var(--text-dim)' }}>Controla tu información</div>
-              </div>
-              <div className="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6"/></svg></div>
-            </div>
-          </div>
-        </div>
       </section>
 
       

@@ -13,6 +13,7 @@ from app.auth.schemas import AuthenticatedUser
 from app.auth.security import get_current_user
 from app.db.session import get_db
 from app.incidents.models import ShipmentIncidentRecord
+from app.notifications import preferences
 from app.notifications.derivation import (
     build_bid_item,
     build_created_item,
@@ -23,6 +24,10 @@ from app.notifications.models import NotificationRead
 from app.notifications.schemas import (
     NotificationFeed,
     NotificationItem,
+    NotificationPreferenceItem,
+    NotificationPreferencesOut,
+    NotificationPreferencesUpdateCommand,
+    NotificationPreferenceUpdateCommand,
     NotificationReadResult,
 )
 from app.shipments.models import BidRecord, ShipmentRecord, ShipmentStatusHistory
@@ -202,6 +207,115 @@ def _read_ids(db: Session, user_id: str) -> set[str]:
     )
 
 
+def _filter_enabled_items(
+    db: Session,
+    user_id: UUID,
+    items: list[NotificationItem],
+) -> list[NotificationItem]:
+    preference_map = preferences.get_user_preference_map(db, user_id)
+    if not preference_map:
+        return items
+    return [
+        item
+        for item in items
+        if preference_map.get(item.notification_code, True)
+    ]
+
+
+def _preference_item(data: preferences.NotificationPreferenceData) -> NotificationPreferenceItem:
+    return NotificationPreferenceItem(
+        code=data.code,
+        name=data.name,
+        description=data.description,
+        category=data.category,
+        in_app_enabled=data.in_app_enabled,
+        email_enabled=data.email_enabled,
+        enabled=data.enabled,
+        updated_at=data.updated_at,
+    )
+
+
+def _preferences_out(
+    db: Session,
+    user_id: UUID,
+) -> NotificationPreferencesOut:
+    items = [
+        _preference_item(data)
+        for data in preferences.list_notification_preferences(db, user_id)
+    ]
+    return NotificationPreferencesOut(
+        items=items,
+        enabled_count=sum(1 for item in items if item.enabled),
+        total_count=len(items),
+    )
+
+
+@router.get("/notifications/preferences", response_model=NotificationPreferencesOut)
+def get_notification_preferences(
+    user: AuthenticatedUser = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> NotificationPreferencesOut:
+    return _preferences_out(db, UUID(user.id))
+
+
+@router.put(
+    "/notifications/preferences",
+    response_model=NotificationPreferencesOut,
+)
+def update_notification_preferences(
+    command: NotificationPreferencesUpdateCommand,
+    user: AuthenticatedUser = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> NotificationPreferencesOut:
+    try:
+        preferences.update_notification_preferences(
+            db,
+            UUID(user.id),
+            [(item.code, item.enabled) for item in command.items],
+        )
+        db.commit()
+    except preferences.NotificationPreferenceNotFoundError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=404,
+            detail=f"Notificación no encontrada: {exc}",
+        ) from exc
+    except Exception:
+        db.rollback()
+        raise
+    return _preferences_out(db, UUID(user.id))
+
+
+@router.put(
+    "/notifications/preferences/{code}",
+    response_model=NotificationPreferenceItem,
+)
+def update_notification_preference(
+    code: str,
+    command: NotificationPreferenceUpdateCommand,
+    user: AuthenticatedUser = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> NotificationPreferenceItem:
+    try:
+        data = preferences.update_notification_preference(
+            db,
+            UUID(user.id),
+            code,
+            command.enabled,
+        )
+        db.commit()
+    except preferences.NotificationPreferenceNotFoundError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=404,
+            detail=f"Notificación no encontrada: {exc}",
+        ) from exc
+    except Exception:
+        db.rollback()
+        raise
+    return _preference_item(data)
+
+
 @router.get("/notifications", response_model=NotificationFeed)
 def list_notifications(
     limit: int = Query(default=50, ge=1, le=200),
@@ -210,7 +324,11 @@ def list_notifications(
 ) -> NotificationFeed:
     user_uuid = UUID(user.id)
     shipments = _related_shipments(db, user_uuid)
-    items = _derive_items(db, user_uuid, shipments)
+    items = _filter_enabled_items(
+        db,
+        user_uuid,
+        _derive_items(db, user_uuid, shipments),
+    )
     read_ids = _read_ids(db, user.id)
 
     unread_count = sum(1 for item in items if item.id not in read_ids)
@@ -230,7 +348,14 @@ def mark_notification_read(
 ) -> NotificationReadResult:
     user_uuid = UUID(user.id)
     shipments = _related_shipments(db, user_uuid)
-    valid_ids = {item.id for item in _derive_items(db, user_uuid, shipments)}
+    valid_ids = {
+        item.id
+        for item in _filter_enabled_items(
+            db,
+            user_uuid,
+            _derive_items(db, user_uuid, shipments),
+        )
+    }
     if notification_id not in valid_ids:
         raise HTTPException(status_code=404, detail="Notificación no encontrada")
 
@@ -253,7 +378,11 @@ def mark_all_notifications_read(
 ) -> NotificationReadResult:
     user_uuid = UUID(user.id)
     shipments = _related_shipments(db, user_uuid)
-    items = _derive_items(db, user_uuid, shipments)
+    items = _filter_enabled_items(
+        db,
+        user_uuid,
+        _derive_items(db, user_uuid, shipments),
+    )
     read_ids = _read_ids(db, user.id)
     pending = [item.id for item in items if item.id not in read_ids]
     for notification_id in pending:

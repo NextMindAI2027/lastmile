@@ -54,6 +54,7 @@ import Process from '../../process/Process';
 import Terms from '../../registro/components/Terms';
 import Support from '../../support/Support';
 import MainNavigationToast, { useToast } from '../components/Toast';
+import NotificationPreferencesPanel from '../../notificaciones/components/NotificationPreferencesPanel';
 import SettingsMarkup from './SettingsMarkup';
 import './settings-view.css';
 
@@ -1374,6 +1375,7 @@ export default function SettingsView() {
   const [logoutModalOpen, setLogoutModalOpen] = useState(false);
   const [accountRatesModalOpen, setAccountRatesModalOpen] = useState(false);
   const [vehiclesModalOpen, setVehiclesModalOpen] = useState(false);
+  const [notificationSettingsOpen, setNotificationSettingsOpen] = useState(false);
   const [fasOpen, setFasOpen] = useState(false);
   const [processOpen, setProcessOpen] = useState(false);
   const [termsOpen, setTermsOpen] = useState(false);
@@ -1647,6 +1649,23 @@ export default function SettingsView() {
       event.stopPropagation();
       setThemeModalOpen(true);
     });
+    const notificationSettingsTrigger = query<HTMLElement>(
+      '[data-notification-settings-action="open"]',
+    );
+    if (notificationSettingsTrigger) {
+      const openNotificationSettings = () => setNotificationSettingsOpen(true);
+      addListener(notificationSettingsTrigger, 'click', event => {
+        event.preventDefault();
+        event.stopPropagation();
+        openNotificationSettings();
+      });
+      addListener(notificationSettingsTrigger, 'keydown', event => {
+        const key = (event as KeyboardEvent).key;
+        if (key !== 'Enter' && key !== ' ') return;
+        event.preventDefault();
+        openNotificationSettings();
+      });
+    }
     queryAll<HTMLElement>('[data-account-rates-action="open"]').forEach(item => {
       addListener(item, 'click', event => {
         event.preventDefault();
@@ -1738,6 +1757,10 @@ export default function SettingsView() {
   const closeLogoutModal = useCallback(() => setLogoutModalOpen(false), []);
   const closeAccountRatesModal = useCallback(() => setAccountRatesModalOpen(false), []);
   const closeVehiclesModal = useCallback(() => setVehiclesModalOpen(false), []);
+  const closeNotificationSettings = useCallback(
+    () => setNotificationSettingsOpen(false),
+    [],
+  );
   const closeFas = useCallback(() => setFasOpen(false), []);
   const closeProcess = useCallback(() => setProcessOpen(false), []);
   const closeTerms = useCallback(() => setTermsOpen(false), []);
@@ -1834,6 +1857,27 @@ export default function SettingsView() {
           infoAvatarMount,
         )}
       <ThemeModal open={themeModalOpen} theme={theme} onClose={closeThemeModal} onSelect={selectTheme} />
+      <SettingsModalShell
+        open={notificationSettingsOpen}
+        id="notificationSettingsModal"
+        labelledBy="settingsNotificationsTitle"
+        className="settings-notifications-modal"
+        onClose={closeNotificationSettings}
+      >
+        <div className="settings-notifications-head">
+          <div className="settings-notifications-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M6 8a6 6 0 1 1 12 0c0 7 3 7 3 9H3c0-2 3-2 3-9z" />
+              <path d="M10 21a2 2 0 0 0 4 0" />
+            </svg>
+          </div>
+          <div>
+            <h3 id="settingsNotificationsTitle">Notificaciones</h3>
+            <p>Elige qué avisos del proceso del envío quieres recibir.</p>
+          </div>
+        </div>
+        <NotificationPreferencesPanel />
+      </SettingsModalShell>
       <AccountRatesModal open={accountRatesModalOpen} onClose={closeAccountRatesModal} />
       <VehiclesModal
         open={vehiclesModalOpen}

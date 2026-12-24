@@ -1234,9 +1234,9 @@ export default function MainNavigationPage() {
             </div>
 
             <div className={`ctx-profile${activeTab === 'profile' ? ' active' : ''}`} data-ctx="profile">
-              <div className="ctx-profile-title" id="profileContextTitle">
-                {section === 'configuracion' ? 'Configuración' : 'Mi Perfil'}
-              </div>
+              {section !== 'configuracion' && (
+                <div className="ctx-profile-title" id="profileContextTitle">Mi Perfil</div>
+              )}
             </div>
           </div>
 

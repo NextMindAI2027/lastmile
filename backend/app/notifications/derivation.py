@@ -13,6 +13,21 @@ from uuid import UUID
 
 from app.notifications.schemas import NotificationItem
 
+STATUS_NOTIFICATION_CODES = {
+    "EN_PUJA": "shipment_published",
+    "ASIGNADA": "shipment_assigned",
+    "ASIGNADA_PREFERENTE": "shipment_assigned",
+    "PENDIENTE_RECOGIDA": "shipment_pickup_pending",
+    "EN_TRANSITO": "shipment_in_transit",
+    "ENTREGADO": "shipment_delivered",
+    "DEVOLUCION": "shipment_return",
+    "DEVOLUCION_EN_TRANSITO": "shipment_return",
+    "DEVOLUCION_RECIBIDA": "shipment_return",
+    "INCIDENTE": "shipment_incident",
+    "NO_ENTREGADO": "shipment_incident",
+    "CANCELADA": "shipment_cancelled",
+}
+
 STATUS_TITLES = {
     "EN_PUJA": "Tu paquete #{code} está recibiendo ofertas",
     "ASIGNADA": "Un transportista fue asignado al paquete #{code}",
@@ -63,6 +78,11 @@ def format_amount(value: Decimal | int | float | None, currency: str = "COP") ->
 def status_notification_type(status: str) -> str:
     """La entrega se agrupa como firma; el resto como movimiento de paquete."""
     return "signature" if status == "ENTREGADO" else "package"
+
+
+def status_notification_code(status: str) -> str:
+    """Código configurable de preferencia para un cambio de estado."""
+    return STATUS_NOTIFICATION_CODES.get(status, "shipment_status_other")
 
 
 def created_title(code: str) -> str:
@@ -135,6 +155,7 @@ def build_created_item(
     return NotificationItem(
         id=notification_id,
         type="package",
+        notification_code="shipment_created",
         title=created_title(code),
         description=created_description(sender_name, destination),
         created_at=created_at,
@@ -158,6 +179,7 @@ def build_status_item(
     return NotificationItem(
         id=notification_id,
         type=status_notification_type(status),
+        notification_code=status_notification_code(status),
         title=status_title(status, code),
         description=status_description(status, actor_name, detail),
         created_at=created_at,
@@ -182,6 +204,7 @@ def build_bid_item(
     return NotificationItem(
         id=notification_id,
         type="bid",
+        notification_code="shipment_bid_received",
         title=bid_title(code),
         description=bid_description(carrier_name, amount, currency, destination),
         created_at=created_at,
@@ -204,6 +227,7 @@ def build_incident_item(
     return NotificationItem(
         id=notification_id,
         type="package",
+        notification_code="shipment_incident",
         title=incident_title(code, severity_label),
         description=incident_description(description),
         created_at=created_at,

@@ -523,6 +523,7 @@ export async function getChatConversations(session: AuthSession): Promise<ChatCo
 export interface NotificationItemDto {
   id: string;
   type: string;
+  notification_code?: string;
   title: string;
   description: string;
   created_at: string;
@@ -536,6 +537,69 @@ export interface NotificationFeedDto {
   items: NotificationItemDto[];
   unread_count: number;
   total_count: number;
+}
+
+export interface NotificationPreferenceDto {
+  code: string;
+  name: string;
+  description: string;
+  category: string;
+  in_app_enabled: boolean;
+  email_enabled: boolean;
+  enabled: boolean;
+  updated_at: string | null;
+}
+
+export interface NotificationPreferencesDto {
+  items: NotificationPreferenceDto[];
+  enabled_count: number;
+  total_count: number;
+}
+
+export async function getNotificationPreferences(
+  session: AuthSession,
+): Promise<NotificationPreferencesDto> {
+  const response = await apiFetch(`${API_BASE_URL}/notifications/preferences`, {
+    headers: { Authorization: `Bearer ${session.access_token}` },
+  });
+  if (!response.ok) throw new Error(await getErrorMessage(response));
+  return (await response.json()) as NotificationPreferencesDto;
+}
+
+export async function updateNotificationPreference(
+  session: AuthSession,
+  code: string,
+  enabled: boolean,
+): Promise<NotificationPreferenceDto> {
+  const response = await apiFetch(
+    `${API_BASE_URL}/notifications/preferences/${encodeURIComponent(code)}`,
+    {
+      method: 'PUT',
+      headers: {
+        Authorization: `Bearer ${session.access_token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ enabled }),
+    },
+  );
+  if (!response.ok) throw new Error(await getErrorMessage(response));
+  return (await response.json()) as NotificationPreferenceDto;
+}
+
+export async function updateNotificationPreferences(
+  session: AuthSession,
+  items: Array<{ code: string; enabled: boolean }>,
+): Promise<NotificationPreferencesDto> {
+  const response = await apiFetch(`${API_BASE_URL}/notifications/preferences`, {
+    method: 'PUT',
+    headers: {
+      Authorization: `Bearer ${session.access_token}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ items }),
+  });
+  if (!response.ok) throw new Error(await getErrorMessage(response));
+  return (await response.json()) as NotificationPreferencesDto;
 }
 
 export async function getNotifications(

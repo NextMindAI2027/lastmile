@@ -14,6 +14,7 @@ from app.chat.models import ChatMessageRecord
 from app.core.timezone import to_local
 from app.email.config import email_settings
 from app.incidents.models import ShipmentIncidentRecord
+from app.notifications import preferences
 from app.shipments.durations import elapsed_since_previous_transition
 from app.shipments.email_notifications import send_shipment_incident_email
 from app.shipments.models import ShipmentRecord, ShipmentStatusHistory
@@ -139,6 +140,14 @@ def _deliver_incident_email(
     if not (sender_email or "").strip():
         record.email_status = "failed"
         record.email_error = "El envío no tiene correo del remitente"
+        return
+    if not preferences.is_notification_enabled(
+        db,
+        shipment.remitente_id,
+        preferences.SHIPMENT_INCIDENT,
+    ):
+        record.email_status = "disabled"
+        record.email_error = "El remitente desactivó la notificación de incidencias"
         return
     if send_shipment_incident_email(db, shipment):
         record.email_status = "sent"

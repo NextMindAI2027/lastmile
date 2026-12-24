@@ -1,0 +1,296 @@
+.notification-pref-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  max-height: 100%;
+  color: var(--settings-modal-text, #e9ecff);
+}
+
+.notification-pref-state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 140px;
+  padding: 20px;
+  color: var(--settings-modal-muted, #9aa3c7);
+  font-size: 13px;
+  text-align: center;
+}
+
+.notification-pref-state.error {
+  flex-direction: column;
+  color: #fca5a5;
+}
+
+.notification-pref-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  flex: 0 0 auto;
+}
+
+.notification-pref-summary {
+  display: grid;
+  gap: 2px;
+  text-align: left;
+}
+
+.notification-pref-summary strong {
+  color: var(--settings-modal-text, #e9ecff);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.notification-pref-summary span {
+  color: var(--settings-modal-muted, #9aa3c7);
+  font-size: 11.5px;
+}
+
+.notification-pref-toolbar-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.notification-pref-toolbar-actions .settings-modal-btn {
+  width: auto;
+  min-height: 34px;
+  padding: 0 12px;
+  font-size: 12px;
+}
+
+.notification-pref-toolbar-actions .settings-modal-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.notification-pref-feedback {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  font-size: 12px;
+  line-height: 1.4;
+  text-align: left;
+  flex: 0 0 auto;
+}
+
+.notification-pref-feedback.success {
+  border: 1px solid rgba(34, 197, 94, 0.35);
+  background: rgba(34, 197, 94, 0.12);
+  color: #86efac;
+}
+
+.notification-pref-feedback.error {
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  background: rgba(239, 68, 68, 0.12);
+  color: #fca5a5;
+}
+
+html[data-theme="light"] .notification-pref-feedback.success {
+  color: #166534;
+}
+
+html[data-theme="light"] .notification-pref-feedback.error {
+  color: #b91c1c;
+}
+
+.notification-pref-list {
+  display: grid;
+  gap: 12px;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 4px;
+  flex: 1 1 auto;
+}
+
+.notification-pref-group {
+  display: grid;
+  gap: 0;
+  overflow: hidden;
+  border: 1px solid var(--settings-modal-border, rgba(255, 255, 255, 0.18));
+  border-radius: 14px;
+  background: var(--settings-modal-button, rgba(255, 255, 255, 0.04));
+}
+
+.notification-pref-group h4 {
+  margin: 0;
+  padding: 9px 14px;
+  border-bottom: 1px solid var(--settings-modal-border, rgba(255, 255, 255, 0.18));
+  color: var(--settings-modal-muted, #9aa3c7);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.notification-pref-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 13px 14px;
+  border-bottom: 1px solid var(--settings-modal-border, rgba(255, 255, 255, 0.12));
+  transition: background 0.2s;
+}
+
+.notification-pref-item:last-child {
+  border-bottom: 0;
+}
+
+.notification-pref-item.is-enabled {
+  background: rgba(0, 212, 255, 0.035);
+}
+
+.notification-pref-copy {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  flex: 1 1 auto;
+  text-align: left;
+}
+
+.notification-pref-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.notification-pref-title-row strong {
+  color: var(--settings-modal-text, #e9ecff);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.notification-pref-channels {
+  display: inline-flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.notification-pref-channels span {
+  padding: 2px 7px;
+  border: 1px solid rgba(0, 212, 255, 0.28);
+  border-radius: 999px;
+  background: rgba(0, 212, 255, 0.1);
+  color: #67e8f9;
+  font-size: 9.5px;
+  font-weight: 700;
+  line-height: 1.3;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+
+.notification-pref-channels span.email {
+  border-color: rgba(167, 139, 250, 0.3);
+  background: rgba(167, 139, 250, 0.12);
+  color: #c4b5fd;
+}
+
+html[data-theme="light"] .notification-pref-channels span {
+  color: #0e7490;
+}
+
+html[data-theme="light"] .notification-pref-channels span.email {
+  color: #6d28d9;
+}
+
+.notification-pref-copy p {
+  margin: 0;
+  color: var(--settings-modal-muted, #9aa3c7);
+  font-size: 11.5px;
+  line-height: 1.45;
+  text-align: left;
+}
+
+.notification-pref-switch {
+  position: relative;
+  display: inline-flex;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 24px;
+  cursor: pointer;
+}
+
+.notification-pref-switch input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.notification-pref-slider {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.35);
+  transition: background 0.2s;
+  pointer-events: none;
+}
+
+.notification-pref-slider::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
+  transition: transform 0.2s;
+}
+
+.notification-pref-switch input:checked + .notification-pref-slider {
+  background: linear-gradient(135deg, #6c5ce7, #00d4ff);
+}
+
+.notification-pref-switch input:checked + .notification-pref-slider::after {
+  transform: translateX(20px);
+}
+
+.notification-pref-switch input:focus-visible + .notification-pref-slider {
+  outline: 2px solid #00d4ff;
+  outline-offset: 2px;
+}
+
+.notification-pref-switch input:disabled + .notification-pref-slider {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+.notification-pref-note {
+  margin: 0;
+  color: var(--settings-modal-muted, #9aa3c7);
+  font-size: 11px;
+  line-height: 1.45;
+  text-align: left;
+  flex: 0 0 auto;
+}
+
+@media (max-width: 520px) {
+  .notification-pref-toolbar {
+    align-items: stretch;
+  }
+
+  .notification-pref-toolbar-actions {
+    width: 100%;
+  }
+
+  .notification-pref-toolbar-actions .settings-modal-btn {
+    flex: 1 1 auto;
+  }
+
+  .notification-pref-item {
+    align-items: flex-start;
+  }
+}
