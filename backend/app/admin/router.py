@@ -7,19 +7,22 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response,
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
+from app.admin.metrics import build_metrics
 from app.admin.schemas import (
-    AdminMetricsRead,
     AdminEventRead,
+    AdminMetricsRead,
     AdminNodeRead,
     AdminSeriesPoint,
+    AdminStandardMetricsRead,
     AdminStatusCount,
     AdminSummaryRead,
-    AdminStandardMetricsRead,
     AdminTotals,
     AdminUserCreateCommand,
     AdminUserRead,
     AdminUserUpdateCommand,
+    AdminVersionHistoryRead,
 )
+from app.admin.standard_metrics import build_standard_metrics
 from app.admin.users import (
     create_admin_user,
     deactivate_admin_user,
@@ -27,8 +30,7 @@ from app.admin.users import (
     unblock_carrier_bids,
     update_admin_user,
 )
-from app.admin.metrics import build_metrics
-from app.admin.standard_metrics import build_standard_metrics
+from app.admin.version_history import VersionHistoryRecord
 from app.auth.guards import require_permission
 from app.auth.models import AppUser
 from app.auth.schemas import AuthenticatedUser
@@ -215,6 +217,32 @@ def get_standard_metrics(
     _admin: AuthenticatedUser = Depends(require_permission("dashboard:read_all", admin_only=True)),
 ) -> AdminStandardMetricsRead:
     return build_standard_metrics(db)
+
+
+@router.get("/version-history", response_model=list[AdminVersionHistoryRead])
+def list_version_history(
+    limit: int = Query(default=100, ge=1, le=500),
+    db: Session = Depends(get_db),
+    _admin: AuthenticatedUser = Depends(require_permission("dashboard:read_all", admin_only=True)),
+) -> list[AdminVersionHistoryRead]:
+    rows = db.scalars(
+        select(VersionHistoryRecord)
+        .order_by(VersionHistoryRecord.id.desc())
+        .limit(limit)
+    ).all()
+    return [
+        AdminVersionHistoryRead(
+            id=row.id,
+            version=row.version,
+            semantic_version=row.semantic_version,
+            build_date=row.build_date,
+            change_type=row.change_type,
+            title=row.title,
+            changes=list(row.changes or []),
+            created_at=row.created_at,
+        )
+        for row in rows
+    ]
 
 
 @router.get("/users", response_model=list[AdminUserRead])

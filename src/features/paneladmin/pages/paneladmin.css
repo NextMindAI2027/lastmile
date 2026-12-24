@@ -3043,3 +3043,159 @@ html[data-theme="light"] .panel-admin-page .admin-charges-group-total strong {
     font-size: 0.72rem;
     opacity: 0.8;
 }
+
+.panel-admin-page .version-history-table {
+    min-width: 860px;
+}
+
+.panel-admin-page .version-history-table tbody td {
+    vertical-align: top;
+    border-bottom-color: rgba(255, 255, 255, 0.06);
+}
+
+.panel-admin-page .version-history-version-cell {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+}
+
+.panel-admin-page .version-history-version {
+    color: var(--text);
+    font-size: 0.76rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.panel-admin-page .version-current-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 7px 11px;
+    border: 1px solid rgba(99, 102, 241, 0.3);
+    border-radius: 10px;
+    background: rgba(99, 102, 241, 0.12);
+    color: #c7d2fe;
+    font-size: 0.7rem;
+    white-space: nowrap;
+}
+
+.panel-admin-page .version-current-pill strong {
+    font-family: 'SF Mono', Monaco, Consolas, monospace;
+    font-size: 0.72rem;
+}
+
+.panel-admin-page .version-current-tag {
+    padding: 2px 7px;
+    border: 1px solid rgba(16, 185, 129, 0.3);
+    border-radius: 20px;
+    background: rgba(16, 185, 129, 0.12);
+    color: #6ee7b7;
+    font-size: 0.6rem;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+}
+
+.panel-admin-page .version-type {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 9px;
+    border: 1px solid transparent;
+    border-radius: 20px;
+    font-size: 0.64rem;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+}
+
+.panel-admin-page .version-type.major {
+    border-color: rgba(239, 68, 68, 0.3);
+    background: rgba(239, 68, 68, 0.14);
+    color: #fca5a5;
+}
+
+.panel-admin-page .version-type.minor {
+    border-color: rgba(16, 185, 129, 0.3);
+    background: rgba(16, 185, 129, 0.12);
+    color: #6ee7b7;
+}
+
+.panel-admin-page .version-type.patch {
+    border-color: rgba(99, 102, 241, 0.32);
+    background: rgba(99, 102, 241, 0.14);
+    color: #c7d2fe;
+}
+
+.panel-admin-page .version-changes-cell {
+    min-width: 320px;
+    white-space: normal;
+}
+
+.panel-admin-page .version-history-title {
+    margin-bottom: 6px;
+    color: var(--text);
+    font-size: 0.82rem;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+.panel-admin-page .version-change-list {
+    display: grid;
+    gap: 4px;
+    margin: 0;
+    padding-left: 17px;
+    color: var(--text-muted);
+    font-size: 0.75rem;
+    line-height: 1.45;
+}
+
+.panel-admin-page .version-change-list li::marker {
+    color: #818cf8;
+}
+
+html[data-theme="light"] .panel-admin-page .version-history-table tbody td {
+    border-bottom-color: rgba(15, 23, 42, 0.08);
+}
+
+html[data-theme="light"] .panel-admin-page .version-current-pill {
+    border-color: rgba(79, 70, 229, 0.28);
+    background: rgba(99, 102, 241, 0.1);
+    color: #3730a3;
+}
+
+html[data-theme="light"] .panel-admin-page .version-current-tag {
+    border-color: rgba(4, 120, 87, 0.25);
+    background: #d1fae5;
+    color: #047857;
+}
+
+html[data-theme="light"] .panel-admin-page .version-type.major {
+    border-color: rgba(185, 28, 28, 0.25);
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+html[data-theme="light"] .panel-admin-page .version-type.minor {
+    border-color: rgba(4, 120, 87, 0.25);
+    background: #d1fae5;
+    color: #047857;
+}
+
+html[data-theme="light"] .panel-admin-page .version-type.patch {
+    border-color: rgba(79, 70, 229, 0.25);
+    background: #e0e7ff;
+    color: #4338ca;
+}
+
+html[data-theme="light"] .panel-admin-page .version-history-title {
+    color: #172033;
+}
+
+html[data-theme="light"] .panel-admin-page .version-change-list {
+    color: #52607a;
+}
+
+html[data-theme="light"] .panel-admin-page .version-change-list li::marker {
+    color: #4f46e5;
+}

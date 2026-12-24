@@ -12,6 +12,7 @@ import {
   getAdminSummary,
   getAdminUser,
   getAdminUsers,
+  getAdminVersionHistory,
   getVisibleShipments,
   sendAdminAccountStatement,
   sendAdminUserAccountStatement,
@@ -28,6 +29,7 @@ import {
   type AdminUser,
   type AdminUserCreateInput,
   type AdminUserUpdateInput,
+  type AdminVersionHistoryItem,
   type AuthSession,
   type CommissionCollection,
   type CommissionCollectionCreateInput,
@@ -73,6 +75,9 @@ export const paneladminService = {
   },
   getEvents(session: AuthSession): Promise<AdminEvent[]> {
     return getAdminEvents(session, 50);
+  },
+  getVersionHistory(session: AuthSession): Promise<AdminVersionHistoryItem[]> {
+    return getAdminVersionHistory(session, 100);
   },
   getNodes(session: AuthSession): Promise<AdminNode[]> {
     return getAdminNodes(session, 100);

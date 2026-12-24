@@ -54,6 +54,10 @@ export const VIEW_META: Record<PanelAdminView, PanelAdminViewMeta> = {
     title: '⛓️ Nodos',
     subtitle: 'Nodos de la red (usuarios con bc_node_id)',
   },
+  'version-history': {
+    title: 'Historial de versiones',
+    subtitle: 'Versiones generadas y cambios registrados en la base de datos',
+  },
   settings: {
     title: '⚙️ Configuración',
     subtitle: 'Emailing, variables globales, menú y base de datos del sistema',

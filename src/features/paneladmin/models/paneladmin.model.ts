@@ -19,6 +19,7 @@ export type PanelAdminView =
   | 'support'
   | 'transactions'
   | 'nodes'
+  | 'version-history'
   | 'settings';
 
 /** Destinos del menú lateral; algunos redirigen fuera del panel. */

@@ -183,6 +183,17 @@ export default function PanelAdminSidebar({
         <div className="sidebar-section">
           <div className="sidebar-section-title">Sistema</div>
           <div
+            className={navItemClass('version-history')}
+            data-nav="version-history"
+            role="button"
+            tabIndex={0}
+            onClick={() => onNavigate('version-history')}
+            onKeyDown={activateOnKey(() => onNavigate('version-history'))}
+          >
+            <PanelAdminIcon name="history" />
+            <span className="nav-label">Historial de versiones</span>
+          </div>
+          <div
             className={navItemClass('support')}
             data-nav="support"
             role="button"

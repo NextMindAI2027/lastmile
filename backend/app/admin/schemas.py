@@ -1,5 +1,5 @@
-from datetime import datetime
 import re
+from datetime import datetime
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field, field_validator, model_validator
@@ -46,6 +46,17 @@ class AdminEventRead(BaseModel):
     version: int
     occurred_at: datetime
     payload: dict[str, Any]
+
+
+class AdminVersionHistoryRead(BaseModel):
+    id: int
+    version: str
+    semantic_version: str
+    build_date: str
+    change_type: Literal["MAJOR", "MINOR", "PATCH"]
+    title: str
+    changes: list[str]
+    created_at: datetime
 
 
 class AdminSummaryRead(BaseModel):

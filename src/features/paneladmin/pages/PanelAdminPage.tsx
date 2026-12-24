@@ -11,6 +11,7 @@ import {
   type AdminNode,
   type AdminSummary,
   type AdminUser,
+  type AdminVersionHistoryItem,
   type AuthSession,
   type VisibleShipment,
 } from '../../../services/auth';
@@ -35,6 +36,7 @@ import PanelAdminTopbar from '../components/PanelAdminTopbar';
 import AdminSettingsView from '../components/AdminSettingsView';
 import AdminTransactionsView from '../components/AdminTransactionsView';
 import AdminUsersView from '../components/AdminUsersView';
+import AdminVersionHistoryView from '../components/AdminVersionHistoryView';
 import NextMindLogo from '../../../shared/brand/NextMindLogo';
 import type {
   PanelAdminNavTarget,
@@ -82,6 +84,7 @@ function PanelAdminContent({ session, embedded }: { session: AuthSession; embedd
   const financeRequest = useRef(0);
   const eventsRequest = useRef(0);
   const nodesRequest = useRef(0);
+  const versionHistoryRequest = useRef(0);
   const usersViewActive = useRef(false);
   const chargesViewActive = useRef(false);
   const selectedChargeShipmentRef = useRef<string | null>(null);
@@ -134,6 +137,10 @@ function PanelAdminContent({ session, embedded }: { session: AuthSession; embedd
   const [nodes, setNodes] = useState<AdminNode[]>([]);
   const [nodesLoading, setNodesLoading] = useState(false);
   const [nodesError, setNodesError] = useState<string | null>(null);
+
+  const [versionHistory, setVersionHistory] = useState<AdminVersionHistoryItem[]>([]);
+  const [versionHistoryLoading, setVersionHistoryLoading] = useState(false);
+  const [versionHistoryError, setVersionHistoryError] = useState<string | null>(null);
 
   const userName = String(session.user.name || 'Administrador');
 
@@ -317,6 +324,25 @@ function PanelAdminContent({ session, embedded }: { session: AuthSession; embedd
     }
   }, [session]);
 
+  const loadVersionHistory = useCallback(async () => {
+    const requestId = ++versionHistoryRequest.current;
+    setVersionHistoryLoading(true);
+    setVersionHistoryError(null);
+    try {
+      const data = await paneladminService.getVersionHistory(session);
+      if (!mounted.current || requestId !== versionHistoryRequest.current) return;
+      setVersionHistory(Array.isArray(data) ? data : []);
+    } catch (error) {
+      if (!mounted.current || requestId !== versionHistoryRequest.current) return;
+      setVersionHistory([]);
+      setVersionHistoryError(errorMessage(error, 'No fue posible cargar el historial de versiones'));
+    } finally {
+      if (mounted.current && requestId === versionHistoryRequest.current) {
+        setVersionHistoryLoading(false);
+      }
+    }
+  }, [session]);
+
   const loadNodes = useCallback(async (silent = false) => {
     const requestId = ++nodesRequest.current;
     setNodesLoading(true);
@@ -405,6 +431,7 @@ function PanelAdminContent({ session, embedded }: { session: AuthSession; embedd
     else if (target === 'finance') void loadFinanceDashboard();
     else if (target === 'transactions') void loadEvents();
     else if (target === 'nodes') void loadNodes(false);
+    else if (target === 'version-history') void loadVersionHistory();
   }, [
     chargeQuery,
     loadBlockedCarriers,
@@ -415,6 +442,7 @@ function PanelAdminContent({ session, embedded }: { session: AuthSession; embedd
     loadPackages,
     loadSummary,
     loadUsers,
+    loadVersionHistory,
     navigate,
     usersQuery,
   ]);
@@ -426,6 +454,18 @@ function PanelAdminContent({ session, embedded }: { session: AuthSession; embedd
 
   const refreshDashboard = async () => {
     setRefreshing(true);
+    if (view === 'version-history') {
+      showToast('Actualizando historial de versiones...', 'info');
+      try {
+        await loadVersionHistory();
+      } finally {
+        if (mounted.current) {
+          setRefreshing(false);
+          showToast('✅ Historial de versiones actualizado', 'success');
+        }
+      }
+      return;
+    }
     if (view === 'finance') {
       showToast('Actualizando liquidación y recaudo...', 'info');
       try {
@@ -606,6 +646,19 @@ function PanelAdminContent({ session, embedded }: { session: AuthSession; embedd
           event.actor_name || event.actor_id || '',
           event.actor_role ? roleLabel(event.actor_role) : '',
           event.version,
+        ]),
+      ]);
+    } else if (view === 'version-history') {
+      downloadCsv(`admin-historial-versiones-${stamp}.csv`, [
+        ['Versión', 'Versión semántica', 'Compilación', 'Tipo', 'Título', 'Cambios', 'Registrado'],
+        ...versionHistory.map(item => [
+          item.version,
+          item.semantic_version,
+          item.build_date,
+          item.change_type,
+          item.title,
+          (item.changes || []).join(' | '),
+          item.created_at || '',
         ]),
       ]);
     } else if (view === 'nodes') {
@@ -816,6 +869,15 @@ function PanelAdminContent({ session, embedded }: { session: AuthSession; embedd
               loading={nodesLoading}
               error={nodesError}
               onRefresh={() => void loadNodes(false)}
+            />
+          </section>
+
+          <section className="admin-view" data-admin-view="version-history" hidden={view !== 'version-history'}>
+            <AdminVersionHistoryView
+              items={versionHistory}
+              loading={versionHistoryLoading}
+              error={versionHistoryError}
+              onRefresh={() => void loadVersionHistory()}
             />
           </section>
 

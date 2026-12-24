@@ -51,6 +51,19 @@ export interface AdminSummary {
   recent_events: AdminEvent[];
 }
 
+export type AdminVersionChangeType = 'MAJOR' | 'MINOR' | 'PATCH';
+
+export interface AdminVersionHistoryItem {
+  id: number;
+  version: string;
+  semantic_version: string;
+  build_date: string;
+  change_type: AdminVersionChangeType;
+  title: string;
+  changes: string[];
+  created_at: string;
+}
+
 export type MetricsGranularity = 'day' | 'month' | 'year';
 
 export interface MetricsPeriod {
@@ -318,6 +331,17 @@ export async function getAdminEvents(session: AuthSession, limit = 50): Promise<
   });
   if (!response.ok) throw new Error(await getErrorMessage(response));
   return (await response.json()) as AdminEvent[];
+}
+
+export async function getAdminVersionHistory(
+  session: AuthSession,
+  limit = 100,
+): Promise<AdminVersionHistoryItem[]> {
+  const response = await apiFetch(`${API_BASE_URL}/admin/version-history?limit=${limit}`, {
+    headers: { Authorization: `Bearer ${session.access_token}` },
+  });
+  if (!response.ok) throw new Error(await getErrorMessage(response));
+  return (await response.json()) as AdminVersionHistoryItem[];
 }
 
 export async function getAdminNodes(session: AuthSession, limit = 100): Promise<AdminNode[]> {
