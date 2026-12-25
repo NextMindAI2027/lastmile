@@ -4,7 +4,7 @@
 
 | Componente | Tecnología | Puntos clave para despliegue |
 |---|---|---|
-| **Frontend** | React 18 + Vite 6 + TypeScript (SPA) | Requiere Node ≥ 20. `npm run build` genera `dist/`. Llama a `/api/v1` en el mismo origen (`src/services/auth/shared.ts:1`); en producción Nginx debe hacer proxy de `/api` al backend. La cámara/QR exige HTTPS. |
+| **Frontend** | React 18 + Vite 6 + TypeScript (SPA/PWA) | Requiere Node ≥ 20. `npm run build` genera `dist/`. Llama a `/api/v1` en el mismo origen (`src/services/auth/shared.ts:1`); en producción Nginx debe hacer proxy de `/api` al backend. Incluye `public/manifest.webmanifest`, iconos en `public/icons/` y `public/sw.js`; para instalar el icono en el celular debe servirse por HTTPS con certificado válido. La cámara/QR también exige HTTPS. |
 | **Backend** | FastAPI + SQLAlchemy 2 + Alembic + Uvicorn, Python ≥ 3.11 | Configuración por `backend/.env`. Con `ENV=production` exige `AUTH_SECRET` propio (≥32 chars) y desactiva `/docs`, `/redoc` y `/openapi.json` (`app/core/config.py:40`, `app/main.py:70`). Rate limit en memoria salvo `RATE_LIMIT_REDIS_URL`. Job de expiración corre en el `lifespan`. Auditoría en `AUDIT_LOG_PATH` (rotación 5 MB). |
 | **Base de datos** | PostgreSQL (CI usa PG 16) | 46 migraciones Alembic. No crea tablas al iniciar: hay que ejecutar `alembic upgrade head`. Luego `python -m app.db.seed` carga catálogos y crea el admin inicial desde `ADMIN_EMAIL`/`ADMIN_PASSWORD`. |
 | **Uploads** | Disco local (`assets/documents`, `assets/usersPictures`) | Rutas configurables con `STORAGE_ROOT` / `DOCUMENTS_DIR` / `USER_PHOTOS_DIR` (`app/core/config.py:29-31`). En BD se guardan rutas relativas a `STORAGE_ROOT`. FastAPI sirve los archivos autenticados; Nginx no debe exponerlos. Límites: adjuntos 10 MB, evidencias 6 MB. Hay que copiar los archivos existentes y respaldarlos. |
@@ -143,7 +143,7 @@ sudo -u lastmile npm ci
 sudo -u lastmile npm run build
 ```
 
-El resultado queda en `/opt/lastmile/dist` (solo SPA; los prototipos HTML legacy de la raíz no se publican). No necesitas definir `VITE_API_BASE_URL` si usas el proxy `/api` en Nginx.
+El resultado queda en `/opt/lastmile/dist` (solo SPA; los prototipos HTML legacy de la raíz no se publican). El build copia `manifest.webmanifest`, `sw.js`, `icons/` y los demás archivos de `public/`. No necesitas definir `VITE_API_BASE_URL` si usas el proxy `/api` en Nginx.
 
 ### 7. Nginx + HTTPS
 
@@ -167,6 +167,17 @@ server {
         proxy_set_header X-Forwarded-Proto $scheme;
     }
 
+    location = /manifest.webmanifest {
+        default_type application/manifest+json;
+        add_header Cache-Control "no-cache";
+        try_files $uri =404;
+    }
+
+    location = /sw.js {
+        add_header Cache-Control "no-cache";
+        try_files $uri =404;
+    }
+
     location / {
         try_files $uri $uri/ /index.html;
     }
@@ -179,17 +190,21 @@ sudo nginx -t && sudo systemctl reload nginx
 sudo certbot --nginx -d tudominio.com
 ```
 
-Certbot añade el bloque 443 y la redirección HTTP→HTTPS.
+Certbot añade el bloque 443 y la redirección HTTP→HTTPS. Las ubicaciones explícitas de `/manifest.webmanifest` y `/sw.js` evitan que el fallback de la SPA los intercepte y garantizan el tipo MIME del manifest y que el service worker no quede cacheado.
 
 ### 8. Verificación
 
 ```bash
 curl -fsS https://tudominio.com/health
+curl -fsSI https://tudominio.com/manifest.webmanifest
+curl -fsSI https://tudominio.com/sw.js
 sudo systemctl status lastmile-api
 sudo journalctl -u lastmile-api -n 50
 ```
 
 Prueba login, subida/descarga de un adjunto, foto de perfil, credenciales del admin y un flujo con QR desde móvil (requiere HTTPS).
+
+Para probar el icono de acceso directo: abre `https://tudominio.com` en Android con Chrome, entra al menú ⋮ y elige **Instalar aplicación** o **Agregar a pantalla principal**; en iPhone abre la URL en Safari, pulsa **Compartir** y elige **Agregar a pantalla de inicio**. El icono debe abrir la aplicación en modo independiente y respetar el redireccionamiento de sesión/rol.
 
 ### 9. Respaldos y operación
 
