@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import AddressModal from '../../address/components/AddressModal';
+import FloatingField from '../../../shared/components/FloatingField';
 import {
   formatStoredAddressValue,
   hasCompleteAddress,
@@ -151,7 +152,7 @@ export default function PackagePickupPage() {
   }, [destinationMode]);
 
   const scrollToTop = () => {
-    rootRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    rootRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const selectDestinationMode = (mode: DestinationMode) => {
@@ -442,60 +443,81 @@ export default function PackagePickupPage() {
                 <div className="pp-section-title">DATOS DEL PAQUETE</div>
               </div>
               <div className="pp-form-group">
-                <label className="pp-form-label" htmlFor="ppDescription">Descripción del paquete <span className="pp-required">*</span></label>
-                <textarea
-                  id="ppDescription"
-                  className="pp-form-textarea"
-                  rows={2}
-                  maxLength={2000}
-                  value={description}
-                  onChange={event => { setDescription(event.target.value); setError(''); }}
-                  placeholder="Ej: Caja de repuestos"
-                />
+                <FloatingField
+                  htmlFor="ppDescription"
+                  label={<>Descripción del paquete <span className="pp-required">*</span></>}
+                  multiline
+                  hasValue={Boolean(description)}
+                >
+                  <textarea
+                    id="ppDescription"
+                    className="pp-form-textarea"
+                    rows={2}
+                    maxLength={2000}
+                    value={description}
+                    onChange={event => { setDescription(event.target.value); setError(''); }}
+                    placeholder="Ej: Caja de repuestos"
+                  />
+                </FloatingField>
               </div>
               <div className="pp-form-row pp-cols-2">
                 <div className="pp-form-group">
-                  <label className="pp-form-label" htmlFor="ppCargoNature">Naturaleza</label>
-                  <select
-                    id="ppCargoNature"
-                    className="pp-form-input"
-                    value={cargoNature}
-                    onChange={event => setCargoNature(event.target.value as 'Paquetería' | 'Carga Pesada')}
+                  <FloatingField
+                    htmlFor="ppCargoNature"
+                    label="Naturaleza"
+                    alwaysFloat
+                    hasValue={Boolean(cargoNature)}
                   >
-                    <option value="Paquetería">Paquetería</option>
-                    <option value="Carga Pesada">Carga Pesada</option>
-                  </select>
+                    <select
+                      id="ppCargoNature"
+                      className="pp-form-input"
+                      value={cargoNature}
+                      onChange={event => setCargoNature(event.target.value as 'Paquetería' | 'Carga Pesada')}
+                    >
+                      <option value="Paquetería">Paquetería</option>
+                      <option value="Carga Pesada">Carga Pesada</option>
+                    </select>
+                  </FloatingField>
                 </div>
                 <div className="pp-form-group">
-                  <label className="pp-form-label" htmlFor="ppWeight">Peso (kg) <span className="pp-required">*</span></label>
-                  <input
-                    id="ppWeight"
-                    className="pp-form-input"
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    value={weight}
-                    onChange={event => { setWeight(event.target.value); setError(''); }}
-                    placeholder="Ej: 2.5"
-                  />
+                  <FloatingField
+                    htmlFor="ppWeight"
+                    label={<>Peso (kg) <span className="pp-required">*</span></>}
+                    hasValue={Boolean(weight)}
+                  >
+                    <input
+                      id="ppWeight"
+                      className="pp-form-input"
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      value={weight}
+                      onChange={event => { setWeight(event.target.value); setError(''); }}
+                      placeholder="Ej: 2.5"
+                    />
+                  </FloatingField>
                 </div>
               </div>
               <div className="pp-form-row pp-cols-4">
                 <div className="pp-form-group">
-                  <label className="pp-form-label" htmlFor="ppLength">Largo (cm)</label>
-                  <input id="ppLength" className="pp-form-input" type="number" min="0" step="0.01" value={length} onChange={event => setLength(event.target.value)} />
+                  <FloatingField htmlFor="ppLength" label="Largo (cm)" hasValue={Boolean(length)}>
+                    <input id="ppLength" className="pp-form-input" type="number" min="0" step="0.01" value={length} onChange={event => setLength(event.target.value)} />
+                  </FloatingField>
                 </div>
                 <div className="pp-form-group">
-                  <label className="pp-form-label" htmlFor="ppWidth">Ancho (cm)</label>
-                  <input id="ppWidth" className="pp-form-input" type="number" min="0" step="0.01" value={width} onChange={event => setWidth(event.target.value)} />
+                  <FloatingField htmlFor="ppWidth" label="Ancho (cm)" hasValue={Boolean(width)}>
+                    <input id="ppWidth" className="pp-form-input" type="number" min="0" step="0.01" value={width} onChange={event => setWidth(event.target.value)} />
+                  </FloatingField>
                 </div>
                 <div className="pp-form-group">
-                  <label className="pp-form-label" htmlFor="ppHeight">Alto (cm)</label>
-                  <input id="ppHeight" className="pp-form-input" type="number" min="0" step="0.01" value={height} onChange={event => setHeight(event.target.value)} />
+                  <FloatingField htmlFor="ppHeight" label="Alto (cm)" hasValue={Boolean(height)}>
+                    <input id="ppHeight" className="pp-form-input" type="number" min="0" step="0.01" value={height} onChange={event => setHeight(event.target.value)} />
+                  </FloatingField>
                 </div>
                 <div className="pp-form-group">
-                  <label className="pp-form-label" htmlFor="ppDeclaredValue">Valor declarado (COP)</label>
-                  <input id="ppDeclaredValue" className="pp-form-input" type="number" min="0" step="1" value={declaredValue} onChange={event => setDeclaredValue(event.target.value)} />
+                  <FloatingField htmlFor="ppDeclaredValue" label="Valor declarado (COP)" hasValue={Boolean(declaredValue)}>
+                    <input id="ppDeclaredValue" className="pp-form-input" type="number" min="0" step="1" value={declaredValue} onChange={event => setDeclaredValue(event.target.value)} />
+                  </FloatingField>
                 </div>
               </div>
             </div>
@@ -505,20 +527,25 @@ export default function PackagePickupPage() {
                 <div className="pp-section-title">LUGAR DE RECOGIDA</div>
               </div>
               <div className="pp-form-group">
-                <label className="pp-form-label" htmlFor="ppPickupAddress">Dirección específica de recogida <span className="pp-required">*</span></label>
                 <div className="pp-address-field-row">
-                  <input
-                    id="ppPickupAddress"
-                    className={`pp-form-input${error && currentStep === 2 ? ' error' : ''}`}
-                    type="text"
-                    value={pickupAddress}
-                    onChange={event => {
-                      setPickupAddress(event.target.value);
-                      setPickupAddressData(null);
-                      setError('');
-                    }}
-                    placeholder="Valida tu dirección con ciudad y departamento"
-                  />
+                  <FloatingField
+                    htmlFor="ppPickupAddress"
+                    label={<>Dirección específica de recogida <span className="pp-required">*</span></>}
+                    hasValue={Boolean(pickupAddress)}
+                  >
+                    <input
+                      id="ppPickupAddress"
+                      className={`pp-form-input${error && currentStep === 2 ? ' error' : ''}`}
+                      type="text"
+                      value={pickupAddress}
+                      onChange={event => {
+                        setPickupAddress(event.target.value);
+                        setPickupAddressData(null);
+                        setError('');
+                      }}
+                      placeholder="Valida tu dirección con ciudad y departamento"
+                    />
+                  </FloatingField>
                   <button
                     type="button"
                     className="pp-address-validate-btn"
@@ -533,28 +560,34 @@ export default function PackagePickupPage() {
               </div>
               <div className="pp-form-row pp-cols-2">
                 <div className="pp-form-group">
-                  <label className="pp-form-label" htmlFor="ppPickupContact">Nombre de contacto en la recogida <span className="pp-required">*</span></label>
-                  <input
-                    id="ppPickupContact"
-                    className="pp-form-input"
-                    type="text"
-                    maxLength={160}
-                    value={pickupContact}
-                    onChange={event => { setPickupContact(event.target.value); setError(''); }}
-                    placeholder="Nombre de quien atiende la recogida"
-                  />
+                  <FloatingField
+                    htmlFor="ppPickupContact"
+                    label={<>Nombre de contacto en la recogida <span className="pp-required">*</span></>}
+                    hasValue={Boolean(pickupContact)}
+                  >
+                    <input
+                      id="ppPickupContact"
+                      className="pp-form-input"
+                      type="text"
+                      maxLength={160}
+                      value={pickupContact}
+                      onChange={event => { setPickupContact(event.target.value); setError(''); }}
+                      placeholder="Nombre de quien atiende la recogida"
+                    />
+                  </FloatingField>
                 </div>
                 <div className="pp-form-group">
-                  <label className="pp-form-label" htmlFor="ppPickupPhone">Teléfono de contacto</label>
-                  <input
-                    id="ppPickupPhone"
-                    className="pp-form-input"
-                    type="tel"
-                    maxLength={40}
-                    value={pickupPhone}
-                    onChange={event => setPickupPhone(event.target.value)}
-                    placeholder="Teléfono de contacto"
-                  />
+                  <FloatingField htmlFor="ppPickupPhone" label="Teléfono de contacto" hasValue={Boolean(pickupPhone)}>
+                    <input
+                      id="ppPickupPhone"
+                      className="pp-form-input"
+                      type="tel"
+                      maxLength={40}
+                      value={pickupPhone}
+                      onChange={event => setPickupPhone(event.target.value)}
+                      placeholder="Teléfono de contacto"
+                    />
+                  </FloatingField>
                 </div>
               </div>
             </div>
@@ -593,21 +626,26 @@ export default function PackagePickupPage() {
 
               {destinationMode === 'registered' && (
                 <div className="pp-form-group">
-                  <label className="pp-form-label" htmlFor="ppRecipientEmail">Correo del destinatario registrado <span className="pp-required">*</span></label>
                   <div className="pp-address-field-row">
-                    <input
-                      id="ppRecipientEmail"
-                      className="pp-form-input"
-                      type="email"
-                      value={recipientEmail}
-                      onChange={event => {
-                        setRecipientEmail(event.target.value);
-                        setRecipientRegistered(false);
-                        setLookupError('');
-                      }}
-                      onBlur={() => void handleLookupRecipient()}
-                      placeholder="correo@ejemplo.com"
-                    />
+                    <FloatingField
+                      htmlFor="ppRecipientEmail"
+                      label={<>Correo del destinatario registrado <span className="pp-required">*</span></>}
+                      hasValue={Boolean(recipientEmail)}
+                    >
+                      <input
+                        id="ppRecipientEmail"
+                        className="pp-form-input"
+                        type="email"
+                        value={recipientEmail}
+                        onChange={event => {
+                          setRecipientEmail(event.target.value);
+                          setRecipientRegistered(false);
+                          setLookupError('');
+                        }}
+                        onBlur={() => void handleLookupRecipient()}
+                        placeholder="correo@ejemplo.com"
+                      />
+                    </FloatingField>
                     <button type="button" className="pp-address-validate-btn" id="ppLookupRecipientBtn" onClick={() => void handleLookupRecipient()}>
                       <CheckIcon size={16} />
                       <span>Validar</span>
@@ -619,48 +657,59 @@ export default function PackagePickupPage() {
 
               <div className="pp-form-row pp-cols-2">
                 <div className="pp-form-group">
-                  <label className="pp-form-label" htmlFor="ppDestinationName">Nombre del destinatario <span className="pp-required">*</span></label>
-                  <input
-                    id="ppDestinationName"
-                    className="pp-form-input"
-                    type="text"
-                    maxLength={160}
-                    value={destinationName}
-                    readOnly={destinationMode === 'self'}
-                    onChange={event => { setDestinationName(event.target.value); setError(''); }}
-                    placeholder="Nombre de quien recibe el paquete"
-                  />
+                  <FloatingField
+                    htmlFor="ppDestinationName"
+                    label={<>Nombre del destinatario <span className="pp-required">*</span></>}
+                    hasValue={Boolean(destinationName)}
+                  >
+                    <input
+                      id="ppDestinationName"
+                      className="pp-form-input"
+                      type="text"
+                      maxLength={160}
+                      value={destinationName}
+                      readOnly={destinationMode === 'self'}
+                      onChange={event => { setDestinationName(event.target.value); setError(''); }}
+                      placeholder="Nombre de quien recibe el paquete"
+                    />
+                  </FloatingField>
                 </div>
                 <div className="pp-form-group">
-                  <label className="pp-form-label" htmlFor="ppDestinationPhone">Teléfono del destinatario</label>
-                  <input
-                    id="ppDestinationPhone"
-                    className="pp-form-input"
-                    type="tel"
-                    maxLength={40}
-                    value={destinationPhone}
-                    readOnly={destinationMode === 'self'}
-                    onChange={event => setDestinationPhone(event.target.value)}
-                    placeholder="Teléfono de contacto"
-                  />
+                  <FloatingField htmlFor="ppDestinationPhone" label="Teléfono del destinatario" hasValue={Boolean(destinationPhone)}>
+                    <input
+                      id="ppDestinationPhone"
+                      className="pp-form-input"
+                      type="tel"
+                      maxLength={40}
+                      value={destinationPhone}
+                      readOnly={destinationMode === 'self'}
+                      onChange={event => setDestinationPhone(event.target.value)}
+                      placeholder="Teléfono de contacto"
+                    />
+                  </FloatingField>
                 </div>
               </div>
 
               <div className="pp-form-group">
-                <label className="pp-form-label" htmlFor="ppDestinationAddress">Dirección de entrega <span className="pp-required">*</span></label>
                 <div className="pp-address-field-row">
-                  <input
-                    id="ppDestinationAddress"
-                    className={`pp-form-input${error && currentStep === 3 ? ' error' : ''}`}
-                    type="text"
-                    value={destinationAddress}
-                    onChange={event => {
-                      setDestinationAddress(event.target.value);
-                      setDestinationAddressData(null);
-                      setError('');
-                    }}
-                    placeholder="Valida tu dirección con ciudad y departamento"
-                  />
+                  <FloatingField
+                    htmlFor="ppDestinationAddress"
+                    label={<>Dirección de entrega <span className="pp-required">*</span></>}
+                    hasValue={Boolean(destinationAddress)}
+                  >
+                    <input
+                      id="ppDestinationAddress"
+                      className={`pp-form-input${error && currentStep === 3 ? ' error' : ''}`}
+                      type="text"
+                      value={destinationAddress}
+                      onChange={event => {
+                        setDestinationAddress(event.target.value);
+                        setDestinationAddressData(null);
+                        setError('');
+                      }}
+                      placeholder="Valida tu dirección con ciudad y departamento"
+                    />
+                  </FloatingField>
                   <button
                     type="button"
                     className="pp-address-validate-btn"
@@ -678,68 +727,78 @@ export default function PackagePickupPage() {
 
               <div className="pp-form-row pp-cols-2">
                 <div className="pp-form-group">
-                  <label className="pp-form-label" htmlFor="ppDeliveryAt">Fecha y hora deseada de entrega (opcional)</label>
-                  <input
-                    id="ppDeliveryAt"
-                    className="pp-form-input"
-                    type="datetime-local"
-                    value={deliveryAt}
-                    onChange={event => { setDeliveryAt(event.target.value); setError(''); }}
-                  />
+                  <FloatingField htmlFor="ppDeliveryAt" label="Fecha y hora deseada de entrega (opcional)" alwaysFloat>
+                    <input
+                      id="ppDeliveryAt"
+                      className="pp-form-input"
+                      type="datetime-local"
+                      value={deliveryAt}
+                      onChange={event => { setDeliveryAt(event.target.value); setError(''); }}
+                    />
+                  </FloatingField>
                 </div>
                 <div className="pp-form-group">
-                  <label className="pp-form-label" htmlFor="ppPaymentTiming">Momento de pago</label>
-                  <select
-                    id="ppPaymentTiming"
-                    className="pp-form-input"
-                    value={paymentTiming}
-                    onChange={event => setPaymentTiming(event.target.value as 'contra_entrega' | 'pago_recogida')}
-                  >
-                    <option value="contra_entrega">Contra entrega</option>
-                    <option value="pago_recogida">Pago en recogida</option>
-                  </select>
+                  <FloatingField htmlFor="ppPaymentTiming" label="Momento de pago" alwaysFloat hasValue={Boolean(paymentTiming)}>
+                    <select
+                      id="ppPaymentTiming"
+                      className="pp-form-input"
+                      value={paymentTiming}
+                      onChange={event => setPaymentTiming(event.target.value as 'contra_entrega' | 'pago_recogida')}
+                    >
+                      <option value="contra_entrega">Contra entrega</option>
+                      <option value="pago_recogida">Pago en recogida</option>
+                    </select>
+                  </FloatingField>
                 </div>
               </div>
               <div className="pp-form-row pp-cols-2">
                 <div className="pp-form-group">
-                  <label className="pp-form-label" htmlFor="ppPaymentMethod">Método de pago</label>
-                  <select
-                    id="ppPaymentMethod"
-                    className="pp-form-input"
-                    value={paymentMethod}
-                    onChange={event => setPaymentMethod(event.target.value as 'efectivo' | 'transferencia')}
-                  >
-                    <option value="efectivo">Efectivo</option>
-                    <option value="transferencia">Transferencia</option>
-                  </select>
+                  <FloatingField htmlFor="ppPaymentMethod" label="Método de pago" alwaysFloat hasValue={Boolean(paymentMethod)}>
+                    <select
+                      id="ppPaymentMethod"
+                      className="pp-form-input"
+                      value={paymentMethod}
+                      onChange={event => setPaymentMethod(event.target.value as 'efectivo' | 'transferencia')}
+                    >
+                      <option value="efectivo">Efectivo</option>
+                      <option value="transferencia">Transferencia</option>
+                    </select>
+                  </FloatingField>
                 </div>
                 {paymentMethod === 'transferencia' && (
                   <div className="pp-form-group">
-                    <label className="pp-form-label" htmlFor="ppPaymentProvider">Plataforma</label>
-                    <select
-                      id="ppPaymentProvider"
-                      className="pp-form-input"
-                      value={paymentProvider}
-                      onChange={event => setPaymentProvider(event.target.value as 'nequi' | 'daviplata' | 'otros')}
-                    >
-                      <option value="nequi">Nequi</option>
-                      <option value="daviplata">Daviplata</option>
-                      <option value="otros">Otros</option>
-                    </select>
+                    <FloatingField htmlFor="ppPaymentProvider" label="Plataforma" alwaysFloat hasValue={Boolean(paymentProvider)}>
+                      <select
+                        id="ppPaymentProvider"
+                        className="pp-form-input"
+                        value={paymentProvider}
+                        onChange={event => setPaymentProvider(event.target.value as 'nequi' | 'daviplata' | 'otros')}
+                      >
+                        <option value="nequi">Nequi</option>
+                        <option value="daviplata">Daviplata</option>
+                        <option value="otros">Otros</option>
+                      </select>
+                    </FloatingField>
                   </div>
                 )}
               </div>
               <div className="pp-form-group">
-                <label className="pp-form-label" htmlFor="ppObservation">Observaciones</label>
-                <textarea
-                  id="ppObservation"
-                  className="pp-form-textarea"
-                  rows={2}
-                  maxLength={1000}
-                  value={observation}
-                  onChange={event => setObservation(event.target.value)}
-                  placeholder="Indicaciones para la recogida o la entrega"
-                />
+                <FloatingField
+                  htmlFor="ppObservation"
+                  label="Observaciones"
+                  multiline
+                  hasValue={Boolean(observation)}
+                >
+                  <textarea
+                    id="ppObservation"
+                    className="pp-form-textarea"
+                    rows={2}
+                    maxLength={1000}
+                    value={observation}
+                    onChange={event => setObservation(event.target.value)}
+                    placeholder="Indicaciones para la recogida o la entrega"
+                  />
+                </FloatingField>
               </div>
             </div>
 

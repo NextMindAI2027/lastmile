@@ -4,8 +4,18 @@
   --pp-accent: #06b6d4;
   --pp-success: #10b981;
   --pp-danger: #f87171;
-  min-height: 100%;
-  padding: 16px clamp(12px, 3vw, 28px) 100px;
+  flex: 1 1 auto;
+  height: 100%;
+  max-height: 100%;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  scrollbar-gutter: stable;
+  box-sizing: border-box;
+  padding: 16px clamp(12px, 3vw, 28px) 28px;
   color: var(--text);
 }
 
@@ -47,6 +57,7 @@
 }
 
 .pp-stepper {
+  display: none !important;
   position: relative;
   margin-bottom: 18px;
   padding: 18px 16px 14px;
@@ -241,10 +252,80 @@
   opacity: 0.85;
 }
 
+.package-pickup-page .floating-field {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+}
+
+.package-pickup-page .floating-field > .floating-label {
+  position: absolute;
+  top: 50%;
+  left: 12px;
+  right: 12px;
+  transform: translateY(-50%);
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1.2;
+  pointer-events: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: top 0.18s ease, transform 0.18s ease, font-size 0.18s ease, color 0.18s ease;
+  z-index: 1;
+}
+
+.package-pickup-page .floating-field.is-multiline > .floating-label {
+  top: 13px;
+  transform: none;
+}
+
+.package-pickup-page .floating-field:focus-within > .floating-label,
+.package-pickup-page .floating-field.has-value > .floating-label,
+.package-pickup-page .floating-field.is-always-floating > .floating-label {
+  top: 6px;
+  transform: none;
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--pp-primary-light);
+}
+
+.package-pickup-page .floating-field > .pp-form-input,
+.package-pickup-page .floating-field > .pp-form-textarea {
+  width: 100%;
+  min-height: 44px;
+  padding: 18px 12px 5px;
+}
+
+.package-pickup-page .floating-field > .pp-form-textarea {
+  min-height: 76px;
+  padding-top: 20px;
+}
+
+.package-pickup-page .floating-field:not(:focus-within):not(.has-value):not(.is-always-floating) > .pp-form-input::placeholder,
+.package-pickup-page .floating-field:not(:focus-within):not(.has-value):not(.is-always-floating) > .pp-form-textarea::placeholder {
+  color: transparent;
+}
+
+.package-pickup-page .floating-field > .pp-form-input.error,
+.package-pickup-page .floating-field > .pp-form-textarea.error {
+  border-color: rgba(248, 113, 113, 0.7);
+}
+
 .pp-address-field-row {
   display: flex;
   align-items: stretch;
   gap: 10px;
+}
+
+.pp-address-field-row > .floating-field {
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
 .pp-address-field-row .pp-form-input {
@@ -428,6 +509,12 @@ html[data-theme="light"] .package-pickup-page .pp-form-textarea {
 
 html[data-theme="light"] .package-pickup-page .pp-step-circle {
   background: #ffffff;
+}
+
+html[data-theme="light"] .package-pickup-page .floating-field:focus-within > .floating-label,
+html[data-theme="light"] .package-pickup-page .floating-field.has-value > .floating-label,
+html[data-theme="light"] .package-pickup-page .floating-field.is-always-floating > .floating-label {
+  color: #4f46e5;
 }
 
 @media (max-width: 760px) {
