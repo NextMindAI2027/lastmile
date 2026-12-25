@@ -373,6 +373,13 @@
   font-weight: 700;
 }
 
+.geoeasy-geojson-zone-meta .geoeasy-geojson-view-map-btn {
+  min-height: 30px;
+  margin-top: 3px;
+  padding: 0 11px;
+  font-size: 0.7rem;
+}
+
 .geoeasy-geojson-modal-backdrop {
   position: fixed;
   inset: 0;
@@ -552,6 +559,22 @@
   padding-left: 18px;
   color: #d1fae5;
   font-size: 0.72rem;
+}
+
+.geoeasy-geojson-view-summary {
+  display: flex;
+  flex: 1 1 360px;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  align-items: center;
+  min-width: 0;
+  color: #cbd5e1;
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+
+.geoeasy-geojson-view-summary strong {
+  color: #f8fafc;
 }
 
 .geoeasy-geojson-footer-actions {

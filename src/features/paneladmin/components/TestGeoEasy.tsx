@@ -22,6 +22,7 @@ import type { PanelAdminToastType } from '../models/paneladmin.model';
 import { errorMessage, formatDateTime } from '../utils/paneladmin.helpers';
 import { parseGeoJsonFile, type ParsedGeoJsonPolygon } from '../utils/geoeasyGeoJson';
 import GeoJsonZoneMapModal from './GeoJsonZoneMapModal';
+import GeoJsonZoneViewerModal from './GeoJsonZoneViewerModal';
 import './test-geoeasy.css';
 
 function normalizeDepartmentName(value: string): string {
@@ -166,6 +167,7 @@ export default function TestGeoEasy({ session, onNotify }: Props) {
   const [geojsonZones, setGeojsonZones] = useState<GeolocationZone[]>([]);
   const [geojsonZonesLoading, setGeojsonZonesLoading] = useState(false);
   const [geojsonZonesError, setGeojsonZonesError] = useState<string | null>(null);
+  const [geojsonViewZone, setGeojsonViewZone] = useState<GeolocationZone | null>(null);
 
   const loadConfig = useCallback(async () => {
     setConfigLoading(true);
@@ -750,6 +752,14 @@ export default function TestGeoEasy({ session, onNotify }: Props) {
                         {zone.assigned_count} {zone.assigned_count === 1 ? 'usuario asignado' : 'usuarios asignados'}
                       </span>
                       <span>{formatDateTime(zone.created_at)}</span>
+                      <button
+                        type="button"
+                        className="btn btn-ghost geoeasy-geojson-view-map-btn"
+                        data-zone-map-id={zone.id}
+                        onClick={() => setGeojsonViewZone(zone)}
+                      >
+                        Ver Mapa
+                      </button>
                     </div>
                   </li>
                 ))}
@@ -777,6 +787,13 @@ export default function TestGeoEasy({ session, onNotify }: Props) {
           result={geojsonResult}
           onSave={() => void saveGeojsonZone()}
           onClose={() => setGeojsonModalOpen(false)}
+        />
+      )}
+
+      {geojsonViewZone && (
+        <GeoJsonZoneViewerModal
+          zone={geojsonViewZone}
+          onClose={() => setGeojsonViewZone(null)}
         />
       )}
     </div>
