@@ -4,6 +4,7 @@ import NotificacionesPage from '../../notificaciones/pages/NotificacionesPage';
 import QREscaneoPage from '../../qrescaneo/pages/QREscaneoPage';
 import QRGeneradoPage from '../../qrgenerado/pages/QRGeneradoPage';
 import IncidentPage from '../../incident/pages/IncidentPage';
+import AutonomousPickupModal from '../../reverselogistics/components/AutonomousPickupModal';
 import TimeLinePage from '../../timeline/pages/TimeLinePage';
 import ActorRatingModal from '../../ratings/components/ActorRatingModal';
 import { SENDER_FILTER_STORAGE_KEY } from '../../dashboardremitente/models/dashboardremitente.model';
@@ -73,6 +74,7 @@ const SECTION_TABS: Record<string, MainNavigationSection> = {
   home: 'home',
   buscar: 'search',
   crear: 'create',
+  'logistica-inversa': 'home',
   chat: 'chat',
   perfil: 'profile',
   configuracion: 'profile',
@@ -750,6 +752,12 @@ export default function MainNavigationPage() {
 
   const handleScanPickup = useCallback((bid: MyBid) => {
     closePickupModal();
+    if (bid.service_type === 'LOGISTICA_INVERSA') {
+      window.dispatchEvent(new CustomEvent('open-reverse-pickup', {
+        detail: { shipmentId: bid.shipment_id, code: bid.shipment_code },
+      }));
+      return;
+    }
     window.dispatchEvent(new CustomEvent('open-scan-panel', {
       detail: { shipmentId: bid.shipment_id, code: bid.shipment_code, mode: 'pickup' },
     }));
@@ -950,6 +958,16 @@ export default function MainNavigationPage() {
       });
       window.scrollTo({ top: 0, behavior: 'smooth' });
     };
+    const onReversePickup = (event: Event) => {
+      const detail = (event as CustomEvent<ShellShipmentContext>).detail || {};
+      setSelectedTimeline(null);
+      setBidsPanel({
+        kind: 'reverse-pickup',
+        title: `Recogida autónoma${detail.code ? ` #${detail.code}` : ''}`,
+        shipment: { ...detail },
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
     const onCloseBids = () => closeBidsPanel();
     const onUnmountBids = () => setBidsPanel(null);
     const onCloseTimeline = () => closeTimelinePanel();
@@ -994,6 +1012,7 @@ export default function MainNavigationPage() {
     window.addEventListener('load-shipment-incident', openIncident);
     window.addEventListener('open-scan-panel', openScan);
     window.addEventListener('load-shipment-scan', openScan);
+    window.addEventListener('open-reverse-pickup', onReversePickup);
     window.addEventListener('close-shipment-bids', onCloseBids);
     window.addEventListener('unmount-shipment-bids', onUnmountBids);
     window.addEventListener('unmount-shipment-qr', onUnmountBids);
@@ -1017,6 +1036,7 @@ export default function MainNavigationPage() {
       window.removeEventListener('load-shipment-incident', openIncident);
       window.removeEventListener('open-scan-panel', openScan);
       window.removeEventListener('load-shipment-scan', openScan);
+      window.removeEventListener('open-reverse-pickup', onReversePickup);
       window.removeEventListener('close-shipment-bids', onCloseBids);
       window.removeEventListener('unmount-shipment-bids', onUnmountBids);
       window.removeEventListener('unmount-shipment-qr', onUnmountBids);
@@ -1387,6 +1407,16 @@ export default function MainNavigationPage() {
                     deliveredAt: payload.deliveredAt,
                   },
                 });
+              }}
+            />
+          )}
+          {bidsPanel?.kind === 'reverse-pickup' && bidsPanel.shipment.shipmentId && (
+            <AutonomousPickupModal
+              shipmentId={bidsPanel.shipment.shipmentId}
+              code={bidsPanel.shipment.code}
+              onClose={closeBidsPanel}
+              onCompleted={() => {
+                window.dispatchEvent(new CustomEvent('refresh-available-shipments'));
               }}
             />
           )}

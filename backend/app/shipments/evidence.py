@@ -134,6 +134,36 @@ def store_pickup_evidence(
     return store_pickup_evidence_photos(db, shipment_id, [photo_data_url])[0]
 
 
+def store_autonomous_pickup_evidence(
+    db: Session,
+    shipment_id: UUID,
+    signature_data_url: str,
+    photo_data_urls: list[str],
+) -> list[ShipmentAttachment]:
+    """Guarda la foto del paquete y la firma de quien entrega en la recogida autónoma."""
+    records: list[ShipmentAttachment] = []
+    existing_signature = db.scalar(
+        select(ShipmentAttachment.id).where(
+            ShipmentAttachment.shipment_id == shipment_id,
+            ShipmentAttachment.kind == "firma_recogida",
+        )
+    )
+    if existing_signature is None:
+        records.append(
+            _store_evidence_file(
+                db,
+                shipment_id,
+                "firma_recogida",
+                "firma de quien entrega",
+                signature_data_url,
+                "firma_recogida.png",
+                "RFR",
+            )
+        )
+    records.extend(store_pickup_evidence_photos(db, shipment_id, photo_data_urls))
+    return records
+
+
 def ensure_pickup_evidence(db: Session, shipment: ShipmentRecord) -> None:
     """Exige foto y GPS de recogida antes de emitir o usar el QR."""
     if (

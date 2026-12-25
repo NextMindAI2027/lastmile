@@ -68,6 +68,13 @@
             white-space: nowrap;
         }
 
+        .dashboard-receptor-page .receptor-reverse-logistics-btn {
+            min-height: 36px;
+            padding: 0 14px;
+            font-size: 0.76rem;
+            white-space: nowrap;
+        }
+
         .receptor-filter-group {
             display: inline-flex;
             align-items: center;

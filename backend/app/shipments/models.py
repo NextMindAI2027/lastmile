@@ -26,7 +26,12 @@ class ShipmentRecord(Base):
     __tablename__ = "shipments"
     __table_args__ = (
         Index("uq_shipments_sender_fingerprint", "remitente_id", "creation_fingerprint", unique=True),
+        Index("ix_shipments_service_type", "service_type"),
         CheckConstraint("dias_entrega >= 0", name="shipments_dias_entrega_check"),
+        CheckConstraint(
+            "service_type IN ('ESTANDAR', 'LOGISTICA_INVERSA')",
+            name="ck_shipments_service_type",
+        ),
     )
 
     id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True)
@@ -53,6 +58,7 @@ class ShipmentRecord(Base):
     precio_aceptado: Mapped[Decimal | None] = mapped_column(Numeric(10, 2), nullable=True)
     moneda: Mapped[str] = mapped_column(String(3), default="COP")
     estado: Mapped[str] = mapped_column(String(32), default="EN_PUJA")
+    service_type: Mapped[str] = mapped_column(String(32), default="ESTANDAR", server_default="ESTANDAR")
     transportador_preferente_expira_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     hora_recogida_real: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     recogida_latitud: Mapped[Decimal | None] = mapped_column(Numeric(10, 7), nullable=True)
@@ -339,6 +345,38 @@ class DeliveryValidation(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
+
+
+class ShipmentPickupHandover(Base):
+    """Datos de quien entrega el paquete al transportista en la recogida autónoma."""
+
+    __tablename__ = "shipment_pickup_handovers"
+    __table_args__ = (
+        UniqueConstraint("shipment_id", name="uq_shipment_pickup_handovers_shipment"),
+        CheckConstraint(
+            "party_type IN ('tercero')",
+            name="ck_shipment_pickup_handovers_party_type",
+        ),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True)
+    shipment_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("shipments.id", ondelete="CASCADE"), index=True
+    )
+    party_type: Mapped[str] = mapped_column(String(20), default="tercero", server_default="tercero")
+    name: Mapped[str] = mapped_column(String(160))
+    document: Mapped[str] = mapped_column(String(40))
+    phone: Mapped[str] = mapped_column(String(40), default="")
+    relationship: Mapped[str] = mapped_column(String(80), default="")
+    observation: Mapped[str] = mapped_column(Text(), default="")
+    recorded_by_id: Mapped[UUID | None] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    recorded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 
 class ShipmentReturn(Base):

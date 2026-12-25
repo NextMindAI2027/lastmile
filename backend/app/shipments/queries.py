@@ -1,7 +1,7 @@
 from datetime import date, datetime, timedelta, timezone
 from uuid import UUID
 
-from sqlalchemy import String, cast, exists, false, func, inspect, or_, select
+from sqlalchemy import String, and_, cast, exists, false, func, inspect, or_, select
 from sqlalchemy.orm import Session
 
 from app.auth.models import AppUser
@@ -58,6 +58,7 @@ def to_list_item(
         id=str(record.id),
         code=str(record.id).split("-", 1)[0].upper(),
         status=record.estado,
+        service_type=(getattr(record, "service_type", None) or "ESTANDAR"),
         origin=record.dir_recogida,
         destination=record.dir_entrega,
         sender_id=str(record.remitente_id),
@@ -266,6 +267,7 @@ def list_my_bids(db: Session, user: AuthenticatedUser) -> list[BidListItem]:
             id=str(bid.id),
             shipment_id=str(record.id),
             shipment_code=str(record.id).split("-", 1)[0].upper(),
+            service_type=(getattr(record, "service_type", None) or "ESTANDAR"),
             origin=record.dir_recogida,
             destination=record.dir_entrega,
             sender_name=record.nombre_resp_remitente,
@@ -421,7 +423,16 @@ def list_visible_shipments(
     elif user.role == "remitente":
         statement = statement.where(ShipmentRecord.remitente_id == UUID(user.id))
     elif user.role == "receptor":
-        statement = statement.where(ShipmentRecord.destinatario_id == UUID(user.id))
+        recipient_id = UUID(user.id)
+        statement = statement.where(
+            or_(
+                ShipmentRecord.destinatario_id == recipient_id,
+                and_(
+                    ShipmentRecord.service_type == "LOGISTICA_INVERSA",
+                    ShipmentRecord.remitente_id == recipient_id,
+                ),
+            )
+        )
     elif user.role == "transportista":
         statement = statement.where(
             ShipmentRecord.transportador_id == UUID(user.id),

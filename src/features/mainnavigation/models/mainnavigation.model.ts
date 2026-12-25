@@ -66,6 +66,7 @@ export type ShellShipmentContext = {
 export type ShellBidsPanelState =
   | { kind: 'qr'; title: string; shipment: ShellShipmentContext }
   | { kind: 'scan'; title: string; shipment: ShellShipmentContext }
+  | { kind: 'reverse-pickup'; title: string; shipment: ShellShipmentContext }
   | { kind: 'incident'; title: string; shipment: ShellShipmentContext };
 
 export type ShellPickupModalState =

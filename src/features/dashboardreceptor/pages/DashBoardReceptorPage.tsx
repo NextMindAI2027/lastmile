@@ -551,6 +551,14 @@ export default function DashBoardReceptorPage({ embedded = false }: Props) {
                 <span className="icon">📦</span>
                 <span id="receptorPackagesTitle">ENVIOS PENDIENTES POR RECIBIR</span>
               </div>
+              <button
+                type="button"
+                className="btn btn-primary receptor-reverse-logistics-btn"
+                data-open-reverse-logistics="true"
+                onClick={() => navigate('/app/logistica-inversa')}
+              >
+                Logística Inversa
+              </button>
               <div className="receptor-filter-group">
                 <label className="receptor-filter-label" htmlFor="receptorCarrierFilter">Transportador</label>
                 <select

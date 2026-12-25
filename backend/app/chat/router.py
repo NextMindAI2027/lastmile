@@ -4,7 +4,7 @@ from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
 from fastapi.responses import FileResponse
-from sqlalchemy import func, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.auth.models import AppUser
@@ -291,7 +291,16 @@ def list_conversations(
     elif user.role == "remitente":
         statement = statement.where(ShipmentRecord.remitente_id == UUID(user.id))
     elif user.role == "receptor":
-        statement = statement.where(ShipmentRecord.destinatario_id == UUID(user.id))
+        recipient_id = UUID(user.id)
+        statement = statement.where(
+            or_(
+                ShipmentRecord.destinatario_id == recipient_id,
+                and_(
+                    ShipmentRecord.service_type == "LOGISTICA_INVERSA",
+                    ShipmentRecord.remitente_id == recipient_id,
+                ),
+            )
+        )
     elif user.role == "transportista":
         statement = statement.where(ShipmentRecord.transportador_id == UUID(user.id))
     elif not user.is_admin:

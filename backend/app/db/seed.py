@@ -93,6 +93,9 @@ PERMISSIONS_BY_PROFILE: dict[str, list[tuple[str, str]]] = {
     ],
     "receptor": [
         ("shipment:read_assigned", "Consultar paquetes dirigidos al receptor"),
+        ("reverse_logistics:create", "Crear solicitudes de logística inversa"),
+        ("reverse_logistics:read_own", "Consultar solicitudes de logística inversa propias"),
+        ("reverse_logistics:manage", "Gestionar solicitudes de logística inversa propias"),
         ("qr:scan", "Escanear y consultar códigos QR"),
         ("delivery:inspect", "Registrar la inspección del paquete"),
         ("delivery:confirm", "Confirmar recepción y firma"),

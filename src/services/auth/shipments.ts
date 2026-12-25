@@ -1362,6 +1362,77 @@ export interface PickupEvidencePayload {
   accuracyM?: number | null;
 }
 
+export interface AutonomousPickupPayload {
+  photoDataUrls: string[];
+  signatureDataUrl: string;
+  handoverPersonName: string;
+  handoverPersonDocument: string;
+  handoverPersonPhone?: string;
+  handoverRelationship?: string;
+  handoverPartyType?: 'tercero';
+  observation?: string;
+  latitude: number;
+  longitude: number;
+  accuracyM?: number | null;
+}
+
+export interface PickupHandover {
+  shipment_id: string;
+  party_type: 'tercero';
+  name: string;
+  document: string;
+  phone: string;
+  relationship: string;
+  observation: string;
+  recorded_by_id?: string | null;
+  recorded_at: string;
+}
+
+export async function completeAutonomousPickup(
+  session: AuthSession,
+  shipmentId: string,
+  payload: AutonomousPickupPayload,
+): Promise<VisibleShipment> {
+  const response = await apiFetch(
+    `${API_BASE_URL}/shipments/${encodeURIComponent(shipmentId)}/recogida-autonoma`,
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${session.access_token}`,
+        'Idempotency-Key': `reverse-pickup-${shipmentId}`,
+      },
+      body: JSON.stringify({
+        photo_data_urls: payload.photoDataUrls,
+        signature_data_url: payload.signatureDataUrl,
+        handover_person_name: payload.handoverPersonName.trim(),
+        handover_person_document: payload.handoverPersonDocument.trim(),
+        handover_person_phone: (payload.handoverPersonPhone || '').trim(),
+        handover_relationship: (payload.handoverRelationship || '').trim(),
+        handover_party_type: payload.handoverPartyType || 'tercero',
+        observation: (payload.observation || '').trim(),
+        latitude: payload.latitude,
+        longitude: payload.longitude,
+        accuracy_m: payload.accuracyM ?? null,
+      }),
+    },
+  );
+  if (!response.ok) throw new Error(await getErrorMessage(response));
+  return (await response.json()) as VisibleShipment;
+}
+
+export async function getPickupHandover(
+  session: AuthSession,
+  shipmentId: string,
+): Promise<PickupHandover> {
+  const response = await apiFetch(
+    `${API_BASE_URL}/shipments/${encodeURIComponent(shipmentId)}/pickup-handover`,
+    { headers: { Authorization: `Bearer ${session.access_token}` } },
+  );
+  if (!response.ok) throw new Error(await getErrorMessage(response));
+  return (await response.json()) as PickupHandover;
+}
+
 /** Evidencia obligatoria antes de mostrar el QR de recogida. */
 export async function savePickupEvidence(
   session: AuthSession,

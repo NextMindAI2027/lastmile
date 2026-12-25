@@ -506,6 +506,15 @@ export default function DashBoardTransportistaPage({ embedded = false }: Props) 
   }, []);
 
   const openBidScanner = useCallback((bid: MyBid) => {
+    if (bid.service_type === 'LOGISTICA_INVERSA') {
+      window.dispatchEvent(new CustomEvent('open-reverse-pickup', {
+        detail: {
+          shipmentId: bid.shipment_id,
+          code: bid.shipment_code,
+        },
+      }));
+      return;
+    }
     window.dispatchEvent(new CustomEvent('open-scan-panel', {
       detail: {
         shipmentId: bid.shipment_id,

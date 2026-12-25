@@ -123,7 +123,10 @@ export interface CarrierOption {
   rating_count: number;
 }
 
+export type ShipmentServiceType = 'ESTANDAR' | 'LOGISTICA_INVERSA';
+
 export interface ShipmentCreatePayload {
+  service_type?: ShipmentServiceType;
   description: string;
   cargo_nature?: 'Paquetería' | 'Carga Pesada';
   weight_kg: number;
@@ -152,7 +155,7 @@ export interface ShipmentCreatePayload {
   confirm_outside_trust_circle?: boolean;
 }
 
-export type ShipmentAttachmentKind = 'remision' | 'factura' | 'nota_credito' | 'otro' | 'firma' | 'foto' | 'foto_recogida';
+export type ShipmentAttachmentKind = 'remision' | 'factura' | 'nota_credito' | 'otro' | 'firma' | 'firma_recogida' | 'foto' | 'foto_recogida';
 export type ShipmentUploadKind = 'remision' | 'factura' | 'nota_credito' | 'otro';
 
 export interface ShipmentAttachmentUpload {
@@ -180,6 +183,7 @@ export interface VisibleShipment {
   id: string;
   code: string;
   status: string;
+  service_type?: ShipmentServiceType;
   origin: string;
   destination: string;
   sender_id: string;
@@ -228,6 +232,7 @@ export interface MyBid {
   id: string;
   shipment_id: string;
   shipment_code: string;
+  service_type?: ShipmentServiceType;
   origin: string;
   destination: string;
   sender_name: string;

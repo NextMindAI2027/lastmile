@@ -42,7 +42,7 @@ class CoreSeedTests(unittest.TestCase):
         self.assertEqual(first, second)
         self.assertEqual(2, self._count(AccountType))
         self.assertEqual(4, self._count(Profile))
-        self.assertEqual(35, self._count(ProfilePermission))
+        self.assertEqual(38, self._count(ProfilePermission))
         self.assertEqual(1, self._count(Country))
         self.assertEqual(11, self._count(City))
         seeded_cities = {

@@ -56,6 +56,7 @@ class ShipmentListItem(BaseModel):
     id: str
     code: str
     status: str
+    service_type: str = "ESTANDAR"
     origin: str
     destination: str
     sender_id: str
@@ -158,6 +159,53 @@ class PickupQrScanCommand(BaseModel):
     code: str = Field(min_length=1, max_length=16)
     token: str = Field(min_length=20, max_length=128)
     carrier_id: UUID
+
+
+class AutonomousPickupCommand(BaseModel):
+    photo_data_urls: list[str] = Field(min_length=1, max_length=5)
+    signature_data_url: str = Field(min_length=1, max_length=8_000_000)
+    handover_person_name: str = Field(min_length=2, max_length=160)
+    handover_person_document: str = Field(min_length=3, max_length=40)
+    handover_person_phone: str = Field(default="", max_length=40)
+    handover_relationship: str = Field(default="", max_length=80)
+    handover_party_type: Literal["tercero"] = "tercero"
+    observation: str = Field(default="", max_length=1000)
+    latitude: float = Field(ge=-90, le=90)
+    longitude: float = Field(ge=-180, le=180)
+    accuracy_m: float | None = Field(default=None, ge=0, le=100_000)
+
+    @field_validator("handover_person_name", "handover_person_document")
+    @classmethod
+    def strip_required_text(cls, value: str) -> str:
+        normalized = value.strip()
+        if len(normalized) < 2:
+            raise ValueError("El dato de quien entrega es obligatorio")
+        return normalized
+
+    @field_validator("photo_data_urls", "signature_data_url")
+    @classmethod
+    def strip_evidence(cls, value):
+        if isinstance(value, list):
+            cleaned = [item.strip() for item in value if isinstance(item, str) and item.strip()]
+            if not cleaned:
+                raise ValueError("Debe registrar al menos una fotografía del paquete")
+            return cleaned
+        normalized = value.strip()
+        if not normalized:
+            raise ValueError("Debe registrar la firma de quien entrega")
+        return normalized
+
+
+class PickupHandoverOut(BaseModel):
+    shipment_id: str
+    party_type: str = "tercero"
+    name: str
+    document: str
+    phone: str = ""
+    relationship: str = ""
+    observation: str = ""
+    recorded_by_id: str | None = None
+    recorded_at: datetime
 
 
 class GroupPickupCommand(BaseModel):
@@ -323,6 +371,7 @@ class BidListItem(BaseModel):
     id: str
     shipment_id: str
     shipment_code: str
+    service_type: str = "ESTANDAR"
     origin: str
     destination: str
     sender_name: str
@@ -360,6 +409,7 @@ class ShipmentAddressCommand(BaseModel):
 
 
 class ShipmentCreateCommand(BaseModel):
+    service_type: Literal["ESTANDAR", "LOGISTICA_INVERSA"] = "ESTANDAR"
     description: str = Field(min_length=1, max_length=2000)
     cargo_nature: Literal["Paquetería", "Carga Pesada"] = "Paquetería"
     weight_kg: Decimal = Field(gt=0, le=999999)

@@ -61,12 +61,19 @@ from app.shipments.durations import (
     pickup_to_delivery_seconds,
     record_carrier_delivery_delay,
 )
-from app.shipments.evidence import discard_pickup_evidence, ensure_pickup_evidence, store_pickup_evidence_photos, store_reception_evidence
+from app.shipments.evidence import (
+    discard_pickup_evidence,
+    ensure_pickup_evidence,
+    store_autonomous_pickup_evidence,
+    store_pickup_evidence_photos,
+    store_reception_evidence,
+)
 from app.shipments.models import (
     BidRecord,
     DeliveryValidation,
     ShipmentAttachment,
     ShipmentContact,
+    ShipmentPickupHandover,
     ShipmentRecord,
     ShipmentReturn,
     ShipmentStatusHistory,
@@ -89,7 +96,7 @@ from app.shipments.queries import (
     user_ids_share_email,
 )
 from app.shipments.receipt import build_receipt_pdf, build_shipment_receipt
-from app.shipments.schemas import BidCreateCommand, BidListItem, BidOut, CarrierOptionOut, DeliveryValidationCommand, DeliveryValidationOut, GroupPickupCommand, GroupReceptionCommand, GroupShipmentReturnCommand, PickupEvidenceCommand, PickupObservationCommand, PickupQrScanCommand, PickupQrTokenOut, ReceptionObservationCommand, RecipientLookupOut, ReturnQrCommand, ReturnQrOut, ReturnQrTokenCommand, ShipmentAttachmentOut, ShipmentBidOut, ShipmentBidSummary, ShipmentCreateCommand, ShipmentListItem, ShipmentReceiptOut, ShipmentReturnCommand, ShipmentStatusHistoryItem, ThirdPartyDeliveryCommand
+from app.shipments.schemas import AutonomousPickupCommand, BidCreateCommand, BidListItem, BidOut, CarrierOptionOut, DeliveryValidationCommand, DeliveryValidationOut, GroupPickupCommand, GroupReceptionCommand, GroupShipmentReturnCommand, PickupEvidenceCommand, PickupHandoverOut, PickupObservationCommand, PickupQrScanCommand, PickupQrTokenOut, ReceptionObservationCommand, RecipientLookupOut, ReturnQrCommand, ReturnQrOut, ReturnQrTokenCommand, ShipmentAttachmentOut, ShipmentBidOut, ShipmentBidSummary, ShipmentCreateCommand, ShipmentListItem, ShipmentReceiptOut, ShipmentReturnCommand, ShipmentStatusHistoryItem, ThirdPartyDeliveryCommand
 from app.shipping_routes.models import ShippingRoute, ShippingRoutePackage, ShippingRouteRecipient
 from app.vehicles.schemas import CarrierVehicleOut
 
@@ -140,6 +147,10 @@ def _recipient_trust_zone_data(
             )
             location = None
     return zones, location
+
+
+def _is_reverse_logistics(shipment: ShipmentRecord) -> bool:
+    return (getattr(shipment, "service_type", None) or "ESTANDAR").upper() == "LOGISTICA_INVERSA"
 
 
 def _normalize_idempotency_key(value: str | None) -> str | None:
@@ -197,6 +208,8 @@ def _shipment_creation_fingerprint(command: ShipmentCreateCommand) -> str:
         elif isinstance(value, str):
             payload[key] = value.strip()
     payload.pop("confirm_outside_trust_circle", None)
+    if payload.get("service_type") == "ESTANDAR":
+        payload.pop("service_type", None)
     payload["destination_email"] = payload["destination_email"].lower()
     payload["declared_value_currency"] = payload["declared_value_currency"].upper()
     serialized = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
@@ -289,7 +302,7 @@ def lookup_recipient(
     user: AuthenticatedUser = Depends(get_current_user),
 ):
     """Valida si un correo pertenece a un receptor activo antes de crear el envío."""
-    if user.role != "remitente" and not user.is_admin:
+    if user.role not in ("remitente", "receptor") and not user.is_admin:
         raise HTTPException(status_code=403, detail="Solo el remitente puede validar destinatarios")
     normalized = email.strip().lower()
     if not EMAIL_PATTERN.fullmatch(normalized):
@@ -370,6 +383,11 @@ def complete_pickup(
     shipment = _locked_shipment(db, shipment_id)
     if shipment is None:
         raise HTTPException(status_code=404, detail="La solicitud de entrega no existe")
+    if _is_reverse_logistics(shipment):
+        raise HTTPException(
+            status_code=409,
+            detail="La logística inversa usa recogida autónoma del transportista",
+        )
     if user.role != "transportista" and not user.is_admin:
         raise HTTPException(status_code=403, detail="Solo el transportador puede confirmar la recogida mediante el QR")
     if not user.is_admin and (shipment.transportador_id != user_id or command.carrier_id != user_id):
@@ -414,6 +432,173 @@ def complete_pickup(
     db.commit()
     db.refresh(shipment)
     return _shipment_response(db, shipment)
+
+
+@router.post("/{shipment_id}/recogida-autonoma", response_model=ShipmentListItem)
+def complete_autonomous_pickup(
+    shipment_id: UUID,
+    command: AutonomousPickupCommand,
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+    db: Session = Depends(get_db),
+    user: AuthenticatedUser = Depends(get_current_user),
+):
+    """Recogida autónoma de Logística Inversa: el transportista registra evidencia y tercero."""
+    try:
+        user_id = UUID(user.id)
+    except ValueError as exc:
+        raise HTTPException(status_code=401, detail="Sesión inválida") from exc
+
+    idempotency_key = _normalize_idempotency_key(idempotency_key)
+    shipment = _locked_shipment(db, shipment_id)
+    if shipment is None:
+        raise HTTPException(status_code=404, detail="La solicitud de entrega no existe")
+    if not _is_reverse_logistics(shipment):
+        raise HTTPException(
+            status_code=409,
+            detail="La recogida autónoma solo aplica a envíos de logística inversa",
+        )
+    if user.role != "transportista" and not user.is_admin:
+        raise HTTPException(
+            status_code=403,
+            detail="Solo el transportador puede confirmar la recogida autónoma",
+        )
+    if not user.is_admin and shipment.transportador_id != user_id:
+        raise HTTPException(
+            status_code=403,
+            detail="Solo el transportador asignado puede confirmar la recogida autónoma",
+        )
+    if _find_transition_replay(db, shipment_id, "reverse_pickup", idempotency_key) is not None:
+        return _shipment_response(db, shipment)
+    existing_handover = db.scalar(
+        select(ShipmentPickupHandover).where(ShipmentPickupHandover.shipment_id == shipment.id)
+    )
+    if shipment.estado == "EN_TRANSITO":
+        if existing_handover is not None:
+            return _shipment_response(db, shipment)
+        raise HTTPException(
+            status_code=409,
+            detail="El envío ya está en tránsito pero no tiene recogida autónoma registrada",
+        )
+    if shipment.estado != "PENDIENTE_RECOGIDA":
+        raise HTTPException(
+            status_code=409,
+            detail=f"Solo se recoge un envío pendiente de recogida (estado: {shipment.estado})",
+        )
+    if shipment.transportador_id is None:
+        raise HTTPException(status_code=409, detail="El envío aún no tiene transportador asignado")
+
+    now = datetime.now(timezone.utc)
+    history_note = (
+        f"Recogida autónoma · Tercero: {command.handover_person_name} · "
+        f"Documento {command.handover_person_document}"
+    )
+    if command.observation.strip():
+        history_note = f"{history_note} · {command.observation.strip()}"
+    try:
+        store_autonomous_pickup_evidence(
+            db,
+            shipment.id,
+            command.signature_data_url,
+            command.photo_data_urls,
+        )
+        db.add(
+            ShipmentPickupHandover(
+                id=uuid4(),
+                shipment_id=shipment.id,
+                party_type=command.handover_party_type,
+                name=command.handover_person_name,
+                document=command.handover_person_document,
+                phone=command.handover_person_phone.strip(),
+                relationship=command.handover_relationship.strip(),
+                observation=command.observation.strip(),
+                recorded_by_id=user_id,
+                recorded_at=now,
+                created_at=now,
+            )
+        )
+        shipment.recogida_latitud = Decimal(str(command.latitude))
+        shipment.recogida_longitud = Decimal(str(command.longitude))
+        shipment.recogida_precision_m = (
+            Decimal(str(command.accuracy_m)) if command.accuracy_m is not None else None
+        )
+        shipment.recogida_evidencia_at = now
+        shipment.hora_recogida_real = now
+        shipment.observacion_recogida = command.observation.strip()
+        shipment.updated_at = now
+        _record_status_transition(
+            db,
+            shipment,
+            "EN_TRANSITO",
+            user_id,
+            now,
+            observation=history_note,
+            operation="reverse_pickup",
+            idempotency_key=idempotency_key,
+        )
+        if shipment.pickup_validated_at is None:
+            shipment.pickup_validated_at = now
+        if shipment.tiempo_estimado_recorrido_segundos is None:
+            accepted_bid = db.scalar(
+                select(BidRecord)
+                .where(
+                    BidRecord.shipment_id == shipment.id,
+                    BidRecord.transportista_id == shipment.transportador_id,
+                    BidRecord.estado == "ACEPTADA",
+                )
+                .order_by(BidRecord.created_at.desc())
+                .limit(1)
+            )
+            estimated_seconds, estimated_delivery_at = calculate_route_estimate(
+                now,
+                accepted_bid.tiempo_entrega if accepted_bid is not None else None,
+            )
+            if estimated_seconds is not None and estimated_delivery_at is not None:
+                shipment.tiempo_estimado_recorrido_segundos = estimated_seconds
+                shipment.hora_entrega_estimada = estimated_delivery_at
+        settle_shipment_commissions(db, shipment, "pickup", now)
+        db.commit()
+        db.refresh(shipment)
+    except HTTPException:
+        db.rollback()
+        raise
+    except Exception:
+        db.rollback()
+        raise
+    notify_shipment_transition(db, shipment, "PENDIENTE_RECOGIDA", "EN_TRANSITO")
+    return _shipment_response(db, shipment)
+
+
+@router.get("/{shipment_id}/pickup-handover", response_model=PickupHandoverOut)
+def get_pickup_handover(
+    shipment_id: UUID,
+    db: Session = Depends(get_db),
+    user: AuthenticatedUser = Depends(get_current_user),
+):
+    try:
+        user_id = UUID(user.id)
+    except ValueError as exc:
+        raise HTTPException(status_code=401, detail="Sesión inválida") from exc
+    shipment = db.get(ShipmentRecord, shipment_id)
+    if shipment is None:
+        raise HTTPException(status_code=404, detail="La solicitud de entrega no existe")
+    if not _can_access_shipment(shipment, user, user_id, db=db):
+        raise HTTPException(status_code=403, detail="No tienes acceso a este envío")
+    handover = db.scalar(
+        select(ShipmentPickupHandover).where(ShipmentPickupHandover.shipment_id == shipment.id)
+    )
+    if handover is None:
+        raise HTTPException(status_code=404, detail="La recogida autónoma no tiene datos de quien entrega")
+    return PickupHandoverOut(
+        shipment_id=str(handover.shipment_id),
+        party_type=handover.party_type,
+        name=handover.name,
+        document=handover.document,
+        phone=handover.phone or "",
+        relationship=handover.relationship or "",
+        observation=handover.observation or "",
+        recorded_by_id=str(handover.recorded_by_id) if handover.recorded_by_id else None,
+        recorded_at=handover.recorded_at,
+    )
 
 
 @router.post("/recoger-grupal", response_model=list[ShipmentListItem])
@@ -537,6 +722,11 @@ def save_pickup_evidence(
     shipment = db.get(ShipmentRecord, shipment_id)
     if shipment is None:
         raise HTTPException(status_code=404, detail="La solicitud de entrega no existe")
+    if _is_reverse_logistics(shipment):
+        raise HTTPException(
+            status_code=409,
+            detail="La logística inversa usa recogida autónoma del transportista",
+        )
     if not user.is_admin and shipment.remitente_id != user_id:
         raise HTTPException(status_code=403, detail="Solo el remitente puede registrar la evidencia de recogida")
     if shipment.recogida_evidencia_at is not None:
@@ -638,6 +828,11 @@ def issue_pickup_qr(
     shipment = _locked_shipment(db, shipment_id)
     if shipment is None:
         raise HTTPException(status_code=404, detail="La solicitud de entrega no existe")
+    if _is_reverse_logistics(shipment):
+        raise HTTPException(
+            status_code=409,
+            detail="La logística inversa usa recogida autónoma del transportista",
+        )
     if not user.is_admin and shipment.remitente_id != user_id:
         raise HTTPException(status_code=403, detail="Solo el remitente puede emitir el QR de recogida")
     if shipment.estado != "PENDIENTE_RECOGIDA":
@@ -680,6 +875,11 @@ def discard_pickup_evidence_endpoint(
     shipment = db.get(ShipmentRecord, shipment_id)
     if shipment is None:
         raise HTTPException(status_code=404, detail="La solicitud de entrega no existe")
+    if _is_reverse_logistics(shipment):
+        raise HTTPException(
+            status_code=409,
+            detail="La logística inversa usa recogida autónoma del transportista",
+        )
     if not user.is_admin and shipment.remitente_id != user_id:
         raise HTTPException(status_code=403, detail="Solo el remitente puede descartar la evidencia de recogida")
     if shipment.estado != "PENDIENTE_RECOGIDA":
@@ -2288,7 +2488,14 @@ def create_shipment(
     db: Session = Depends(get_db),
     user: AuthenticatedUser = Depends(get_current_user),
 ):
-    if user.role != "remitente" and not user.is_admin:
+    is_reverse_request = command.service_type == "LOGISTICA_INVERSA"
+    if is_reverse_request:
+        if user.role != "receptor" and not user.is_admin:
+            raise HTTPException(
+                status_code=403,
+                detail="Solo los receptores pueden crear solicitudes de logística inversa",
+            )
+    elif user.role != "remitente" and not user.is_admin:
         raise HTTPException(status_code=403, detail="Solo los remitentes pueden crear solicitudes de entrega")
     try:
         sender_id = UUID(user.id)
@@ -2435,6 +2642,7 @@ def create_shipment(
         precio_aceptado=None,
         moneda="COP",
         estado="EN_PUJA",
+        service_type=command.service_type,
         estado_paquete_entrega="",
         observacion_receptor="",
         created_at=now,
