@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import type {
   AdminGeofenceDiagnostic,
   AdminSystemAlarm,
@@ -181,7 +182,7 @@ export default function AdminAlarmsView({ session, items, loading, error, onRefr
         </table>
       </div>
 
-      {diagnosticAlarm && (
+      {diagnosticAlarm && createPortal(
         <div
           className="alarm-geofence-overlay"
           role="presentation"
@@ -320,7 +321,8 @@ export default function AdminAlarmsView({ session, items, loading, error, onRefr
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </div>
   );
