@@ -160,10 +160,13 @@ export default function DashBoardReceptorPage({ embedded = false }: Props) {
       const rows = await dashboardreceptorService.getVisible(session);
       const recipientId = String(session.user?.id || '');
       const canOperateAsReceptor = Boolean(session.user?.is_admin) || session.user?.role === 'administrador';
-      const next = (Array.isArray(rows) ? rows : []).filter(shipment =>
-        RECEPTOR_VISIBLE_STATUSES.has(shipment.status) &&
-        (canOperateAsReceptor || String(shipment.recipient_id || '') === recipientId)
-      );
+      const next = (Array.isArray(rows) ? rows : []).filter(shipment => {
+        const isPickupRequester = shipment.service_type === 'LOGISTICA_INVERSA'
+          && String(shipment.sender_id || '') === recipientId;
+        const isRecipientVisible = RECEPTOR_VISIBLE_STATUSES.has(shipment.status)
+          && (canOperateAsReceptor || String(shipment.recipient_id || '') === recipientId);
+        return isPickupRequester || isRecipientVisible;
+      });
       setShipments(next);
       setLoaded(true);
 
@@ -434,11 +437,51 @@ export default function DashBoardReceptorPage({ embedded = false }: Props) {
     navigate(`/app/chat?shipment=${encodeURIComponent(String(shipment.id))}&locked=1`);
   };
 
+  const openPickupBids = (shipment: VisibleShipment) => {
+    navigate('/app/pujas', {
+      state: {
+        shipment: {
+          shipmentId: shipment.id,
+          code: shipment.code,
+          status: shipment.status,
+          origin: shipment.origin,
+          destination: shipment.destination,
+          weight: shipment.weight_kg != null ? String(shipment.weight_kg) : undefined,
+          description: shipment.description,
+          declaredValue:
+            shipment.declared_value != null
+              ? `${shipment.declared_value_currency || 'COP'} ${Number(shipment.declared_value).toLocaleString('es-CO')}`
+              : undefined,
+          currency: shipment.declared_value_currency || 'COP',
+          deliveryAt: shipment.suggested_delivery_at || null,
+          senderName: shipment.sender_name,
+          senderEmail: shipment.sender_email,
+          recipientName: shipment.recipient_name,
+          recipientEmail: shipment.recipient_email,
+          preferredCarrierId: shipment.preferred_carrier_id || null,
+        },
+      },
+    });
+  };
+
   const renderProcessActions = (shipment: VisibleShipment): ReactNode => {
-    if (shipment.status === 'EN_TRANSITO') {
+    const activeSession = getSession();
+    const activeUserId = String(activeSession?.user?.id || '');
+    const canOperateAsReceptor = Boolean(activeSession?.user?.is_admin) || activeSession?.user?.role === 'administrador';
+    const canConfirmReception = canOperateAsReceptor || String(shipment.recipient_id || '') === activeUserId;
+    const isPickupRequester = shipment.service_type === 'LOGISTICA_INVERSA'
+      && String(shipment.sender_id || '') === activeUserId;
+    if (isPickupRequester && shipment.status === 'EN_PUJA') {
+      return (
+        <button className="mini-btn primary" type="button" onClick={() => openPickupBids(shipment)}>
+          Ver pujas
+        </button>
+      );
+    }
+    if (shipment.status === 'EN_TRANSITO' && canConfirmReception) {
       return <button className="mini-btn primary" type="button" onClick={() => openConfirm(shipment)}>Recibir</button>;
     }
-    if (shipment.status === 'DEVOLUCION') {
+    if (shipment.status === 'DEVOLUCION' && canConfirmReception) {
       return (
         <button className="mini-btn primary return-btn" type="button" onClick={() => openReturnQr(shipment)}>
           Devolver
@@ -551,14 +594,6 @@ export default function DashBoardReceptorPage({ embedded = false }: Props) {
                 <span className="icon">📦</span>
                 <span id="receptorPackagesTitle">ENVIOS PENDIENTES POR RECIBIR</span>
               </div>
-              <button
-                type="button"
-                className="btn btn-primary receptor-reverse-logistics-btn"
-                data-open-reverse-logistics="true"
-                onClick={() => navigate('/app/logistica-inversa')}
-              >
-                Logística Inversa
-              </button>
               <div className="receptor-filter-group">
                 <label className="receptor-filter-label" htmlFor="receptorCarrierFilter">Transportador</label>
                 <select

@@ -4,7 +4,7 @@ import NotificacionesPage from '../../notificaciones/pages/NotificacionesPage';
 import QREscaneoPage from '../../qrescaneo/pages/QREscaneoPage';
 import QRGeneradoPage from '../../qrgenerado/pages/QRGeneradoPage';
 import IncidentPage from '../../incident/pages/IncidentPage';
-import AutonomousPickupModal from '../../reverselogistics/components/AutonomousPickupModal';
+import AutonomousPickupModal from '../../packagePickup/components/AutonomousPickupModal';
 import TimeLinePage from '../../timeline/pages/TimeLinePage';
 import ActorRatingModal from '../../ratings/components/ActorRatingModal';
 import { SENDER_FILTER_STORAGE_KEY } from '../../dashboardremitente/models/dashboardremitente.model';
@@ -384,6 +384,7 @@ export default function MainNavigationPage() {
       showMultiple: options.multi_package,
       showCargo: options.cargo_single,
       showMultipleCargo: options.cargo_multiple,
+      showPackagePickup: role === 'receptor',
     };
   }, [menuOptions, role, session]);
 
@@ -674,6 +675,15 @@ export default function MainNavigationPage() {
     setSheetOpen(false);
     navigate('/app/multiplecargo');
   }, [navigate, sheetConfig.showMultipleCargo, showToast]);
+
+  const handlePackagePickupOption = useCallback(() => {
+    if (!sheetConfig.showPackagePickup) {
+      showToast('Esta opción no está disponible para tu perfil.', 'info');
+      return;
+    }
+    setSheetOpen(false);
+    navigate('/app/logistica-inversa');
+  }, [navigate, sheetConfig.showPackagePickup, showToast]);
 
   const handleLogout = useCallback(async () => {
     if (loggingOut) return;
@@ -1446,11 +1456,13 @@ export default function MainNavigationPage() {
         showMultiple={sheetConfig.showMultiple}
         showCargo={sheetConfig.showCargo}
         showMultipleCargo={sheetConfig.showMultipleCargo}
+        showPackagePickup={sheetConfig.showPackagePickup}
         onClose={() => setSheetOpen(false)}
         onSingle={handleSingleOption}
         onMultiple={handleMultipleOption}
         onCargo={handleCargoOption}
         onMultipleCargo={handleMultipleCargoOption}
+        onPackagePickup={handlePackagePickupOption}
       />
 
       <ShellPickupModal

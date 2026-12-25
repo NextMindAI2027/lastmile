@@ -145,7 +145,7 @@ export default function AutonomousPickupModal({ shipmentId, code, onClose, onCom
     <div className="rlp-wrap" data-autonomous-pickup={shipmentId}>
       <header className="rlp-header">
         <div>
-          <span className="rlp-kicker">Logística Inversa · Recogida autónoma</span>
+          <span className="rlp-kicker">Recogida de paquete · Recogida autónoma</span>
           <h2>Recoger paquete {code ? `#${code}` : ''}</h2>
           <p>
             Registra la fotografía del paquete, la firma autógrafa y el documento de quien entrega.

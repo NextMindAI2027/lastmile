@@ -386,7 +386,7 @@ def complete_pickup(
     if _is_reverse_logistics(shipment):
         raise HTTPException(
             status_code=409,
-            detail="La logística inversa usa recogida autónoma del transportista",
+            detail="La recogida de paquete usa recogida autónoma del transportista",
         )
     if user.role != "transportista" and not user.is_admin:
         raise HTTPException(status_code=403, detail="Solo el transportador puede confirmar la recogida mediante el QR")
@@ -442,7 +442,7 @@ def complete_autonomous_pickup(
     db: Session = Depends(get_db),
     user: AuthenticatedUser = Depends(get_current_user),
 ):
-    """Recogida autónoma de Logística Inversa: el transportista registra evidencia y tercero."""
+    """Recogida autónoma de paquete: el transportista registra evidencia y tercero."""
     try:
         user_id = UUID(user.id)
     except ValueError as exc:
@@ -455,7 +455,7 @@ def complete_autonomous_pickup(
     if not _is_reverse_logistics(shipment):
         raise HTTPException(
             status_code=409,
-            detail="La recogida autónoma solo aplica a envíos de logística inversa",
+            detail="La recogida autónoma solo aplica a solicitudes de recogida de paquete",
         )
     if user.role != "transportista" and not user.is_admin:
         raise HTTPException(
@@ -725,7 +725,7 @@ def save_pickup_evidence(
     if _is_reverse_logistics(shipment):
         raise HTTPException(
             status_code=409,
-            detail="La logística inversa usa recogida autónoma del transportista",
+            detail="La recogida de paquete usa recogida autónoma del transportista",
         )
     if not user.is_admin and shipment.remitente_id != user_id:
         raise HTTPException(status_code=403, detail="Solo el remitente puede registrar la evidencia de recogida")
@@ -831,7 +831,7 @@ def issue_pickup_qr(
     if _is_reverse_logistics(shipment):
         raise HTTPException(
             status_code=409,
-            detail="La logística inversa usa recogida autónoma del transportista",
+            detail="La recogida de paquete usa recogida autónoma del transportista",
         )
     if not user.is_admin and shipment.remitente_id != user_id:
         raise HTTPException(status_code=403, detail="Solo el remitente puede emitir el QR de recogida")
@@ -878,7 +878,7 @@ def discard_pickup_evidence_endpoint(
     if _is_reverse_logistics(shipment):
         raise HTTPException(
             status_code=409,
-            detail="La logística inversa usa recogida autónoma del transportista",
+            detail="La recogida de paquete usa recogida autónoma del transportista",
         )
     if not user.is_admin and shipment.remitente_id != user_id:
         raise HTTPException(status_code=403, detail="Solo el remitente puede descartar la evidencia de recogida")
@@ -2493,7 +2493,7 @@ def create_shipment(
         if user.role != "receptor" and not user.is_admin:
             raise HTTPException(
                 status_code=403,
-                detail="Solo los receptores pueden crear solicitudes de logística inversa",
+                detail="Solo los receptores pueden crear solicitudes de recogida de paquete",
             )
     elif user.role != "remitente" and not user.is_admin:
         raise HTTPException(status_code=403, detail="Solo los remitentes pueden crear solicitudes de entrega")

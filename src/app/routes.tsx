@@ -22,7 +22,7 @@ import CierreSesionPage from '../features/cierresesion/pages/CierreSesionPage';
 const ConfirmacionExitosaAccionesPage = lazy(() => import('../features/confirmacionexitosaacciones/pages/ConfirmacionExitosaAccionesPage'));
 const ConfirmacionRecepcionPage = lazy(() => import('../features/confirmacionrecepcion/pages/ConfirmacionRecepcionPage'));
 const CreacionSolicitudEntregaPage = lazy(() => import('../features/creacionsolicitudentrega/pages/CreacionSolicitudEntregaPage'));
-const ReverseLogisticsPage = lazy(() => import('../features/reverselogistics/pages/ReverseLogisticsPage'));
+const PackagePickupPage = lazy(() => import('../features/packagePickup/pages/PackagePickupPage'));
 const DashBoardReceptorPage = lazy(() => import('../features/dashboardreceptor/pages/DashBoardReceptorPage'));
 const DashBoardRemitentePage = lazy(() => import('../features/dashboardremitente/pages/DashBoardRemitentePage'));
 const DashBoardTransportistaPage = lazy(() => import('../features/dashboardtransportista/pages/DashBoardTransportistaPage'));
@@ -111,7 +111,7 @@ export const router = createBrowserRouter([
     { path: 'perfil', element: <ProfileView /> },
     { path: 'configuracion', element: <SettingsView /> },
     { path: 'crear', element: <ProtectedRoute allowedRoles={SENDER_ROLES}><CreateView /></ProtectedRoute> },
-    { path: 'logistica-inversa', element: <ProtectedRoute allowedRoles={RECIPIENT_ROLES}><ReverseLogisticsPage /></ProtectedRoute> },
+    { path: 'logistica-inversa', element: <ProtectedRoute allowedRoles={RECIPIENT_ROLES}><PackagePickupPage /></ProtectedRoute> },
     { path: 'carga-un-viaje', element: <ProtectedRoute allowedRoles={SENDER_ROLES}><CargoSingleTripPage embedded /></ProtectedRoute> },
     { path: 'multiplecargo', element: <ProtectedRoute allowedRoles={SENDER_ROLES}><MultipleCargoPage /></ProtectedRoute> },
     { path: 'ruta', element: <ProtectedRoute allowedRoles={SENDER_ROLES}><ShippingRoutePage /></ProtectedRoute> },

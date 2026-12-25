@@ -1,0 +1,823 @@
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useNavigate } from 'react-router-dom';
+import AddressModal from '../../address/components/AddressModal';
+import {
+  formatStoredAddressValue,
+  hasCompleteAddress,
+  parseAddressValue,
+  type AddressValue,
+} from '../../address/models/address.model';
+import {
+  RECIPIENT_OUTSIDE_TRUST_CIRCLE_MESSAGE,
+  RECIPIENT_OUTSIDE_TRUST_CIRCLE_QUESTION,
+  RecipientOutsideTrustCircleError,
+  createShipment,
+  getMyProfile,
+  getSession,
+  lookupRecipient,
+  type AuthSession,
+  type ShipmentAddressInput,
+  type ShipmentCreatePayload,
+  type UserProfile,
+} from '../../../services/auth';
+import { playLienzoSound } from '../../../shared/audio/lienzoSound';
+import './packagePickup.css';
+
+type DestinationMode = 'self' | 'registered' | 'unregistered';
+type AddressTarget = 'pickup' | 'destination';
+type Step = 1 | 2 | 3;
+type ToastType = 'success' | 'error' | 'info';
+type ToastState = { message: string; type: ToastType } | null;
+
+const TOTAL_STEPS = 3;
+const STEP_LABELS: Record<Step, string> = {
+  1: 'DATOS DEL PAQUETE',
+  2: 'LUGAR DE RECOGIDA',
+  3: 'LUGAR DE ENTREGA',
+};
+const STEP_NUMBERS: Step[] = [1, 2, 3];
+
+function toApiAddress(value: AddressValue): ShipmentAddressInput {
+  return {
+    country_code: 'CO',
+    department: value.departamento,
+    city: value.ciudad,
+    address_line: value.direccion,
+  };
+}
+
+function CheckIcon({ size = 18 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <polyline points="20 6 9 17 4 12" />
+    </svg>
+  );
+}
+
+function ArrowLeftIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <line x1="19" y1="12" x2="5" y2="12" />
+      <polyline points="12 19 5 12 12 5" />
+    </svg>
+  );
+}
+
+function ArrowRightIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <line x1="5" y1="12" x2="19" y2="12" />
+      <polyline points="12 5 19 12 12 19" />
+    </svg>
+  );
+}
+
+export default function PackagePickupPage() {
+  const navigate = useNavigate();
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [session] = useState<AuthSession | null>(() => getSession());
+  const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [currentStep, setCurrentStep] = useState<Step>(1);
+  const [toast, setToast] = useState<ToastState>(null);
+  const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [trustCircleOpen, setTrustCircleOpen] = useState(false);
+  const [pendingPayload, setPendingPayload] = useState<ShipmentCreatePayload | null>(null);
+
+  const [pickupAddress, setPickupAddress] = useState('');
+  const [pickupAddressData, setPickupAddressData] = useState<AddressValue | null>(null);
+  const [pickupContact, setPickupContact] = useState('');
+  const [pickupPhone, setPickupPhone] = useState('');
+  const [addressTarget, setAddressTarget] = useState<AddressTarget | null>(null);
+
+  const [destinationMode, setDestinationMode] = useState<DestinationMode>('self');
+  const [recipientEmail, setRecipientEmail] = useState('');
+  const [recipientRegistered, setRecipientRegistered] = useState(false);
+  const [lookupError, setLookupError] = useState('');
+  const [destinationName, setDestinationName] = useState('');
+  const [destinationPhone, setDestinationPhone] = useState('');
+  const [destinationAddress, setDestinationAddress] = useState('');
+  const [destinationAddressData, setDestinationAddressData] = useState<AddressValue | null>(null);
+
+  const [description, setDescription] = useState('');
+  const [cargoNature, setCargoNature] = useState<'Paquetería' | 'Carga Pesada'>('Paquetería');
+  const [weight, setWeight] = useState('');
+  const [length, setLength] = useState('');
+  const [width, setWidth] = useState('');
+  const [height, setHeight] = useState('');
+  const [declaredValue, setDeclaredValue] = useState('');
+  const [deliveryAt, setDeliveryAt] = useState('');
+  const [paymentTiming, setPaymentTiming] = useState<'contra_entrega' | 'pago_recogida'>('contra_entrega');
+  const [paymentMethod, setPaymentMethod] = useState<'efectivo' | 'transferencia'>('efectivo');
+  const [paymentProvider, setPaymentProvider] = useState<'nequi' | 'daviplata' | 'otros'>('nequi');
+  const [observation, setObservation] = useState('');
+
+  const showToast = useCallback((message: string, type: ToastType = 'info') => {
+    setToast({ message, type });
+    window.setTimeout(() => setToast(current => (current?.message === message ? null : current)), 4500);
+  }, []);
+
+  useEffect(() => {
+    if (!session) return;
+    let active = true;
+    getMyProfile(session)
+      .then(data => {
+        if (!active) return;
+        setProfile(data);
+        setPickupContact(data.name || '');
+        setPickupPhone(data.phone || '');
+        setDestinationName(data.name || '');
+        setDestinationPhone(data.phone || '');
+        const parsed = parseAddressValue(data.address || '');
+        if (parsed) {
+          setPickupAddress(formatStoredAddressValue(parsed));
+          setPickupAddressData(parsed);
+          setDestinationAddress(formatStoredAddressValue(parsed));
+          setDestinationAddressData(parsed);
+        } else {
+          setDestinationAddress(data.address || '');
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [session]);
+
+  const destinationSummary = useMemo(() => {
+    if (destinationMode === 'self') return 'El paquete se entregará a tu propio perfil de receptor.';
+    if (destinationMode === 'registered') return 'El paquete se entregará a otro receptor registrado.';
+    return 'El transportista entregará el paquete a un destinatario no registrado con firma y documento.';
+  }, [destinationMode]);
+
+  const scrollToTop = () => {
+    rootRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  const selectDestinationMode = (mode: DestinationMode) => {
+    setDestinationMode(mode);
+    setLookupError('');
+    setRecipientRegistered(false);
+    setError('');
+    if (mode === 'self') {
+      setDestinationName(profile?.name || '');
+      setDestinationPhone(profile?.phone || '');
+      const parsed = parseAddressValue(profile?.address || '');
+      if (parsed) {
+        setDestinationAddress(formatStoredAddressValue(parsed));
+        setDestinationAddressData(parsed);
+      }
+      return;
+    }
+    setDestinationName('');
+    setDestinationPhone('');
+    setDestinationAddress('');
+    setDestinationAddressData(null);
+  };
+
+  const handleLookupRecipient = async () => {
+    if (!session) return;
+    const email = recipientEmail.trim().toLowerCase();
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setLookupError('Ingresa un correo electrónico válido.');
+      setRecipientRegistered(false);
+      return;
+    }
+    setLookupError('');
+    try {
+      const result = await lookupRecipient(session, email);
+      if (!result.registered) {
+        setRecipientRegistered(false);
+        setLookupError('El correo no corresponde a un receptor registrado. Usa la opción de destinatario no registrado.');
+        return;
+      }
+      setRecipientRegistered(true);
+      setDestinationName(result.name || '');
+      setDestinationPhone(result.phone || '');
+      const parsed = parseAddressValue(result.address || '');
+      if (parsed) {
+        setDestinationAddress(formatStoredAddressValue(parsed));
+        setDestinationAddressData(parsed);
+      } else {
+        setDestinationAddress(result.address || '');
+        setDestinationAddressData(null);
+      }
+    } catch (cause) {
+      setRecipientRegistered(false);
+      setLookupError(cause instanceof Error ? cause.message : 'No fue posible validar el destinatario.');
+    }
+  };
+
+  const validateStep = (step: Step): string => {
+    if (step === 1) {
+      if (!description.trim()) return 'Ingresa la descripción del paquete.';
+      const weightValue = Number(weight);
+      if (!Number.isFinite(weightValue) || weightValue <= 0) {
+        return 'Ingresa un peso válido mayor a cero.';
+      }
+      for (const [label, raw] of [
+        ['largo', length],
+        ['ancho', width],
+        ['alto', height],
+        ['valor declarado', declaredValue],
+      ] as const) {
+        if (raw.trim() && (!Number.isFinite(Number(raw)) || Number(raw) < 0)) {
+          return `Ingresa un ${label} válido.`;
+        }
+      }
+      return '';
+    }
+    if (step === 2) {
+      if (
+        !hasCompleteAddress(pickupAddressData)
+        || !pickupAddress.trim()
+        || pickupAddress.trim() !== formatStoredAddressValue(pickupAddressData)
+      ) {
+        return 'Valida la dirección específica de recogida con ciudad y departamento.';
+      }
+      if (!pickupContact.trim()) return 'Ingresa el nombre de contacto para la recogida.';
+      return '';
+    }
+    if (
+      !hasCompleteAddress(destinationAddressData)
+      || !destinationAddress.trim()
+      || destinationAddress.trim() !== formatStoredAddressValue(destinationAddressData)
+    ) {
+      return 'Valida la dirección de entrega con ciudad y departamento.';
+    }
+    if (!destinationName.trim()) return 'Ingresa el nombre del destinatario.';
+    if (destinationMode === 'registered' && !recipientRegistered) {
+      return 'Valida el correo de otro receptor registrado antes de continuar.';
+    }
+    if (paymentMethod === 'transferencia' && !paymentProvider) {
+      return 'Selecciona la plataforma de transferencia.';
+    }
+    if (deliveryAt) {
+      const parsed = new Date(deliveryAt);
+      if (Number.isNaN(parsed.getTime())) return 'La fecha y hora de entrega no es válida.';
+    }
+    return '';
+  };
+
+  const handleNext = () => {
+    const validationError = validateStep(currentStep);
+    if (validationError) {
+      setError(validationError);
+      return;
+    }
+    setError('');
+    if (currentStep < TOTAL_STEPS) {
+      setCurrentStep((currentStep + 1) as Step);
+      scrollToTop();
+    }
+  };
+
+  const handlePrevious = () => {
+    setError('');
+    if (currentStep > 1) {
+      setCurrentStep((currentStep - 1) as Step);
+      scrollToTop();
+    }
+  };
+
+  const submitRequest = async (payload: ShipmentCreatePayload) => {
+    if (!session) {
+      setError('La sesión no está disponible. Inicia sesión nuevamente.');
+      return;
+    }
+    if (submitting) return;
+    setSubmitting(true);
+    setError('');
+    try {
+      await createShipment(session, payload);
+      playLienzoSound();
+      navigate('/app/home', { replace: true });
+    } catch (cause) {
+      if (cause instanceof RecipientOutsideTrustCircleError) {
+        setPendingPayload(payload);
+        setTrustCircleOpen(true);
+        return;
+      }
+      const message = cause instanceof Error ? cause.message : 'No fue posible crear la solicitud.';
+      setError(message);
+      showToast(message, 'error');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (currentStep < TOTAL_STEPS) {
+      handleNext();
+      return;
+    }
+    const validationError = validateStep(3);
+    if (validationError) {
+      setError(validationError);
+      return;
+    }
+    if (!pickupAddressData || !destinationAddressData || !profile) {
+      setError('Completa las direcciones de recogida y entrega.');
+      return;
+    }
+    const parsedDelivery = deliveryAt ? new Date(deliveryAt) : null;
+    const payload: ShipmentCreatePayload = {
+      service_type: 'LOGISTICA_INVERSA',
+      description: description.trim(),
+      cargo_nature: cargoNature,
+      weight_kg: Number(weight),
+      dimension_length_cm: length.trim() ? Number(length) : null,
+      dimension_width_cm: width.trim() ? Number(width) : null,
+      dimension_height_cm: height.trim() ? Number(height) : null,
+      declared_value: declaredValue.trim() ? Number(declaredValue) : null,
+      declared_value_currency: 'COP',
+      origin_address: pickupAddress.trim(),
+      origin_address_data: toApiAddress(pickupAddressData),
+      origin_contact: pickupContact.trim(),
+      origin_phone: pickupPhone.trim(),
+      destination_address: destinationAddress.trim(),
+      destination_address_data: toApiAddress(destinationAddressData),
+      destination_contact: destinationName.trim(),
+      destination_phone: destinationPhone.trim(),
+      destination_email:
+        destinationMode === 'unregistered'
+          ? ''
+          : destinationMode === 'self'
+            ? profile.email
+            : recipientEmail.trim().toLowerCase(),
+      delivery_datetime: parsedDelivery ? parsedDelivery.toISOString() : undefined,
+      delivery_date: parsedDelivery ? parsedDelivery.toISOString().slice(0, 10) : undefined,
+      payment_timing: paymentTiming,
+      payment_method: paymentMethod,
+      payment_provider: paymentMethod === 'transferencia' ? paymentProvider : null,
+      payment_observation: observation.trim(),
+    };
+    await submitRequest(payload);
+  };
+
+  const confirmOutsideTrustCircle = async () => {
+    const payload = pendingPayload;
+    setTrustCircleOpen(false);
+    setPendingPayload(null);
+    if (!payload) return;
+    await submitRequest({ ...payload, confirm_outside_trust_circle: true });
+  };
+
+  if (!session) {
+    return (
+      <div className="package-pickup-page">
+        <div className="pp-empty-card">
+          <p>La sesión no está disponible. Inicia sesión como receptor para crear una solicitud de recogida de paquete.</p>
+          <button type="button" className="btn btn-primary" onClick={() => navigate('/login')}>
+            Iniciar sesión
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (String(session.user.role || '').trim().toLowerCase() !== 'receptor') {
+    return (
+      <div className="package-pickup-page">
+        <div className="pp-empty-card">
+          <p>La recogida de paquete solo está disponible para los actores receptores.</p>
+          <button type="button" className="btn btn-primary" onClick={() => navigate('/app/home')}>
+            Volver al inicio
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div ref={rootRef} className="package-pickup-page" id="packagePickup" data-component="packagePickup">
+      {toast && (
+        <div className={`pp-toast pp-toast-${toast.type}`} role="status">
+          <span>{toast.message}</span>
+          <button type="button" aria-label="Cerrar aviso" onClick={() => setToast(null)}>×</button>
+        </div>
+      )}
+
+      <div className="pp-container">
+        <div className="pp-page-header">
+          <button type="button" className="pp-back-btn" aria-label="Volver" onClick={() => navigate('/app/home')}>
+            <ArrowLeftIcon />
+          </button>
+          <div className="pp-page-title">
+            <h1>Recogida de paquete</h1>
+            <p>Completa los pasos para solicitar la recogida y entrega de tu paquete.</p>
+          </div>
+        </div>
+
+        <div className="pp-stepper" aria-label="Pasos de la solicitud de recogida">
+          <div className="pp-step-line">
+            <div
+              className="pp-step-line-progress"
+              style={{ width: `${((currentStep - 1) / (TOTAL_STEPS - 1)) * 100}%` }}
+            />
+          </div>
+          <div className="pp-stepper-container">
+            {STEP_NUMBERS.map(number => {
+              const completed = currentStep > number;
+              const active = currentStep === number;
+              return (
+                <div
+                  key={number}
+                  className={`pp-step${active ? ' active' : ''}${completed ? ' completed' : ''}`}
+                  data-step={number}
+                >
+                  <div className="pp-step-circle">{completed ? <CheckIcon /> : number}</div>
+                  <div className="pp-step-label">{number}. {STEP_LABELS[number]}</div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="pp-form-card">
+          <form id="packagePickupForm" className="pp-form" noValidate onSubmit={event => void handleSubmit(event)}>
+            <div className={`pp-form-section${currentStep === 1 ? ' active' : ''}`} data-section="1">
+              <div className="pp-section-header">
+                <div className="pp-section-title">DATOS DEL PAQUETE</div>
+              </div>
+              <div className="pp-form-group">
+                <label className="pp-form-label" htmlFor="ppDescription">Descripción del paquete <span className="pp-required">*</span></label>
+                <textarea
+                  id="ppDescription"
+                  className="pp-form-textarea"
+                  rows={2}
+                  maxLength={2000}
+                  value={description}
+                  onChange={event => { setDescription(event.target.value); setError(''); }}
+                  placeholder="Ej: Caja de repuestos"
+                />
+              </div>
+              <div className="pp-form-row pp-cols-2">
+                <div className="pp-form-group">
+                  <label className="pp-form-label" htmlFor="ppCargoNature">Naturaleza</label>
+                  <select
+                    id="ppCargoNature"
+                    className="pp-form-input"
+                    value={cargoNature}
+                    onChange={event => setCargoNature(event.target.value as 'Paquetería' | 'Carga Pesada')}
+                  >
+                    <option value="Paquetería">Paquetería</option>
+                    <option value="Carga Pesada">Carga Pesada</option>
+                  </select>
+                </div>
+                <div className="pp-form-group">
+                  <label className="pp-form-label" htmlFor="ppWeight">Peso (kg) <span className="pp-required">*</span></label>
+                  <input
+                    id="ppWeight"
+                    className="pp-form-input"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={weight}
+                    onChange={event => { setWeight(event.target.value); setError(''); }}
+                    placeholder="Ej: 2.5"
+                  />
+                </div>
+              </div>
+              <div className="pp-form-row pp-cols-4">
+                <div className="pp-form-group">
+                  <label className="pp-form-label" htmlFor="ppLength">Largo (cm)</label>
+                  <input id="ppLength" className="pp-form-input" type="number" min="0" step="0.01" value={length} onChange={event => setLength(event.target.value)} />
+                </div>
+                <div className="pp-form-group">
+                  <label className="pp-form-label" htmlFor="ppWidth">Ancho (cm)</label>
+                  <input id="ppWidth" className="pp-form-input" type="number" min="0" step="0.01" value={width} onChange={event => setWidth(event.target.value)} />
+                </div>
+                <div className="pp-form-group">
+                  <label className="pp-form-label" htmlFor="ppHeight">Alto (cm)</label>
+                  <input id="ppHeight" className="pp-form-input" type="number" min="0" step="0.01" value={height} onChange={event => setHeight(event.target.value)} />
+                </div>
+                <div className="pp-form-group">
+                  <label className="pp-form-label" htmlFor="ppDeclaredValue">Valor declarado (COP)</label>
+                  <input id="ppDeclaredValue" className="pp-form-input" type="number" min="0" step="1" value={declaredValue} onChange={event => setDeclaredValue(event.target.value)} />
+                </div>
+              </div>
+            </div>
+
+            <div className={`pp-form-section${currentStep === 2 ? ' active' : ''}`} data-section="2">
+              <div className="pp-section-header">
+                <div className="pp-section-title">LUGAR DE RECOGIDA</div>
+              </div>
+              <div className="pp-form-group">
+                <label className="pp-form-label" htmlFor="ppPickupAddress">Dirección específica de recogida <span className="pp-required">*</span></label>
+                <div className="pp-address-field-row">
+                  <input
+                    id="ppPickupAddress"
+                    className={`pp-form-input${error && currentStep === 2 ? ' error' : ''}`}
+                    type="text"
+                    value={pickupAddress}
+                    onChange={event => {
+                      setPickupAddress(event.target.value);
+                      setPickupAddressData(null);
+                      setError('');
+                    }}
+                    placeholder="Valida tu dirección con ciudad y departamento"
+                  />
+                  <button
+                    type="button"
+                    className="pp-address-validate-btn"
+                    id="ppPickupAddressValidate"
+                    onClick={() => setAddressTarget('pickup')}
+                  >
+                    <CheckIcon size={16} />
+                    <span>Validar</span>
+                  </button>
+                </div>
+                <div className="pp-form-hint">Selecciona la dirección exacta donde el transportista recogerá el paquete.</div>
+              </div>
+              <div className="pp-form-row pp-cols-2">
+                <div className="pp-form-group">
+                  <label className="pp-form-label" htmlFor="ppPickupContact">Nombre de contacto en la recogida <span className="pp-required">*</span></label>
+                  <input
+                    id="ppPickupContact"
+                    className="pp-form-input"
+                    type="text"
+                    maxLength={160}
+                    value={pickupContact}
+                    onChange={event => { setPickupContact(event.target.value); setError(''); }}
+                    placeholder="Nombre de quien atiende la recogida"
+                  />
+                </div>
+                <div className="pp-form-group">
+                  <label className="pp-form-label" htmlFor="ppPickupPhone">Teléfono de contacto</label>
+                  <input
+                    id="ppPickupPhone"
+                    className="pp-form-input"
+                    type="tel"
+                    maxLength={40}
+                    value={pickupPhone}
+                    onChange={event => setPickupPhone(event.target.value)}
+                    placeholder="Teléfono de contacto"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className={`pp-form-section${currentStep === 3 ? ' active' : ''}`} data-section="3">
+              <div className="pp-section-header">
+                <div className="pp-section-title">LUGAR DE ENTREGA</div>
+              </div>
+              <div className="pp-mode-group" role="radiogroup" aria-label="Destinatario final">
+                <button
+                  type="button"
+                  className={`pp-mode-btn${destinationMode === 'self' ? ' is-active' : ''}`}
+                  id="ppDestinationSelf"
+                  onClick={() => selectDestinationMode('self')}
+                >
+                  Para mí
+                </button>
+                <button
+                  type="button"
+                  className={`pp-mode-btn${destinationMode === 'registered' ? ' is-active' : ''}`}
+                  id="ppDestinationRegistered"
+                  onClick={() => selectDestinationMode('registered')}
+                >
+                  Otro receptor registrado
+                </button>
+                <button
+                  type="button"
+                  className={`pp-mode-btn${destinationMode === 'unregistered' ? ' is-active' : ''}`}
+                  id="ppDestinationUnregistered"
+                  onClick={() => selectDestinationMode('unregistered')}
+                >
+                  Destinatario no registrado
+                </button>
+              </div>
+              <p className="pp-form-hint">{destinationSummary}</p>
+
+              {destinationMode === 'registered' && (
+                <div className="pp-form-group">
+                  <label className="pp-form-label" htmlFor="ppRecipientEmail">Correo del destinatario registrado <span className="pp-required">*</span></label>
+                  <div className="pp-address-field-row">
+                    <input
+                      id="ppRecipientEmail"
+                      className="pp-form-input"
+                      type="email"
+                      value={recipientEmail}
+                      onChange={event => {
+                        setRecipientEmail(event.target.value);
+                        setRecipientRegistered(false);
+                        setLookupError('');
+                      }}
+                      onBlur={() => void handleLookupRecipient()}
+                      placeholder="correo@ejemplo.com"
+                    />
+                    <button type="button" className="pp-address-validate-btn" id="ppLookupRecipientBtn" onClick={() => void handleLookupRecipient()}>
+                      <CheckIcon size={16} />
+                      <span>Validar</span>
+                    </button>
+                  </div>
+                  {lookupError && <p className="pp-error" role="alert">{lookupError}</p>}
+                </div>
+              )}
+
+              <div className="pp-form-row pp-cols-2">
+                <div className="pp-form-group">
+                  <label className="pp-form-label" htmlFor="ppDestinationName">Nombre del destinatario <span className="pp-required">*</span></label>
+                  <input
+                    id="ppDestinationName"
+                    className="pp-form-input"
+                    type="text"
+                    maxLength={160}
+                    value={destinationName}
+                    readOnly={destinationMode === 'self'}
+                    onChange={event => { setDestinationName(event.target.value); setError(''); }}
+                    placeholder="Nombre de quien recibe el paquete"
+                  />
+                </div>
+                <div className="pp-form-group">
+                  <label className="pp-form-label" htmlFor="ppDestinationPhone">Teléfono del destinatario</label>
+                  <input
+                    id="ppDestinationPhone"
+                    className="pp-form-input"
+                    type="tel"
+                    maxLength={40}
+                    value={destinationPhone}
+                    readOnly={destinationMode === 'self'}
+                    onChange={event => setDestinationPhone(event.target.value)}
+                    placeholder="Teléfono de contacto"
+                  />
+                </div>
+              </div>
+
+              <div className="pp-form-group">
+                <label className="pp-form-label" htmlFor="ppDestinationAddress">Dirección de entrega <span className="pp-required">*</span></label>
+                <div className="pp-address-field-row">
+                  <input
+                    id="ppDestinationAddress"
+                    className={`pp-form-input${error && currentStep === 3 ? ' error' : ''}`}
+                    type="text"
+                    value={destinationAddress}
+                    onChange={event => {
+                      setDestinationAddress(event.target.value);
+                      setDestinationAddressData(null);
+                      setError('');
+                    }}
+                    placeholder="Valida tu dirección con ciudad y departamento"
+                  />
+                  <button
+                    type="button"
+                    className="pp-address-validate-btn"
+                    id="ppDestinationAddressValidate"
+                    onClick={() => setAddressTarget('destination')}
+                  >
+                    <CheckIcon size={16} />
+                    <span>Validar</span>
+                  </button>
+                </div>
+              </div>
+              {destinationMode === 'self' && (
+                <p className="pp-form-hint">Correo de entrega: <strong>{profile?.email || session.user.email}</strong></p>
+              )}
+
+              <div className="pp-form-row pp-cols-2">
+                <div className="pp-form-group">
+                  <label className="pp-form-label" htmlFor="ppDeliveryAt">Fecha y hora deseada de entrega (opcional)</label>
+                  <input
+                    id="ppDeliveryAt"
+                    className="pp-form-input"
+                    type="datetime-local"
+                    value={deliveryAt}
+                    onChange={event => { setDeliveryAt(event.target.value); setError(''); }}
+                  />
+                </div>
+                <div className="pp-form-group">
+                  <label className="pp-form-label" htmlFor="ppPaymentTiming">Momento de pago</label>
+                  <select
+                    id="ppPaymentTiming"
+                    className="pp-form-input"
+                    value={paymentTiming}
+                    onChange={event => setPaymentTiming(event.target.value as 'contra_entrega' | 'pago_recogida')}
+                  >
+                    <option value="contra_entrega">Contra entrega</option>
+                    <option value="pago_recogida">Pago en recogida</option>
+                  </select>
+                </div>
+              </div>
+              <div className="pp-form-row pp-cols-2">
+                <div className="pp-form-group">
+                  <label className="pp-form-label" htmlFor="ppPaymentMethod">Método de pago</label>
+                  <select
+                    id="ppPaymentMethod"
+                    className="pp-form-input"
+                    value={paymentMethod}
+                    onChange={event => setPaymentMethod(event.target.value as 'efectivo' | 'transferencia')}
+                  >
+                    <option value="efectivo">Efectivo</option>
+                    <option value="transferencia">Transferencia</option>
+                  </select>
+                </div>
+                {paymentMethod === 'transferencia' && (
+                  <div className="pp-form-group">
+                    <label className="pp-form-label" htmlFor="ppPaymentProvider">Plataforma</label>
+                    <select
+                      id="ppPaymentProvider"
+                      className="pp-form-input"
+                      value={paymentProvider}
+                      onChange={event => setPaymentProvider(event.target.value as 'nequi' | 'daviplata' | 'otros')}
+                    >
+                      <option value="nequi">Nequi</option>
+                      <option value="daviplata">Daviplata</option>
+                      <option value="otros">Otros</option>
+                    </select>
+                  </div>
+                )}
+              </div>
+              <div className="pp-form-group">
+                <label className="pp-form-label" htmlFor="ppObservation">Observaciones</label>
+                <textarea
+                  id="ppObservation"
+                  className="pp-form-textarea"
+                  rows={2}
+                  maxLength={1000}
+                  value={observation}
+                  onChange={event => setObservation(event.target.value)}
+                  placeholder="Indicaciones para la recogida o la entrega"
+                />
+              </div>
+            </div>
+
+            {error && <p className="pp-error" role="alert">{error}</p>}
+
+            <div className="pp-form-actions">
+              {currentStep > 1 && (
+                <button type="button" className="btn btn-primary" id="prevBtn" onClick={handlePrevious} disabled={submitting}>
+                  <ArrowLeftIcon />
+                  <span>Anterior</span>
+                </button>
+              )}
+              {currentStep < TOTAL_STEPS && (
+                <button type="button" className="btn btn-primary" id="nextBtn" onClick={handleNext}>
+                  <span>Continuar</span>
+                  <ArrowRightIcon />
+                </button>
+              )}
+              {currentStep === TOTAL_STEPS && (
+                <button type="submit" className={`btn btn-primary${submitting ? ' loading' : ''}`} id="submitBtn" disabled={submitting}>
+                  <span>{submitting ? 'Creando solicitud…' : 'Crear Solicitud'}</span>
+                  <CheckIcon />
+                </button>
+              )}
+            </div>
+          </form>
+        </div>
+      </div>
+
+      {addressTarget && (
+        <AddressModal
+          open
+          targetLabel={addressTarget === 'pickup' ? 'recogida' : 'entrega'}
+          initialValue={
+            addressTarget === 'pickup'
+              ? pickupAddressData ?? parseAddressValue(pickupAddress) ?? undefined
+              : destinationAddressData ?? parseAddressValue(destinationAddress) ?? undefined
+          }
+          onClose={() => setAddressTarget(null)}
+          onValidated={value => {
+            const formatted = formatStoredAddressValue(value);
+            if (addressTarget === 'pickup') {
+              setPickupAddress(formatted);
+              setPickupAddressData(value);
+            } else {
+              setDestinationAddress(formatted);
+              setDestinationAddressData(value);
+            }
+            setAddressTarget(null);
+            setError('');
+          }}
+        />
+      )}
+
+      {trustCircleOpen && (
+        <div className="pp-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="ppTrustTitle">
+          <div className="pp-modal">
+            <h3 id="ppTrustTitle">Círculo de confianza</h3>
+            <p>{RECIPIENT_OUTSIDE_TRUST_CIRCLE_MESSAGE}</p>
+            <p>{RECIPIENT_OUTSIDE_TRUST_CIRCLE_QUESTION}</p>
+            <div className="pp-modal-actions">
+              <button
+                type="button"
+                className="btn btn-ghost"
+                onClick={() => {
+                  setTrustCircleOpen(false);
+                  setPendingPayload(null);
+                }}
+              >
+                No, cancelar
+              </button>
+              <button type="button" className="btn btn-primary" id="ppTrustConfirm" onClick={() => void confirmOutsideTrustCircle()}>
+                Sí, crear solicitud
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

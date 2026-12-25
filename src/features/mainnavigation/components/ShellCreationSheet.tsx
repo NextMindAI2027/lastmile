@@ -8,11 +8,13 @@ type Props = {
   showMultiple: boolean;
   showCargo: boolean;
   showMultipleCargo: boolean;
+  showPackagePickup: boolean;
   onClose: () => void;
   onSingle: () => void;
   onMultiple: () => void;
   onCargo: () => void;
   onMultipleCargo: () => void;
+  onPackagePickup: () => void;
 };
 
 function CargoIcon({ multiple = false }: { multiple?: boolean }) {
@@ -41,13 +43,15 @@ export default function ShellCreationSheet({
   showMultiple,
   showCargo,
   showMultipleCargo,
+  showPackagePickup,
   onClose,
   onSingle,
   onMultiple,
   onCargo,
   onMultipleCargo,
+  onPackagePickup,
 }: Props) {
-  const visibleOptions = Number(showSingle) + Number(showMultiple) + Number(showCargo) + Number(showMultipleCargo);
+  const visibleOptions = Number(showSingle) + Number(showMultiple) + Number(showCargo) + Number(showMultipleCargo) + Number(showPackagePickup);
 
   return (
     <>
@@ -68,6 +72,13 @@ export default function ShellCreationSheet({
           </p>
         ) : (
           <div className={`sheet-options${visibleOptions === 1 ? ' sheet-options--single' : ''}`}>
+            {showPackagePickup && (
+              <button className="sheet-option" id="optPackagePickup" type="button" onClick={onPackagePickup}>
+                <div className="sheet-option-icon single">📥</div>
+                <div className="sheet-option-title">Recogida de paquete</div>
+                <div className="sheet-option-desc">Solicita recoger un paquete en un lugar específico y entregarlo.</div>
+              </button>
+            )}
             {showSingle && (
               <button className="sheet-option" id="optSingle" type="button" onClick={onSingle}>
                 <div className="sheet-option-icon single">📦</div>
