@@ -42,7 +42,7 @@ Migraciones `backend/migrations/versions/20261224_0027_geolocationzone.py` (tabl
 
 - El modelo ORM está en `backend/app/geo/models.py` (`GeolocationZone` con `department` y `city`, y `UserGeolocationZone`); `UserRegistrationLocation` y `AppUser.islocal` en `backend/app/auth/models.py`.
 - La migración `20261223_0019_geo_easy.py` habilita PostGIS; las zonas guardan su geometría con `ST_Multi(ST_SetSRID(ST_GeomFromGeoJSON(...),4326))` en `_store_geolocation_zone_geometry` (`backend/app/geo/service.py`). Esa columna `geom` se mantiene en base de datos, pero las validaciones de pertenencia en runtime usan el JSON almacenado, no PostGIS.
-- La migración `20261225_0046_version_history_trust_circle_zones.py` registra la versión `1.14.0` en `version_history`.
+- La migración `20261225_0046_version_history_trust_circle_zones.py` registra la versión `1.14.0` en `version_history`; `20261225_0047_backfill_existing_zone_locations.py` completa departamento/ciudad en las zonas existentes de `PuenteNacional.geojson` (Santander / Puente Nacional) y `Comuna10LaCandelarioMedellin.geojson` (Antioquia / Medellín), y `20261225_0048_version_history_zone_location_backfill.py` registra la versión `1.14.1`.
 - `ModeloDB/modeloDB.md` es anterior a estas tablas (revisión `20261125_0025`); no las documenta todavía.
 
 ## 2. Backend
@@ -160,7 +160,7 @@ Pruebas existentes:
 - No hay prueba E2E Playwright específica de la sección geoJSON/GeoEasy.
 
 Observaciones de funcionamiento actual:
-- Solo existe crear/listar/ver usuarios de zona; **no hay** endpoints para editar, eliminar, desasignar o recalcular zonas. Las zonas creadas antes de esta versión tienen `department` y `city` vacíos y no coincidirán con el filtro de registro hasta que se cree una nueva zona con esos datos.
+- Solo existe crear/listar/ver usuarios de zona; **no hay** endpoints para editar, eliminar, desasignar o recalcular zonas. Las zonas de Puente Nacional y Medellín creadas antes de esta versión fueron completadas por migración (`20261225_0047`); cualquier otra zona antigua con `department`/`city` vacíos no coincidirá con el filtro hasta que se cree de nuevo con esos datos.
 - La asignación ocurre solo al crear una zona y al registrarse un usuario; si la ubicación cambia o se crea un usuario por admin, no se recalcula automáticamente (`islocal` queda `false` por defecto para altas administrativas).
 - `GET /auth/me`, `GET /auth/profile` y `GET /admin/users` exponen el campo `islocal`; el registro devuelve `circulo_confianza_message`.
 - No hay endpoint para que un usuario consulte sus propias zonas asignadas (solo se usan internamente en envíos y el admin ve los asignados).

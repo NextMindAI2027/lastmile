@@ -4,7 +4,7 @@
 |---|---|
 | Solución | Envío Fácil / LastMile |
 | Fecha | 25/12/2026 |
-| Versión de referencia | 1.14.0 (`version.json`) |
+| Versión de referencia | 1.14.1 (`version.json`) |
 | Alcance | Catálogo por categorías de los artefactos activos, de soporte, de datos y legacy |
 | Fuentes | Árbol del repositorio, `package.json`, `backend/README.md`, `docs/INVENTARIO_FEATURES.md` |
 
