@@ -480,6 +480,13 @@ export default function PackagePickupPage() {
                   </FloatingField>
                 </div>
                 <div className="pp-form-group">
+                  <FloatingField htmlFor="ppDeclaredValue" label="Valor declarado (COP)" hasValue={Boolean(declaredValue)}>
+                    <input id="ppDeclaredValue" className="pp-form-input" type="number" min="0" step="1" value={declaredValue} onChange={event => setDeclaredValue(event.target.value)} />
+                  </FloatingField>
+                </div>
+              </div>
+              <div className="pp-form-row pp-package-metrics-row">
+                <div className="pp-form-group">
                   <FloatingField
                     htmlFor="ppWeight"
                     label={<>Peso (kg) <span className="pp-required">*</span></>}
@@ -497,8 +504,6 @@ export default function PackagePickupPage() {
                     />
                   </FloatingField>
                 </div>
-              </div>
-              <div className="pp-form-row pp-cols-4">
                 <div className="pp-form-group">
                   <FloatingField htmlFor="ppLength" label="Largo (cm)" hasValue={Boolean(length)}>
                     <input id="ppLength" className="pp-form-input" type="number" min="0" step="0.01" value={length} onChange={event => setLength(event.target.value)} />
@@ -512,11 +517,6 @@ export default function PackagePickupPage() {
                 <div className="pp-form-group">
                   <FloatingField htmlFor="ppHeight" label="Alto (cm)" hasValue={Boolean(height)}>
                     <input id="ppHeight" className="pp-form-input" type="number" min="0" step="0.01" value={height} onChange={event => setHeight(event.target.value)} />
-                  </FloatingField>
-                </div>
-                <div className="pp-form-group">
-                  <FloatingField htmlFor="ppDeclaredValue" label="Valor declarado (COP)" hasValue={Boolean(declaredValue)}>
-                    <input id="ppDeclaredValue" className="pp-form-input" type="number" min="0" step="1" value={declaredValue} onChange={event => setDeclaredValue(event.target.value)} />
                   </FloatingField>
                 </div>
               </div>

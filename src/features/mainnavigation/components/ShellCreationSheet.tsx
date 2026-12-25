@@ -72,18 +72,18 @@ export default function ShellCreationSheet({
           </p>
         ) : (
           <div className={`sheet-options${visibleOptions === 1 ? ' sheet-options--single' : ''}`}>
-            {showPackagePickup && (
-              <button className="sheet-option" id="optPackagePickup" type="button" onClick={onPackagePickup}>
-                <div className="sheet-option-icon single">📥</div>
-                <div className="sheet-option-title">Recogida de paquete</div>
-                <div className="sheet-option-desc">Solicita recoger un paquete en un lugar específico y entregarlo.</div>
-              </button>
-            )}
             {showSingle && (
               <button className="sheet-option" id="optSingle" type="button" onClick={onSingle}>
                 <div className="sheet-option-icon single">📦</div>
                 <div className="sheet-option-title" id="onePackage">Un solo destinatario</div>
                 <div className="sheet-option-desc" id="onePackageDescription">{singleDescription}</div>
+              </button>
+            )}
+            {showPackagePickup && (
+              <button className="sheet-option" id="optPackagePickup" type="button" onClick={onPackagePickup}>
+                <div className="sheet-option-icon single">📥</div>
+                <div className="sheet-option-title">Recogida de paquete</div>
+                <div className="sheet-option-desc">Solicita recoger un paquete en un lugar específico y entregarlo.</div>
               </button>
             )}
             {showMultiple && (
