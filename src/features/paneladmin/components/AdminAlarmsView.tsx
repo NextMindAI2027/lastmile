@@ -1,13 +1,22 @@
-import type { AdminSystemAlarm } from '../../../services/auth';
+import { useEffect, useRef, useState } from 'react';
+import type {
+  AdminGeofenceDiagnostic,
+  AdminSystemAlarm,
+  AuthSession,
+} from '../../../services/auth';
+import { paneladminService } from '../services/paneladmin.service';
 import { formatDateTime } from '../utils/paneladmin.helpers';
 import { AdminEmptyRow } from './AdminTableParts';
 
 type Props = {
+  session: AuthSession;
   items: AdminSystemAlarm[];
   loading: boolean;
   error: string | null;
   onRefresh: () => void;
 };
+
+const GEOFENCE_ALARM_TYPE = 'delivery_outside_geofence';
 
 function priorityClass(priority: string): string {
   return priority
@@ -28,7 +37,72 @@ function detailsText(details: Record<string, unknown> | null | undefined): strin
     .join(' · ');
 }
 
-export default function AdminAlarmsView({ items, loading, error, onRefresh }: Props) {
+function isGeofenceAlarm(item: AdminSystemAlarm): boolean {
+  return item.alarm_type === GEOFENCE_ALARM_TYPE && Boolean(item.shipment_id);
+}
+
+function formatCoordinate(latitude: number | null, longitude: number | null): string {
+  if (latitude === null || longitude === null) return 'No disponible';
+  return `${latitude.toFixed(6)}, ${longitude.toFixed(6)}`;
+}
+
+function insideLabel(inside: boolean | null): string {
+  if (inside === true) return 'Dentro de la geocerca';
+  if (inside === false) return 'Fuera de la geocerca';
+  return 'Sin datos';
+}
+
+export default function AdminAlarmsView({ session, items, loading, error, onRefresh }: Props) {
+  const [diagnosticAlarm, setDiagnosticAlarm] = useState<AdminSystemAlarm | null>(null);
+  const [diagnostic, setDiagnostic] = useState<AdminGeofenceDiagnostic | null>(null);
+  const [diagnosticLoadingId, setDiagnosticLoadingId] = useState<string | null>(null);
+  const [diagnosticError, setDiagnosticError] = useState<string | null>(null);
+  const diagnosticRequest = useRef(0);
+
+  const closeDiagnostic = () => {
+    diagnosticRequest.current += 1;
+    setDiagnosticAlarm(null);
+    setDiagnostic(null);
+    setDiagnosticLoadingId(null);
+    setDiagnosticError(null);
+  };
+
+  useEffect(() => {
+    if (!diagnosticAlarm) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      diagnosticRequest.current += 1;
+      setDiagnosticAlarm(null);
+      setDiagnostic(null);
+      setDiagnosticLoadingId(null);
+      setDiagnosticError(null);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [diagnosticAlarm]);
+
+  const handleOpenDiagnostic = async (alarm: AdminSystemAlarm) => {
+    const requestId = ++diagnosticRequest.current;
+    setDiagnosticAlarm(alarm);
+    setDiagnostic(null);
+    setDiagnosticError(null);
+    setDiagnosticLoadingId(alarm.id);
+    try {
+      const result = await paneladminService.getAlarmGeofenceDiagnostic(session, alarm.id);
+      if (diagnosticRequest.current !== requestId) return;
+      setDiagnostic(result);
+    } catch (cause) {
+      if (diagnosticRequest.current !== requestId) return;
+      setDiagnosticError(
+        cause instanceof Error
+          ? cause.message
+          : 'No fue posible obtener el diagnóstico de geocerca',
+      );
+    } finally {
+      if (diagnosticRequest.current === requestId) setDiagnosticLoadingId(null);
+    }
+  };
+
   const subtitle = loading
     ? 'Cargando alarmas del sistema...'
     : error
@@ -66,15 +140,16 @@ export default function AdminAlarmsView({ items, loading, error, onRefresh }: Pr
               <th>Descripción</th>
               <th>Envío</th>
               <th>Detalles</th>
+              <th>Acción</th>
             </tr>
           </thead>
           <tbody id="adminAlarmsBody">
             {error ? (
-              <AdminEmptyRow colSpan={6}>{error}</AdminEmptyRow>
+              <AdminEmptyRow colSpan={7}>{error}</AdminEmptyRow>
             ) : loading && !items.length ? (
-              <AdminEmptyRow colSpan={6}>Cargando alarmas del sistema...</AdminEmptyRow>
+              <AdminEmptyRow colSpan={7}>Cargando alarmas del sistema...</AdminEmptyRow>
             ) : !items.length ? (
-              <AdminEmptyRow colSpan={6}>Sin alarmas registradas</AdminEmptyRow>
+              <AdminEmptyRow colSpan={7}>Sin alarmas registradas</AdminEmptyRow>
             ) : items.map(item => (
               <tr key={item.id}>
                 <td className="admin-muted">{formatDateTime(item.created_at)}</td>
@@ -88,11 +163,165 @@ export default function AdminAlarmsView({ items, loading, error, onRefresh }: Pr
                 <td>{item.description}</td>
                 <td className="admin-mono">{item.shipment_code || (item.shipment_id ? item.shipment_id.slice(0, 8) : '—')}</td>
                 <td className="admin-muted alarm-details-cell">{detailsText(item.details) || '—'}</td>
+                <td className="alarm-action-cell">
+                  {isGeofenceAlarm(item) ? (
+                    <button
+                      type="button"
+                      className="btn btn-ghost alarm-detail-button"
+                      onClick={() => void handleOpenDiagnostic(item)}
+                      disabled={diagnosticLoadingId === item.id}
+                    >
+                      {diagnosticLoadingId === item.id ? 'Validando...' : 'Ver detalle'}
+                    </button>
+                  ) : '—'}
+                </td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
+
+      {diagnosticAlarm && (
+        <div
+          className="alarm-geofence-overlay"
+          role="presentation"
+          onClick={event => {
+            if (event.target === event.currentTarget) closeDiagnostic();
+          }}
+        >
+          <div
+            className="alarm-geofence-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="alarmGeofenceTitle"
+          >
+            <div className="alarm-geofence-head">
+              <div>
+                <span className="alarm-geofence-eyebrow">Diagnóstico de geocerca</span>
+                <h3 id="alarmGeofenceTitle">
+                  Envío {diagnosticAlarm.shipment_code || diagnosticAlarm.shipment_id?.slice(0, 8) || '—'}
+                </h3>
+                <p className="alarm-geofence-subtitle">
+                  Alarma: {diagnosticAlarm.title} · {formatDateTime(diagnosticAlarm.created_at)}
+                </p>
+              </div>
+              <button
+                type="button"
+                className="alarm-geofence-close"
+                aria-label="Cerrar diagnóstico"
+                onClick={closeDiagnostic}
+              >
+                ✕
+              </button>
+            </div>
+
+            {diagnosticLoadingId ? (
+              <p className="alarm-geofence-state">Realizando diagnóstico de geocerca...</p>
+            ) : diagnosticError ? (
+              <p className="alarm-geofence-state alarm-geofence-error" role="alert">{diagnosticError}</p>
+            ) : diagnostic ? (
+              <>
+                <dl className="alarm-geofence-grid">
+                  <div className="alarm-geofence-item alarm-geofence-item-wide">
+                    <dt>Dirección de entrega registrada</dt>
+                    <dd>{diagnostic.delivery_address || 'No disponible'}</dd>
+                  </div>
+                  <div className="alarm-geofence-item">
+                    <dt>Estado del envío</dt>
+                    <dd>{diagnostic.shipment_status || 'No disponible'}</dd>
+                  </div>
+                  <div className="alarm-geofence-item">
+                    <dt>Actor del intento</dt>
+                    <dd>{diagnostic.actor_name || 'No registrado'}</dd>
+                  </div>
+                  <div className="alarm-geofence-item">
+                    <dt>Ubicación GPS recibida</dt>
+                    <dd>
+                      {diagnostic.captured_location
+                        ? formatCoordinate(
+                            diagnostic.captured_location.latitude,
+                            diagnostic.captured_location.longitude,
+                          )
+                        : 'No recibida'}
+                    </dd>
+                  </div>
+                  <div className="alarm-geofence-item">
+                    <dt>Precisión GPS</dt>
+                    <dd>
+                      {diagnostic.captured_location?.accuracy_m !== null
+                        && diagnostic.captured_location?.accuracy_m !== undefined
+                        ? `±${diagnostic.captured_location.accuracy_m.toFixed(1)} m`
+                        : 'No registrada'}
+                    </dd>
+                  </div>
+                  <div className="alarm-geofence-item alarm-geofence-item-wide">
+                    <dt>Dirección correspondiente a la ubicación GPS</dt>
+                    <dd>
+                      {diagnostic.captured_location?.address
+                        || 'No fue posible obtener la dirección de referencia'}
+                    </dd>
+                  </div>
+                  {diagnostic.reported_address && (
+                    <div className="alarm-geofence-item alarm-geofence-item-wide">
+                      <dt>Dirección reportada en el intento</dt>
+                      <dd>{diagnostic.reported_address}</dd>
+                    </div>
+                  )}
+                  <div className="alarm-geofence-item">
+                    <dt>Centro de la geocerca</dt>
+                    <dd>
+                      {formatCoordinate(
+                        diagnostic.geofence.center_latitude,
+                        diagnostic.geofence.center_longitude,
+                      )}
+                    </dd>
+                  </div>
+                  <div className="alarm-geofence-item">
+                    <dt>Radio de la geocerca</dt>
+                    <dd>{diagnostic.geofence.radius_m.toFixed(0)} m</dd>
+                  </div>
+                  <div className="alarm-geofence-item alarm-geofence-item-wide">
+                    <dt>Dirección de referencia de la geocerca</dt>
+                    <dd>
+                      {diagnostic.geofence.reference_address
+                        || 'No fue posible obtener la dirección de referencia'}
+                    </dd>
+                  </div>
+                  <div className="alarm-geofence-item">
+                    <dt>Distancia al centro</dt>
+                    <dd>
+                      {diagnostic.geofence.distance_km !== null
+                        ? `${diagnostic.geofence.distance_km.toFixed(2)} km`
+                        : 'No disponible'}
+                    </dd>
+                  </div>
+                  <div className="alarm-geofence-item">
+                    <dt>Resultado</dt>
+                    <dd
+                      className={
+                        diagnostic.geofence.inside === false
+                          ? 'alarm-geofence-outside'
+                          : diagnostic.geofence.inside === true
+                            ? 'alarm-geofence-inside'
+                            : ''
+                      }
+                    >
+                      {insideLabel(diagnostic.geofence.inside)}
+                    </dd>
+                  </div>
+                </dl>
+                <p className="alarm-geofence-conclusion">{diagnostic.conclusion}</p>
+              </>
+            ) : null}
+
+            <div className="alarm-geofence-actions">
+              <button type="button" className="btn btn-primary" onClick={closeDiagnostic}>
+                Cerrar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

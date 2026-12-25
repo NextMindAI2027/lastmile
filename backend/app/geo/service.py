@@ -162,6 +162,62 @@ def geocode_address(address: str) -> GeocodeResult:
     )
 
 
+def _nominatim_reverse_geocode(latitude: float, longitude: float):
+    geocoder = Nominatim(
+        user_agent=NOMINATIM_USER_AGENT,
+        timeout=NOMINATIM_TIMEOUT_SECONDS,
+    )
+    return geocoder.reverse(
+        query=f"{latitude}, {longitude}",
+        exactly_one=True,
+        addressdetails=True,
+        language="es",
+    )
+
+
+def reverse_geocode(latitude: float, longitude: float) -> GeocodeResult:
+    """Obtiene una dirección de referencia para unas coordenadas usando Nominatim."""
+    try:
+        lat = float(latitude)
+        lon = float(longitude)
+    except (TypeError, ValueError) as exc:
+        raise GeoEasyAddressNotFoundError("Las coordenadas no son válidas") from exc
+    if not (math.isfinite(lat) and math.isfinite(lon)):
+        raise GeoEasyAddressNotFoundError("Las coordenadas no son válidas")
+    if not -90.0 <= lat <= 90.0 or not -180.0 <= lon <= 180.0:
+        raise GeoEasyAddressNotFoundError("Las coordenadas están fuera de rango")
+    _wait_for_nominatim_slot()
+    try:
+        location = _nominatim_reverse_geocode(lat, lon)
+    except (
+        GeocoderTimedOut,
+        GeocoderUnavailable,
+        GeocoderServiceError,
+        GeocoderQuotaExceeded,
+        GeocoderAuthenticationFailure,
+    ) as exc:
+        logger.warning("Nominatim no respondió para %s, %s: %s", lat, lon, exc)
+        raise GeoEasyServiceError(
+            "No fue posible conectar con el servicio de geocodificación Nominatim"
+        ) from exc
+    except Exception as exc:
+        logger.exception("Error inesperado en geocodificación inversa para %s, %s", lat, lon)
+        raise GeoEasyServiceError(
+            "No fue posible conectar con el servicio de geocodificación Nominatim"
+        ) from exc
+    coordinates = f"{lat:.6f}, {lon:.6f}"
+    if location is None:
+        raise GeoEasyAddressNotFoundError(
+            f"No se encontró una dirección para las coordenadas: {coordinates}"
+        )
+    return GeocodeResult(
+        address=coordinates,
+        display_name=str(location.address or coordinates),
+        latitude=lat,
+        longitude=lon,
+    )
+
+
 def _resolve_local_geojson_path(file_path: str | Path) -> Path:
     if not isinstance(file_path, (str, Path)):
         raise GeoEasyLocalPolygonError(

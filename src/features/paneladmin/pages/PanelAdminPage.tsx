@@ -959,6 +959,7 @@ function PanelAdminContent({ session, embedded }: { session: AuthSession; embedd
 
           <section className="admin-view" data-admin-view="alarms" hidden={view !== 'alarms'}>
             <AdminAlarmsView
+              session={session}
               items={alarms}
               loading={alarmsLoading}
               error={alarmsError}

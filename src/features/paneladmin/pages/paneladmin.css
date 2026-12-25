@@ -3286,3 +3286,149 @@ html[data-theme="light"] .panel-admin-page .version-change-list li::marker {
   line-height: 1.45;
   word-break: break-word;
 }
+.panel-admin-page .admin-alarms-table .alarm-action-cell {
+  white-space: nowrap;
+}
+.panel-admin-page .admin-alarms-table .alarm-detail-button {
+  padding: 6px 10px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.panel-admin-page .alarm-geofence-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2300;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(2, 6, 23, 0.72);
+  backdrop-filter: blur(6px);
+}
+.panel-admin-page .alarm-geofence-modal {
+  display: grid;
+  gap: 16px;
+  width: min(720px, 100%);
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  padding: 22px;
+  border: 1px solid var(--glass-border);
+  border-radius: 18px;
+  background: linear-gradient(180deg, #101736 0%, #0b1029 100%);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55);
+  color: #e2e8f0;
+}
+.panel-admin-page .alarm-geofence-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+.panel-admin-page .alarm-geofence-head h3 {
+  margin: 0;
+  color: #f8fafc;
+  font-size: 1.15rem;
+}
+.panel-admin-page .alarm-geofence-eyebrow {
+  display: block;
+  margin-bottom: 4px;
+  color: #a5b4fc;
+  font-size: 0.67rem;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+.panel-admin-page .alarm-geofence-subtitle {
+  margin: 6px 0 0;
+  color: #94a3b8;
+  font-size: 0.78rem;
+}
+.panel-admin-page .alarm-geofence-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.6);
+  color: #cbd5e1;
+  cursor: pointer;
+}
+.panel-admin-page .alarm-geofence-close:hover {
+  border-color: rgba(165, 180, 252, 0.55);
+  color: #f8fafc;
+}
+.panel-admin-page .alarm-geofence-state {
+  margin: 0;
+  padding: 14px;
+  border: 1px dashed rgba(148, 163, 184, 0.3);
+  border-radius: 12px;
+  color: #cbd5e1;
+  font-size: 0.86rem;
+}
+.panel-admin-page .alarm-geofence-error {
+  border-color: rgba(248, 113, 113, 0.45);
+  background: rgba(127, 29, 29, 0.25);
+  color: #fecaca;
+}
+.panel-admin-page .alarm-geofence-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+.panel-admin-page .alarm-geofence-item {
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.55);
+}
+.panel-admin-page .alarm-geofence-item-wide {
+  grid-column: 1 / -1;
+}
+.panel-admin-page .alarm-geofence-item dt {
+  margin: 0 0 4px;
+  color: #94a3b8;
+  font-size: 0.67rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.panel-admin-page .alarm-geofence-item dd {
+  margin: 0;
+  color: #f1f5f9;
+  font-size: 0.85rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.panel-admin-page .alarm-geofence-item dd.alarm-geofence-outside {
+  color: #fca5a5;
+  font-weight: 700;
+}
+.panel-admin-page .alarm-geofence-item dd.alarm-geofence-inside {
+  color: #86efac;
+  font-weight: 700;
+}
+.panel-admin-page .alarm-geofence-conclusion {
+  margin: 0;
+  padding: 12px 14px;
+  border-left: 3px solid #f59e0b;
+  border-radius: 10px;
+  background: rgba(120, 53, 15, 0.28);
+  color: #fde68a;
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+.panel-admin-page .alarm-geofence-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+@media (max-width: 640px) {
+  .panel-admin-page .alarm-geofence-grid {
+    grid-template-columns: 1fr;
+  }
+}

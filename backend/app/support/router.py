@@ -7,7 +7,12 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
-from app.alarms.schemas import SystemAlarmOut
+from app.alarms.diagnostic import (
+    GeofenceDiagnosticError,
+    build_geofence_alarm_diagnostic,
+)
+from app.alarms.models import SystemAlarm
+from app.alarms.schemas import AlarmGeofenceDiagnosticOut, SystemAlarmOut
 from app.alarms.service import list_system_alarms
 from app.auth.models import AppUser
 from app.auth.schemas import AuthenticatedUser
@@ -165,6 +170,29 @@ def list_support_admin_alarms(
         )
         for alarm in alarms
     ]
+
+
+@admin_router.get(
+    "/alarms/{alarm_id}/geofence-diagnostic",
+    response_model=AlarmGeofenceDiagnosticOut,
+)
+def get_support_admin_alarm_geofence_diagnostic(
+    alarm_id: str,
+    user: AuthenticatedUser = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> AlarmGeofenceDiagnosticOut:
+    _require_support_admin(user)
+    try:
+        alarm_uuid = UUID(alarm_id)
+    except (ValueError, AttributeError) as exc:
+        raise HTTPException(status_code=404, detail="Alarma no encontrada") from exc
+    alarm = db.get(SystemAlarm, alarm_uuid)
+    if alarm is None:
+        raise HTTPException(status_code=404, detail="Alarma no encontrada")
+    try:
+        return build_geofence_alarm_diagnostic(db, alarm)
+    except GeofenceDiagnosticError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
 
 
 @admin_router.put("/settings", response_model=SupportSettingsRead)

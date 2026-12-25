@@ -65,6 +65,38 @@ export interface AdminSystemAlarm {
   created_at: string;
 }
 
+export interface AdminGeofenceDiagnosticLocation {
+  latitude: number;
+  longitude: number;
+  accuracy_m: number | null;
+  address: string | null;
+}
+
+export interface AdminGeofenceDiagnosticFence {
+  center_latitude: number | null;
+  center_longitude: number | null;
+  radius_m: number;
+  reference_address: string | null;
+  distance_km: number | null;
+  distance_m: number | null;
+  inside: boolean | null;
+}
+
+export interface AdminGeofenceDiagnostic {
+  alarm_id: string;
+  alarm_type: string;
+  alarm_created_at: string;
+  shipment_id: string;
+  shipment_code: string;
+  shipment_status: string;
+  actor_name: string | null;
+  delivery_address: string;
+  reported_address: string | null;
+  captured_location: AdminGeofenceDiagnosticLocation | null;
+  geofence: AdminGeofenceDiagnosticFence;
+  conclusion: string;
+}
+
 export interface AdminVersionHistoryItem {
   id: number;
   version: string;
@@ -365,6 +397,20 @@ export async function getAdminSystemAlarms(
   });
   if (!response.ok) throw new Error(await getErrorMessage(response));
   return (await response.json()) as AdminSystemAlarm[];
+}
+
+export async function getAdminAlarmGeofenceDiagnostic(
+  session: AuthSession,
+  alarmId: string,
+): Promise<AdminGeofenceDiagnostic> {
+  const response = await apiFetch(
+    `${API_BASE_URL}/admin/support/alarms/${encodeURIComponent(alarmId)}/geofence-diagnostic`,
+    {
+      headers: { Authorization: `Bearer ${session.access_token}` },
+    },
+  );
+  if (!response.ok) throw new Error(await getErrorMessage(response));
+  return (await response.json()) as AdminGeofenceDiagnostic;
 }
 
 export async function getAdminNodes(session: AuthSession, limit = 100): Promise<AdminNode[]> {

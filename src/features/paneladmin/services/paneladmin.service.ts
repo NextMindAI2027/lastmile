@@ -2,6 +2,7 @@ import {
   createAdminCommissionCollection,
   createAdminUser,
   deactivateAdminUser,
+  getAdminAlarmGeofenceDiagnostic,
   getAdminBlockedCarriers,
   getAdminChargeShipmentDetail,
   getAdminChargeShipments,
@@ -24,6 +25,7 @@ import {
   type AdminChargeShipmentSummary,
   type AdminEvent,
   type AdminFinanceDashboard,
+  type AdminGeofenceDiagnostic,
   type AdminNode,
   type AdminProfile,
   type AdminSummary,
@@ -83,6 +85,12 @@ export const paneladminService = {
   },
   getSystemAlarms(session: AuthSession): Promise<AdminSystemAlarm[]> {
     return getAdminSystemAlarms(session, 100);
+  },
+  getAlarmGeofenceDiagnostic(
+    session: AuthSession,
+    alarmId: string,
+  ): Promise<AdminGeofenceDiagnostic> {
+    return getAdminAlarmGeofenceDiagnostic(session, alarmId);
   },
   getNodes(session: AuthSession): Promise<AdminNode[]> {
     return getAdminNodes(session, 100);
