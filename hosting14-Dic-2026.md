@@ -168,6 +168,7 @@ server {
     }
 
     location = /manifest.webmanifest {
+        types { application/manifest+json webmanifest; }
         default_type application/manifest+json;
         add_header Cache-Control "no-cache";
         try_files $uri =404;
