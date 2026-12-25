@@ -429,6 +429,9 @@ class ShipmentCreateCommand(BaseModel):
     destination_contact: str = Field(default="", max_length=160)
     destination_phone: str = Field(default="", max_length=40)
     destination_email: str = Field(default="", max_length=254)
+    destination_latitude: float | None = Field(default=None, ge=-90, le=90)
+    destination_longitude: float | None = Field(default=None, ge=-180, le=180)
+    destination_accuracy_m: float | None = Field(default=None, ge=0, le=100_000)
     dimension_length_cm: Decimal | None = Field(default=None, ge=0, le=999999)
     dimension_width_cm: Decimal | None = Field(default=None, ge=0, le=999999)
     dimension_height_cm: Decimal | None = Field(default=None, ge=0, le=999999)
@@ -447,6 +450,12 @@ class ShipmentCreateCommand(BaseModel):
             raise ValueError("Selecciona la plataforma de transferencia")
         if self.payment_method == "efectivo":
             self.payment_provider = None
+        return self
+
+    @model_validator(mode="after")
+    def validate_destination_coordinates(self):
+        if (self.destination_latitude is None) != (self.destination_longitude is None):
+            raise ValueError("La latitud y la longitud de entrega deben enviarse juntas")
         return self
 
 

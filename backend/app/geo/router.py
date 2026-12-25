@@ -22,6 +22,8 @@ from app.geo.schemas import (
     GeoGeofenceCommand,
     GeoGeofenceOut,
     GeoGeofenceStoreCommand,
+    GeoZoneValidationCommand,
+    GeoZoneValidationOut,
     GeolocationZoneOut,
     GeolocationZoneUserOut,
     GeoValidateCommand,
@@ -122,6 +124,24 @@ def geocode_address_endpoint(
         latitude=result.latitude,
         longitude=result.longitude,
     )
+
+
+@router.post("/validate-zone", response_model=GeoZoneValidationOut)
+def validate_zone_endpoint(
+    command: GeoZoneValidationCommand,
+    db: Session = Depends(get_db),
+    _user: AuthenticatedUser = Depends(get_current_user),
+) -> GeoZoneValidationOut:
+    try:
+        zone_names = service.find_geolocation_zones_containing_address(
+            db,
+            command.address,
+            command.department,
+            command.city,
+        )
+    except service.GeoEasyError as exc:
+        raise service.as_http_exception(exc) from exc
+    return GeoZoneValidationOut(inside=bool(zone_names), zone_names=zone_names)
 
 
 @router.post("/geofence", response_model=GeoGeofenceOut)

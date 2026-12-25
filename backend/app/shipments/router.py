@@ -2572,26 +2572,55 @@ def create_shipment(
     if recipient is not None:
         recipient_zones, recipient_location = _recipient_trust_zone_data(db, recipient.id)
 
+    is_reverse_self = (
+        is_reverse_request
+        and recipient is not None
+        and recipient.id == sender_id
+    )
+    if is_reverse_request and not is_reverse_self:
+        raise HTTPException(
+            status_code=422,
+            detail="La solicitud de recogida solo puede entregarse al receptor que la crea",
+        )
+    gps_destination_center: tuple[float, float] | None = None
+    if (
+        is_reverse_self
+        and command.destination_latitude is not None
+        and command.destination_longitude is not None
+    ):
+        gps_destination_center = (
+            float(command.destination_latitude),
+            float(command.destination_longitude),
+        )
+
     geofence_center: tuple[float, float] | None = None
     needs_destination_center = (
         settings.validate_delivery_location
         or bool(recipient_zones)
         or recipient_location is not None
+        or gps_destination_center is not None
     )
     if needs_destination_center:
         try:
             geocoded = geo_service.geocode_address(destination_address.formatted_address)
             geofence_center = (geocoded.latitude, geocoded.longitude)
         except geo_service.GeoEasyError as exc:
-            if settings.validate_delivery_location:
+            if gps_destination_center is not None:
+                geofence_center = gps_destination_center
+                logger.warning(
+                    "No fue posible geocodificar el destino; se usa la ubicación GPS capturada: %s",
+                    exc.detail,
+                )
+            elif settings.validate_delivery_location:
                 raise HTTPException(
                     status_code=exc.status_code,
                     detail=f"No se pudo crear la geocerca de entrega: {exc.detail}",
                 ) from exc
-            logger.warning(
-                "No fue posible geocodificar el destino para validar el círculo de confianza: %s",
-                exc.detail,
-            )
+            else:
+                logger.warning(
+                    "No fue posible geocodificar el destino para validar el círculo de confianza: %s",
+                    exc.detail,
+                )
 
     recipient_outside_trust_circle = False
     if recipient is not None and geofence_center is not None:
@@ -2681,18 +2710,35 @@ def create_shipment(
         persist_shipment_address(db, record.id, DESTINATION_KIND, destination_address, now)
         if geofence_center is not None:
             try:
-                geo_service.store_shipment_geofence(
-                    db,
-                    record.id,
-                    geofence_center[0],
-                    geofence_center[1],
-                )
+                with db.begin_nested():
+                    geo_service.store_shipment_geofence(
+                        db,
+                        record.id,
+                        geofence_center[0],
+                        geofence_center[1],
+                    )
             except geo_service.GeoEasyError as exc:
-                db.rollback()
-                raise HTTPException(
-                    status_code=exc.status_code,
-                    detail=f"No se pudo crear la geocerca de entrega: {exc.detail}",
-                ) from exc
+                if gps_destination_center is not None and gps_destination_center != geofence_center:
+                    try:
+                        geo_service.store_shipment_geofence(
+                            db,
+                            record.id,
+                            gps_destination_center[0],
+                            gps_destination_center[1],
+                        )
+                        geofence_center = gps_destination_center
+                    except geo_service.GeoEasyError as retry_exc:
+                        db.rollback()
+                        raise HTTPException(
+                            status_code=retry_exc.status_code,
+                            detail=f"No se pudo crear la geocerca de entrega: {retry_exc.detail}",
+                        ) from retry_exc
+                else:
+                    db.rollback()
+                    raise HTTPException(
+                        status_code=exc.status_code,
+                        detail=f"No se pudo crear la geocerca de entrega: {exc.detail}",
+                    ) from exc
         if recipient_outside_trust_circle and recipient is not None:
             shipment_code = str(record.id).split("-", 1)[0].upper()
             create_system_alarm(

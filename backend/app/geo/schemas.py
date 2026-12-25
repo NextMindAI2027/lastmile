@@ -85,6 +85,17 @@ class ShipmentGeofenceOut(BaseModel):
     polygon: dict[str, Any] | None = None
 
 
+class GeoZoneValidationCommand(BaseModel):
+    address: str = Field(min_length=3, max_length=500)
+    department: str = Field(min_length=2, max_length=100)
+    city: str = Field(min_length=2, max_length=120)
+
+
+class GeoZoneValidationOut(BaseModel):
+    inside: bool
+    zone_names: list[str] = Field(default_factory=list)
+
+
 class GeolocationZoneUserOut(BaseModel):
     id: str
     name: str

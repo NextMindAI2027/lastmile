@@ -39,6 +39,11 @@ export interface ShipmentGeofenceResult {
   polygon: Record<string, unknown> | null;
 }
 
+export interface GeoZoneValidationResult {
+  inside: boolean;
+  zone_names: string[];
+}
+
 export interface GeolocationZoneUser {
   id: string;
   name: string;
@@ -85,6 +90,19 @@ export async function geocodeAddress(
   });
   if (!response.ok) throw new Error(await getErrorMessage(response));
   return (await response.json()) as GeoGeocodeResult;
+}
+
+export async function validateGeolocationZone(
+  session: AuthSession,
+  payload: { address: string; department: string; city: string },
+): Promise<GeoZoneValidationResult> {
+  const response = await apiFetch(`${API_BASE_URL}/geo/validate-zone`, {
+    method: 'POST',
+    headers: { ...authHeaders(session), 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  if (!response.ok) throw new Error(await getErrorMessage(response));
+  return (await response.json()) as GeoZoneValidationResult;
 }
 
 export async function createGeoGeofence(

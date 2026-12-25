@@ -1,7 +1,7 @@
 {
   "name": "entrega-chain-frontend",
   "private": true,
-  "version": "1.16.5",
+  "version": "1.18.1",
   "type": "module",
   "engines": {
     "node": ">=20"

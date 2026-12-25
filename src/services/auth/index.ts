@@ -142,6 +142,9 @@ export interface ShipmentCreatePayload {
   destination_contact?: string;
   destination_phone?: string;
   destination_email?: string;
+  destination_latitude?: number | null;
+  destination_longitude?: number | null;
+  destination_accuracy_m?: number | null;
   dimension_length_cm?: number | null;
   dimension_width_cm?: number | null;
   dimension_height_cm?: number | null;

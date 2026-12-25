@@ -741,6 +741,47 @@ def create_geolocation_zone(
     return zone, assigned_user_ids
 
 
+def find_geolocation_zones_containing_address(
+    db: Session,
+    address: str,
+    department: str,
+    city: str,
+) -> list[str]:
+    """Devuelve los nombres de las zonas del departamento/ciudad que contienen la dirección."""
+    cleaned_address = " ".join((address or "").split())
+    if len(cleaned_address) < 3:
+        raise GeoEasyAddressNotFoundError("Ingresa una dirección válida para validar la zona")
+    canonical = canonical_department(department)
+    if canonical is None:
+        raise GeoEasyLocalPolygonError("Selecciona un departamento válido de Colombia")
+    cleaned_city = " ".join((city or "").split())
+    if not 2 <= len(cleaned_city) <= 120:
+        raise GeoEasyLocalPolygonError("Ingresa una ciudad válida")
+    geocoded = geocode_address(cleaned_address)
+    try:
+        zones = db.scalars(
+            select(GeolocationZone).order_by(
+                GeolocationZone.created_at.asc(),
+                GeolocationZone.name.asc(),
+            )
+        ).all()
+    except Exception as exc:
+        logger.exception("No fue posible consultar zonas para validar la dirección de recogida")
+        raise GeoEasyGeofenceError(
+            "No fue posible consultar las zonas de geolocalización"
+        ) from exc
+    return [
+        zone.name
+        for zone in zones
+        if _zone_matches_location(zone, canonical, cleaned_city)
+        and _point_in_geojson_polygon(
+            float(geocoded.longitude),
+            float(geocoded.latitude),
+            zone.geojson or {},
+        )
+    ]
+
+
 def list_geolocation_zones(db: Session) -> list[GeolocationZone]:
     try:
         return list(

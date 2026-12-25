@@ -22,8 +22,10 @@ from app.commissions.models import (
     CommissionSettlementItem,
     CommissionVasUsage,
 )
+from app.core.config import settings
 from app.db.session import get_db
 from app.events.models import StoredEvent
+from app.geo import service as geo_service
 from app.locations.models import City, Country
 from app.main import app
 from app.rates.models import RateManagementSettings
@@ -191,9 +193,9 @@ class ReverseLogisticsEndpointTests(unittest.TestCase):
                 "city": "Bogotá D.C.",
                 "address_line": "Carrera 5 # 6-7",
             },
-            "destination_contact": "Otro Receptor",
+            "destination_contact": "Receptor Solicitante",
             "destination_phone": "3007654321",
-            "destination_email": "otro@reverse.test",
+            "destination_email": "receptor@reverse.test",
             "payment_timing": "contra_entrega",
             "payment_method": "efectivo",
         }
@@ -209,41 +211,65 @@ class ReverseLogisticsEndpointTests(unittest.TestCase):
         self.assertEqual("LOGISTICA_INVERSA", body["service_type"])
         self.assertEqual("EN_PUJA", body["status"])
         self.assertEqual(str(RECEPTOR_ID), body["sender_id"])
-        self.assertEqual(str(OTHER_RECEPTOR_ID), body["recipient_id"])
+        self.assertEqual(str(RECEPTOR_ID), body["recipient_id"])
         with self.Session() as db:
             record = db.get(ShipmentRecord, UUID(body["id"]))
             self.assertIsNotNone(record)
             assert record is not None
             self.assertEqual("LOGISTICA_INVERSA", record.service_type)
             self.assertEqual(RECEPTOR_ID, record.remitente_id)
-            self.assertEqual(OTHER_RECEPTOR_ID, record.destinatario_id)
+            self.assertEqual(RECEPTOR_ID, record.destinatario_id)
             self.assertFalse(record.receptor_no_registrado)
             contact = db.get(ShipmentContact, record.id)
             self.assertIsNotNone(contact)
             assert contact is not None
-            self.assertEqual("otro@reverse.test", contact.destination_email)
+            self.assertEqual("receptor@reverse.test", contact.destination_email)
 
-    def test_receptor_can_create_self_and_unregistered_destinations(self) -> None:
+    def test_reverse_logistics_rejects_other_or_unregistered_destination(self) -> None:
         self._as(RECEPTOR)
-        self_payload = self._payload(
-            destination_email="receptor@reverse.test",
-            destination_contact="Receptor Solicitante",
+        other_payload = self._payload(
+            destination_email="otro@reverse.test",
+            destination_contact="Otro Receptor",
         )
-        self_response = self.client.post("/api/v1/shipments", json=self_payload)
-        self.assertEqual(201, self_response.status_code, self_response.text)
-        self.assertEqual(str(RECEPTOR_ID), self_response.json()["recipient_id"])
+        other_response = self.client.post("/api/v1/shipments", json=other_payload)
+        self.assertEqual(422, other_response.status_code)
 
         unregistered_payload = self._payload(
             destination_email="",
             destination_contact="Destinatario Externo",
             destination_phone="3009999999",
-            description="Caja para tercero no registrado",
         )
         unregistered_response = self.client.post("/api/v1/shipments", json=unregistered_payload)
-        self.assertEqual(201, unregistered_response.status_code, unregistered_response.text)
-        body = unregistered_response.json()
-        self.assertIsNone(body["recipient_id"])
-        self.assertTrue(body["recipient_not_registered"])
+        self.assertEqual(422, unregistered_response.status_code)
+
+    def test_self_destination_uses_gps_when_address_geofence_fails(self) -> None:
+        original = settings.validate_delivery_location
+        settings.validate_delivery_location = True
+        self.addCleanup(setattr, settings, "validate_delivery_location", original)
+        payload = self._payload(
+            destination_email="receptor@reverse.test",
+            destination_contact="Receptor Solicitante",
+            destination_latitude=4.6521,
+            destination_longitude=-74.0512,
+            destination_accuracy_m=10.0,
+        )
+        self._as(RECEPTOR)
+        with (
+            patch(
+                "app.geo.service.geocode_address",
+                side_effect=geo_service.GeoEasyServiceError("sin red"),
+            ),
+            patch(
+                "app.geo.service.store_shipment_geofence",
+                return_value={"type": "Polygon", "coordinates": []},
+            ) as store,
+        ):
+            response = self.client.post("/api/v1/shipments", json=payload)
+        self.assertEqual(201, response.status_code, response.text)
+        self.assertTrue(store.called)
+        args = store.call_args.args
+        self.assertAlmostEqual(4.6521, float(args[2]), places=6)
+        self.assertAlmostEqual(-74.0512, float(args[3]), places=6)
 
     def test_only_receptor_can_create_reverse_logistics_request(self) -> None:
         self._as(SENDER)
@@ -272,7 +298,7 @@ class ReverseLogisticsEndpointTests(unittest.TestCase):
             largo_cm=Decimal("10.00"),
             descripcion_contenido="Caja logística inversa",
             nota_paquete="",
-            nombre_resp_destino="Otro Receptor",
+            nombre_resp_destino="Receptor Solicitante",
             empresa_destino="",
             hora_recibo_desde=now,
             hora_recibo_hasta=now,
@@ -282,7 +308,7 @@ class ReverseLogisticsEndpointTests(unittest.TestCase):
             created_at=now,
             updated_at=now,
             remitente_id=RECEPTOR_ID,
-            destinatario_id=OTHER_RECEPTOR_ID,
+            destinatario_id=RECEPTOR_ID,
             transportador_id=CARRIER_ID,
             receptor_no_registrado=False,
         )

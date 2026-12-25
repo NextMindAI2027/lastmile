@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import AddressModal from '../../address/components/AddressModal';
 import FloatingField from '../../../shared/components/FloatingField';
@@ -12,31 +12,34 @@ import {
   RECIPIENT_OUTSIDE_TRUST_CIRCLE_MESSAGE,
   RECIPIENT_OUTSIDE_TRUST_CIRCLE_QUESTION,
   RecipientOutsideTrustCircleError,
+  createGeoGeofence,
   createShipment,
   getMyProfile,
   getSession,
-  lookupRecipient,
+  validateGeolocationZone,
   type AuthSession,
   type ShipmentAddressInput,
   type ShipmentCreatePayload,
   type UserProfile,
 } from '../../../services/auth';
+import { formatCopInput, parseCopInput } from '../../../utils/currency';
 import { playLienzoSound } from '../../../shared/audio/lienzoSound';
 import './packagePickup.css';
 
-type DestinationMode = 'self' | 'registered' | 'unregistered';
 type AddressTarget = 'pickup' | 'destination';
-type Step = 1 | 2 | 3;
+type PickupZoneStatus = 'idle' | 'checking' | 'inside' | 'outside' | 'confirmed';
+type Step = 1 | 2 | 3 | 4;
 type ToastType = 'success' | 'error' | 'info';
 type ToastState = { message: string; type: ToastType } | null;
 
-const TOTAL_STEPS = 3;
+const TOTAL_STEPS = 4;
 const STEP_LABELS: Record<Step, string> = {
   1: 'DATOS DEL PAQUETE',
   2: 'LUGAR DE RECOGIDA',
   3: 'LUGAR DE ENTREGA',
+  4: 'ENTREGA',
 };
-const STEP_NUMBERS: Step[] = [1, 2, 3];
+const STEP_NUMBERS: Step[] = [1, 2, 3, 4];
 
 function toApiAddress(value: AddressValue): ShipmentAddressInput {
   return {
@@ -84,17 +87,22 @@ export default function PackagePickupPage() {
   const [submitting, setSubmitting] = useState(false);
   const [trustCircleOpen, setTrustCircleOpen] = useState(false);
   const [pendingPayload, setPendingPayload] = useState<ShipmentCreatePayload | null>(null);
+  const [pendingAddressCorrection, setPendingAddressCorrection] = useState(false);
+  const [addressNeedsCorrection, setAddressNeedsCorrection] = useState(false);
+  const [addressCorrectionWarning, setAddressCorrectionWarning] = useState('');
+  const [addressCorrectionModalOpen, setAddressCorrectionModalOpen] = useState(false);
+  const [gpsLocation, setGpsLocation] = useState<{ latitude: number; longitude: number; accuracyM: number | null } | null>(null);
+  const [gpsStatus, setGpsStatus] = useState<'idle' | 'requesting' | 'error' | 'ready'>('idle');
+  const [gpsError, setGpsError] = useState('');
 
   const [pickupAddress, setPickupAddress] = useState('');
   const [pickupAddressData, setPickupAddressData] = useState<AddressValue | null>(null);
   const [pickupContact, setPickupContact] = useState('');
   const [pickupPhone, setPickupPhone] = useState('');
   const [addressTarget, setAddressTarget] = useState<AddressTarget | null>(null);
+  const [pickupZoneStatus, setPickupZoneStatus] = useState<PickupZoneStatus>('idle');
+  const [pickupZoneWarningOpen, setPickupZoneWarningOpen] = useState(false);
 
-  const [destinationMode, setDestinationMode] = useState<DestinationMode>('self');
-  const [recipientEmail, setRecipientEmail] = useState('');
-  const [recipientRegistered, setRecipientRegistered] = useState(false);
-  const [lookupError, setLookupError] = useState('');
   const [destinationName, setDestinationName] = useState('');
   const [destinationPhone, setDestinationPhone] = useState('');
   const [destinationAddress, setDestinationAddress] = useState('');
@@ -117,6 +125,73 @@ export default function PackagePickupPage() {
     setToast({ message, type });
     window.setTimeout(() => setToast(current => (current?.message === message ? null : current)), 4500);
   }, []);
+
+  const captureGpsLocation = useCallback(() => {
+    if (!navigator.geolocation) {
+      setGpsStatus('error');
+      setGpsError('Este navegador no permite obtener la ubicación GPS.');
+      return;
+    }
+    setGpsStatus('requesting');
+    setGpsError('');
+    navigator.geolocation.getCurrentPosition(
+      position => {
+        setGpsLocation({
+          latitude: position.coords.latitude,
+          longitude: position.coords.longitude,
+          accuracyM: Number.isFinite(position.coords.accuracy) ? position.coords.accuracy : null,
+        });
+        setGpsStatus('ready');
+      },
+      geoError => {
+        const code = Number(geoError?.code);
+        setGpsError(
+          code === 1
+            ? 'Permiso de ubicación denegado. Actívalo para capturar la ubicación GPS.'
+            : code === 2
+              ? 'La ubicación GPS no está disponible. Verifica el GPS.'
+              : code === 3
+                ? 'Se agotó el tiempo para capturar la ubicación GPS.'
+                : 'No fue posible capturar la ubicación GPS.',
+        );
+        setGpsStatus('error');
+      },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 },
+    );
+  }, []);
+
+  useEffect(() => {
+    captureGpsLocation();
+  }, [captureGpsLocation]);
+
+  const checkPickupZone = useCallback(async (value: AddressValue) => {
+    if (!session) return;
+    setPickupZoneStatus('checking');
+    try {
+      const result = await validateGeolocationZone(session, {
+        address: formatStoredAddressValue(value),
+        department: value.departamento,
+        city: value.ciudad,
+      });
+      if (result.inside) {
+        setPickupZoneStatus('inside');
+        setPickupZoneWarningOpen(false);
+      } else {
+        setPickupZoneStatus('outside');
+        setPickupZoneWarningOpen(true);
+      }
+    } catch {
+      setPickupZoneStatus('outside');
+      setPickupZoneWarningOpen(true);
+    }
+  }, [session]);
+
+  useEffect(() => {
+    if (currentStep !== 2) return;
+    if (!pickupAddressData) return;
+    if (pickupZoneStatus !== 'idle') return;
+    void checkPickupZone(pickupAddressData);
+  }, [checkPickupZone, currentStep, pickupAddressData, pickupZoneStatus]);
 
   useEffect(() => {
     if (!session) return;
@@ -145,68 +220,8 @@ export default function PackagePickupPage() {
     };
   }, [session]);
 
-  const destinationSummary = useMemo(() => {
-    if (destinationMode === 'self') return 'El paquete se entregará a tu propio perfil de receptor.';
-    if (destinationMode === 'registered') return 'El paquete se entregará a otro receptor registrado.';
-    return 'El transportista entregará el paquete a un destinatario no registrado con firma y documento.';
-  }, [destinationMode]);
-
   const scrollToTop = () => {
     rootRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  const selectDestinationMode = (mode: DestinationMode) => {
-    setDestinationMode(mode);
-    setLookupError('');
-    setRecipientRegistered(false);
-    setError('');
-    if (mode === 'self') {
-      setDestinationName(profile?.name || '');
-      setDestinationPhone(profile?.phone || '');
-      const parsed = parseAddressValue(profile?.address || '');
-      if (parsed) {
-        setDestinationAddress(formatStoredAddressValue(parsed));
-        setDestinationAddressData(parsed);
-      }
-      return;
-    }
-    setDestinationName('');
-    setDestinationPhone('');
-    setDestinationAddress('');
-    setDestinationAddressData(null);
-  };
-
-  const handleLookupRecipient = async () => {
-    if (!session) return;
-    const email = recipientEmail.trim().toLowerCase();
-    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      setLookupError('Ingresa un correo electrónico válido.');
-      setRecipientRegistered(false);
-      return;
-    }
-    setLookupError('');
-    try {
-      const result = await lookupRecipient(session, email);
-      if (!result.registered) {
-        setRecipientRegistered(false);
-        setLookupError('El correo no corresponde a un receptor registrado. Usa la opción de destinatario no registrado.');
-        return;
-      }
-      setRecipientRegistered(true);
-      setDestinationName(result.name || '');
-      setDestinationPhone(result.phone || '');
-      const parsed = parseAddressValue(result.address || '');
-      if (parsed) {
-        setDestinationAddress(formatStoredAddressValue(parsed));
-        setDestinationAddressData(parsed);
-      } else {
-        setDestinationAddress(result.address || '');
-        setDestinationAddressData(null);
-      }
-    } catch (cause) {
-      setRecipientRegistered(false);
-      setLookupError(cause instanceof Error ? cause.message : 'No fue posible validar el destinatario.');
-    }
   };
 
   const validateStep = (step: Step): string => {
@@ -220,11 +235,13 @@ export default function PackagePickupPage() {
         ['largo', length],
         ['ancho', width],
         ['alto', height],
-        ['valor declarado', declaredValue],
       ] as const) {
         if (raw.trim() && (!Number.isFinite(Number(raw)) || Number(raw) < 0)) {
           return `Ingresa un ${label} válido.`;
         }
+      }
+      if (declaredValue.trim() && parseCopInput(declaredValue) === undefined) {
+        return 'Ingresa un valor declarado válido.';
       }
       return '';
     }
@@ -237,18 +254,24 @@ export default function PackagePickupPage() {
         return 'Valida la dirección específica de recogida con ciudad y departamento.';
       }
       if (!pickupContact.trim()) return 'Ingresa el nombre de contacto para la recogida.';
+      if (pickupZoneStatus === 'idle' || pickupZoneStatus === 'checking') {
+        return 'Validando la dirección de recogida contra las zonas geográficas. Espera un momento.';
+      }
+      if (pickupZoneStatus === 'outside') {
+        return 'Confirma si deseas continuar con la dirección de recogida fuera de la zona de operación.';
+      }
       return '';
     }
-    if (
-      !hasCompleteAddress(destinationAddressData)
-      || !destinationAddress.trim()
-      || destinationAddress.trim() !== formatStoredAddressValue(destinationAddressData)
-    ) {
-      return 'Valida la dirección de entrega con ciudad y departamento.';
-    }
-    if (!destinationName.trim()) return 'Ingresa el nombre del destinatario.';
-    if (destinationMode === 'registered' && !recipientRegistered) {
-      return 'Valida el correo de otro receptor registrado antes de continuar.';
+    if (step === 3) {
+      if (
+        !hasCompleteAddress(destinationAddressData)
+        || !destinationAddress.trim()
+        || destinationAddress.trim() !== formatStoredAddressValue(destinationAddressData)
+      ) {
+        return 'Valida la dirección de entrega con ciudad y departamento.';
+      }
+      if (!destinationName.trim()) return 'Ingresa el nombre del destinatario.';
+      return '';
     }
     if (paymentMethod === 'transferencia' && !paymentProvider) {
       return 'Selecciona la plataforma de transferencia.';
@@ -281,7 +304,7 @@ export default function PackagePickupPage() {
     }
   };
 
-  const submitRequest = async (payload: ShipmentCreatePayload) => {
+  const submitRequest = async (payload: ShipmentCreatePayload, needsAddressCorrection = false) => {
     if (!session) {
       setError('La sesión no está disponible. Inicia sesión nuevamente.');
       return;
@@ -292,10 +315,15 @@ export default function PackagePickupPage() {
     try {
       await createShipment(session, payload);
       playLienzoSound();
+      if (needsAddressCorrection) {
+        setAddressCorrectionModalOpen(true);
+        return;
+      }
       navigate('/app/home', { replace: true });
     } catch (cause) {
       if (cause instanceof RecipientOutsideTrustCircleError) {
         setPendingPayload(payload);
+        setPendingAddressCorrection(needsAddressCorrection);
         setTrustCircleOpen(true);
         return;
       }
@@ -313,9 +341,13 @@ export default function PackagePickupPage() {
       handleNext();
       return;
     }
-    const validationError = validateStep(3);
+    const validationError = validateStep(4);
     if (validationError) {
       setError(validationError);
+      return;
+    }
+    if (!session) {
+      setError('La sesión no está disponible. Inicia sesión nuevamente.');
       return;
     }
     if (!pickupAddressData || !destinationAddressData || !profile) {
@@ -323,6 +355,39 @@ export default function PackagePickupPage() {
       return;
     }
     const parsedDelivery = deliveryAt ? new Date(deliveryAt) : null;
+    let useGpsFallback = false;
+    let addressNeedsFix = false;
+    try {
+      await createGeoGeofence(session, { address: destinationAddress.trim() });
+    } catch {
+      if (!gpsLocation) {
+        const message = 'No se pudo crear la geocerca con la dirección de entrega y no hay ubicación GPS capturada. Captura la ubicación e intenta nuevamente.';
+        setError(message);
+        showToast(message, 'error');
+        return;
+      }
+      try {
+        await createGeoGeofence(session, {
+          latitude: gpsLocation.latitude,
+          longitude: gpsLocation.longitude,
+        });
+        useGpsFallback = true;
+        addressNeedsFix = true;
+      } catch {
+        const message = 'No se pudo crear la geocerca de entrega con la dirección ni con la ubicación GPS. Corrige la dirección e intenta nuevamente.';
+        setError(message);
+        showToast(message, 'error');
+        return;
+      }
+    }
+    if (addressNeedsFix) {
+      setAddressNeedsCorrection(true);
+      setAddressCorrectionWarning('La dirección suministrada para la entrega debe corregirse');
+      window.setTimeout(() => document.getElementById('ppDestinationAddressValidate')?.focus(), 0);
+    } else {
+      setAddressNeedsCorrection(false);
+      setAddressCorrectionWarning('');
+    }
     const payload: ShipmentCreatePayload = {
       service_type: 'LOGISTICA_INVERSA',
       description: description.trim(),
@@ -331,7 +396,7 @@ export default function PackagePickupPage() {
       dimension_length_cm: length.trim() ? Number(length) : null,
       dimension_width_cm: width.trim() ? Number(width) : null,
       dimension_height_cm: height.trim() ? Number(height) : null,
-      declared_value: declaredValue.trim() ? Number(declaredValue) : null,
+      declared_value: parseCopInput(declaredValue) ?? null,
       declared_value_currency: 'COP',
       origin_address: pickupAddress.trim(),
       origin_address_data: toApiAddress(pickupAddressData),
@@ -341,12 +406,10 @@ export default function PackagePickupPage() {
       destination_address_data: toApiAddress(destinationAddressData),
       destination_contact: destinationName.trim(),
       destination_phone: destinationPhone.trim(),
-      destination_email:
-        destinationMode === 'unregistered'
-          ? ''
-          : destinationMode === 'self'
-            ? profile.email
-            : recipientEmail.trim().toLowerCase(),
+      destination_email: profile.email,
+      destination_latitude: gpsLocation ? gpsLocation.latitude : null,
+      destination_longitude: gpsLocation ? gpsLocation.longitude : null,
+      destination_accuracy_m: gpsLocation ? gpsLocation.accuracyM : null,
       delivery_datetime: parsedDelivery ? parsedDelivery.toISOString() : undefined,
       delivery_date: parsedDelivery ? parsedDelivery.toISOString().slice(0, 10) : undefined,
       payment_timing: paymentTiming,
@@ -354,15 +417,20 @@ export default function PackagePickupPage() {
       payment_provider: paymentMethod === 'transferencia' ? paymentProvider : null,
       payment_observation: observation.trim(),
     };
-    await submitRequest(payload);
+    await submitRequest(payload, useGpsFallback);
   };
 
   const confirmOutsideTrustCircle = async () => {
     const payload = pendingPayload;
+    const needsCorrection = pendingAddressCorrection;
     setTrustCircleOpen(false);
     setPendingPayload(null);
+    setPendingAddressCorrection(false);
     if (!payload) return;
-    await submitRequest({ ...payload, confirm_outside_trust_circle: true });
+    await submitRequest(
+      { ...payload, confirm_outside_trust_circle: true },
+      needsCorrection,
+    );
   };
 
   if (!session) {
@@ -464,7 +532,7 @@ export default function PackagePickupPage() {
                 <div className="pp-form-group">
                   <FloatingField
                     htmlFor="ppCargoNature"
-                    label="Naturaleza"
+                    label="Naturaleza carga Envío"
                     alwaysFloat
                     hasValue={Boolean(cargoNature)}
                   >
@@ -481,7 +549,16 @@ export default function PackagePickupPage() {
                 </div>
                 <div className="pp-form-group">
                   <FloatingField htmlFor="ppDeclaredValue" label="Valor declarado (COP)" hasValue={Boolean(declaredValue)}>
-                    <input id="ppDeclaredValue" className="pp-form-input" type="number" min="0" step="1" value={declaredValue} onChange={event => setDeclaredValue(event.target.value)} />
+                    <input
+                      id="ppDeclaredValue"
+                      className="pp-form-input"
+                      type="text"
+                      inputMode="numeric"
+                      autoComplete="off"
+                      value={declaredValue}
+                      onChange={event => { setDeclaredValue(formatCopInput(event.target.value)); setError(''); }}
+                      placeholder="$ 0"
+                    />
                   </FloatingField>
                 </div>
               </div>
@@ -496,6 +573,7 @@ export default function PackagePickupPage() {
                       id="ppWeight"
                       className="pp-form-input"
                       type="number"
+                      inputMode="decimal"
                       min="0"
                       step="0.01"
                       value={weight}
@@ -506,17 +584,17 @@ export default function PackagePickupPage() {
                 </div>
                 <div className="pp-form-group">
                   <FloatingField htmlFor="ppLength" label="Largo (cm)" hasValue={Boolean(length)}>
-                    <input id="ppLength" className="pp-form-input" type="number" min="0" step="0.01" value={length} onChange={event => setLength(event.target.value)} />
+                    <input id="ppLength" className="pp-form-input" type="number" inputMode="decimal" min="0" step="0.01" value={length} onChange={event => setLength(event.target.value)} />
                   </FloatingField>
                 </div>
                 <div className="pp-form-group">
                   <FloatingField htmlFor="ppWidth" label="Ancho (cm)" hasValue={Boolean(width)}>
-                    <input id="ppWidth" className="pp-form-input" type="number" min="0" step="0.01" value={width} onChange={event => setWidth(event.target.value)} />
+                    <input id="ppWidth" className="pp-form-input" type="number" inputMode="decimal" min="0" step="0.01" value={width} onChange={event => setWidth(event.target.value)} />
                   </FloatingField>
                 </div>
                 <div className="pp-form-group">
                   <FloatingField htmlFor="ppHeight" label="Alto (cm)" hasValue={Boolean(height)}>
-                    <input id="ppHeight" className="pp-form-input" type="number" min="0" step="0.01" value={height} onChange={event => setHeight(event.target.value)} />
+                    <input id="ppHeight" className="pp-form-input" type="number" inputMode="decimal" min="0" step="0.01" value={height} onChange={event => setHeight(event.target.value)} />
                   </FloatingField>
                 </div>
               </div>
@@ -525,6 +603,31 @@ export default function PackagePickupPage() {
             <div className={`pp-form-section${currentStep === 2 ? ' active' : ''}`} data-section="2">
               <div className="pp-section-header">
                 <div className="pp-section-title">LUGAR DE RECOGIDA</div>
+              </div>
+              <div className="pp-gps-capture">
+                <div className="pp-gps-copy">
+                  <span className="pp-gps-title">Ubicación GPS</span>
+                  <span className="pp-gps-value">
+                    {gpsStatus === 'requesting'
+                      ? 'Capturando ubicación…'
+                      : gpsLocation
+                        ? <>Latitud: <strong>{gpsLocation.latitude.toFixed(6)}</strong> · Longitud: <strong>{gpsLocation.longitude.toFixed(6)}</strong>{gpsLocation.accuracyM != null ? ` · precisión ${Math.round(gpsLocation.accuracyM)} m` : ''}</>
+                        : gpsError || 'Sin ubicación capturada'}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  className="pp-gps-btn"
+                  id="ppCaptureGpsBtn"
+                  onClick={captureGpsLocation}
+                  disabled={gpsStatus === 'requesting' || submitting}
+                >
+                  {gpsStatus === 'requesting'
+                    ? 'Capturando…'
+                    : gpsLocation
+                      ? 'Actualizar GPS'
+                      : 'Capturar ubicación GPS'}
+                </button>
               </div>
               <div className="pp-form-group">
                 <div className="pp-address-field-row">
@@ -541,6 +644,8 @@ export default function PackagePickupPage() {
                       onChange={event => {
                         setPickupAddress(event.target.value);
                         setPickupAddressData(null);
+                        setPickupZoneStatus('idle');
+                        setPickupZoneWarningOpen(false);
                         setError('');
                       }}
                       placeholder="Valida tu dirección con ciudad y departamento"
@@ -548,7 +653,7 @@ export default function PackagePickupPage() {
                   </FloatingField>
                   <button
                     type="button"
-                    className="pp-address-validate-btn"
+                    className={`pp-address-validate-btn${pickupZoneStatus === 'checking' ? ' is-active' : ''}`}
                     id="ppPickupAddressValidate"
                     onClick={() => setAddressTarget('pickup')}
                   >
@@ -556,7 +661,11 @@ export default function PackagePickupPage() {
                     <span>Validar</span>
                   </button>
                 </div>
-                <div className="pp-form-hint">Selecciona la dirección exacta donde el transportista recogerá el paquete.</div>
+                <div className="pp-form-hint">
+                  {pickupZoneStatus === 'checking'
+                    ? 'Validando la dirección de recogida contra las zonas geográficas…'
+                    : 'Selecciona la dirección exacta donde el transportista recogerá el paquete.'}
+                </div>
               </div>
               <div className="pp-form-row pp-cols-2">
                 <div className="pp-form-group">
@@ -596,64 +705,7 @@ export default function PackagePickupPage() {
               <div className="pp-section-header">
                 <div className="pp-section-title">LUGAR DE ENTREGA</div>
               </div>
-              <div className="pp-mode-group" role="radiogroup" aria-label="Destinatario final">
-                <button
-                  type="button"
-                  className={`pp-mode-btn${destinationMode === 'self' ? ' is-active' : ''}`}
-                  id="ppDestinationSelf"
-                  onClick={() => selectDestinationMode('self')}
-                >
-                  Para mí
-                </button>
-                <button
-                  type="button"
-                  className={`pp-mode-btn${destinationMode === 'registered' ? ' is-active' : ''}`}
-                  id="ppDestinationRegistered"
-                  onClick={() => selectDestinationMode('registered')}
-                >
-                  Otro receptor registrado
-                </button>
-                <button
-                  type="button"
-                  className={`pp-mode-btn${destinationMode === 'unregistered' ? ' is-active' : ''}`}
-                  id="ppDestinationUnregistered"
-                  onClick={() => selectDestinationMode('unregistered')}
-                >
-                  Destinatario no registrado
-                </button>
-              </div>
-              <p className="pp-form-hint">{destinationSummary}</p>
-
-              {destinationMode === 'registered' && (
-                <div className="pp-form-group">
-                  <div className="pp-address-field-row">
-                    <FloatingField
-                      htmlFor="ppRecipientEmail"
-                      label={<>Correo del destinatario registrado <span className="pp-required">*</span></>}
-                      hasValue={Boolean(recipientEmail)}
-                    >
-                      <input
-                        id="ppRecipientEmail"
-                        className="pp-form-input"
-                        type="email"
-                        value={recipientEmail}
-                        onChange={event => {
-                          setRecipientEmail(event.target.value);
-                          setRecipientRegistered(false);
-                          setLookupError('');
-                        }}
-                        onBlur={() => void handleLookupRecipient()}
-                        placeholder="correo@ejemplo.com"
-                      />
-                    </FloatingField>
-                    <button type="button" className="pp-address-validate-btn" id="ppLookupRecipientBtn" onClick={() => void handleLookupRecipient()}>
-                      <CheckIcon size={16} />
-                      <span>Validar</span>
-                    </button>
-                  </div>
-                  {lookupError && <p className="pp-error" role="alert">{lookupError}</p>}
-                </div>
-              )}
+              <p className="pp-form-hint">La entrega se realizará al receptor que hace la solicitud: <strong>{profile?.name || session.user.name}</strong> ({profile?.email || session.user.email}).</p>
 
               <div className="pp-form-row pp-cols-2">
                 <div className="pp-form-group">
@@ -668,8 +720,7 @@ export default function PackagePickupPage() {
                       type="text"
                       maxLength={160}
                       value={destinationName}
-                      readOnly={destinationMode === 'self'}
-                      onChange={event => { setDestinationName(event.target.value); setError(''); }}
+                      readOnly
                       placeholder="Nombre de quien recibe el paquete"
                     />
                   </FloatingField>
@@ -682,8 +733,7 @@ export default function PackagePickupPage() {
                       type="tel"
                       maxLength={40}
                       value={destinationPhone}
-                      readOnly={destinationMode === 'self'}
-                      onChange={event => setDestinationPhone(event.target.value)}
+                      readOnly
                       placeholder="Teléfono de contacto"
                     />
                   </FloatingField>
@@ -699,12 +749,14 @@ export default function PackagePickupPage() {
                   >
                     <input
                       id="ppDestinationAddress"
-                      className={`pp-form-input${error && currentStep === 3 ? ' error' : ''}`}
+                      className={`pp-form-input${(error && currentStep === 3) || addressNeedsCorrection ? ' error' : ''}`}
                       type="text"
                       value={destinationAddress}
                       onChange={event => {
                         setDestinationAddress(event.target.value);
                         setDestinationAddressData(null);
+                        setAddressNeedsCorrection(false);
+                        setAddressCorrectionWarning('');
                         setError('');
                       }}
                       placeholder="Valida tu dirección con ciudad y departamento"
@@ -712,7 +764,7 @@ export default function PackagePickupPage() {
                   </FloatingField>
                   <button
                     type="button"
-                    className="pp-address-validate-btn"
+                    className={`pp-address-validate-btn${addressNeedsCorrection ? ' is-active' : ''}`}
                     id="ppDestinationAddressValidate"
                     onClick={() => setAddressTarget('destination')}
                   >
@@ -720,14 +772,34 @@ export default function PackagePickupPage() {
                     <span>Validar</span>
                   </button>
                 </div>
+                {addressCorrectionWarning && (
+                  <p className="pp-error" role="alert">{addressCorrectionWarning}</p>
+                )}
               </div>
-              {destinationMode === 'self' && (
-                <p className="pp-form-hint">Correo de entrega: <strong>{profile?.email || session.user.email}</strong></p>
-              )}
+            </div>
 
+            <div className={`pp-form-section${currentStep === 4 ? ' active' : ''}`} data-section="4">
+              <div className="pp-section-header">
+                <div className="pp-section-title">ENTREGA</div>
+              </div>
               <div className="pp-form-row pp-cols-2">
                 <div className="pp-form-group">
-                  <FloatingField htmlFor="ppDeliveryAt" label="Fecha y hora deseada de entrega (opcional)" alwaysFloat>
+                  <FloatingField
+                    htmlFor="ppDeliveryEmail"
+                    label="Correo de entrega"
+                    hasValue={Boolean(profile?.email || session.user.email)}
+                  >
+                    <input
+                      id="ppDeliveryEmail"
+                      className="pp-form-input"
+                      type="email"
+                      value={profile?.email || session.user.email}
+                      readOnly
+                    />
+                  </FloatingField>
+                </div>
+                <div className="pp-form-group">
+                  <FloatingField htmlFor="ppDeliveryAt" label="Fecha y hora deseada de entrega" alwaysFloat>
                     <input
                       id="ppDeliveryAt"
                       className="pp-form-input"
@@ -737,6 +809,8 @@ export default function PackagePickupPage() {
                     />
                   </FloatingField>
                 </div>
+              </div>
+              <div className="pp-form-row pp-cols-2">
                 <div className="pp-form-group">
                   <FloatingField htmlFor="ppPaymentTiming" label="Momento de pago" alwaysFloat hasValue={Boolean(paymentTiming)}>
                     <select
@@ -750,8 +824,6 @@ export default function PackagePickupPage() {
                     </select>
                   </FloatingField>
                 </div>
-              </div>
-              <div className="pp-form-row pp-cols-2">
                 <div className="pp-form-group">
                   <FloatingField htmlFor="ppPaymentMethod" label="Método de pago" alwaysFloat hasValue={Boolean(paymentMethod)}>
                     <select
@@ -843,14 +915,73 @@ export default function PackagePickupPage() {
             if (addressTarget === 'pickup') {
               setPickupAddress(formatted);
               setPickupAddressData(value);
+              setPickupZoneStatus('idle');
+              setPickupZoneWarningOpen(false);
             } else {
               setDestinationAddress(formatted);
               setDestinationAddressData(value);
+              setAddressNeedsCorrection(false);
+              setAddressCorrectionWarning('');
             }
             setAddressTarget(null);
             setError('');
           }}
         />
+      )}
+
+      {pickupZoneWarningOpen && (
+        <div className="pp-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="ppPickupZoneTitle">
+          <div className="pp-modal">
+            <h3 id="ppPickupZoneTitle">Dirección de recogida fuera de zona</h3>
+            <p>La dirección de recogida se encuentra en una dirección fuera de la zona de operación del círculo de confianza, ¿desea continuar?</p>
+            <div className="pp-modal-actions">
+              <button
+                type="button"
+                className="btn btn-ghost"
+                id="ppPickupZoneCancel"
+                onClick={() => {
+                  setPickupZoneWarningOpen(false);
+                  navigate('/app/home', { replace: true });
+                }}
+              >
+                No
+              </button>
+              <button
+                type="button"
+                className="btn btn-primary"
+                id="ppPickupZoneContinue"
+                onClick={() => {
+                  setPickupZoneStatus('confirmed');
+                  setPickupZoneWarningOpen(false);
+                }}
+              >
+                Sí
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {addressCorrectionModalOpen && (
+        <div className="pp-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="ppAddressCorrectionTitle">
+          <div className="pp-modal">
+            <h3 id="ppAddressCorrectionTitle">Validación de dirección</h3>
+            <p>La dirección suministrada para la entrega debe corregirse</p>
+            <div className="pp-modal-actions">
+              <button
+                type="button"
+                className="btn btn-primary"
+                id="ppAddressCorrectionAccept"
+                onClick={() => {
+                  setAddressCorrectionModalOpen(false);
+                  navigate('/app/home', { replace: true });
+                }}
+              >
+                Aceptar
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
       {trustCircleOpen && (
