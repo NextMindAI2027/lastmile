@@ -137,6 +137,7 @@ class AuthenticatedUser(BaseModel):
     account_type_id: int = 1
     account_type: str = "Freemium"
     is_verified: bool = True
+    islocal: bool = False
     requires_email_validation: bool = False
 
 
@@ -159,6 +160,7 @@ class LoginResult(BaseModel):
     requires_profile_selection: bool = False
     selection_token: str | None = None
     profiles: list[ProfileOption] = Field(default_factory=list)
+    circulo_confianza_message: str | None = None
 
 
 class UserProfileOut(BaseModel):
@@ -172,6 +174,7 @@ class UserProfileOut(BaseModel):
     country: str
     city_id: str
     usage_type: str
+    islocal: bool = False
     account_type_id: int = 1
     account_type: str = "Freemium"
     role: str

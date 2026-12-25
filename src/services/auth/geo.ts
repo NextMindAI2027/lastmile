@@ -52,6 +52,8 @@ export interface GeolocationZone {
   id: string;
   name: string;
   filename: string;
+  department: string;
+  city: string;
   geometry_type: string;
   geojson: Record<string, unknown>;
   created_by_id: string | null;
@@ -160,11 +162,15 @@ export async function getGeolocationZones(session: AuthSession): Promise<Geoloca
 export async function createGeolocationZone(
   session: AuthSession,
   file: File,
-  name?: string,
+  name: string | undefined,
+  department: string,
+  city: string,
 ): Promise<GeolocationZone> {
   const form = new FormData();
   form.append('file', file, file.name);
   if (name?.trim()) form.append('name', name.trim());
+  form.append('department', department.trim());
+  form.append('city', city.trim());
   const response = await apiFetch(`${API_BASE_URL}/geo/geolocation-zones`, {
     method: 'POST',
     headers: authHeaders(session),

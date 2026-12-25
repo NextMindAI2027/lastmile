@@ -4,7 +4,7 @@
 |---|---|
 | Solución | Envío Fácil / LastMile |
 | Fecha | 25/12/2026 |
-| Versión de referencia | 1.13.3 (`version.json`) |
+| Versión de referencia | 1.14.0 (`version.json`) |
 | Alcance | Catálogo por categorías de los artefactos activos, de soporte, de datos y legacy |
 | Fuentes | Árbol del repositorio, `package.json`, `backend/README.md`, `docs/INVENTARIO_FEATURES.md` |
 
@@ -140,6 +140,7 @@
 | Plan de pruebas | `pruebas.md` | Actividades, criterios de aceptación y evidencia de pruebas |
 | Despliegue | `hosting14-Dic-2026.md` | Análisis de la solución y pasos de publicación en VPS |
 | Modelo de datos | `ModeloDB/modeloDB.md` | Esquema PostgreSQL y diagrama ER |
+| Zonas de ubicación | `hyperlocal.md` | Funcionamiento de zonas de geolocalización por departamento/ciudad, mensajes de Círculo de Confianza, `islocal`, backend, frontend, base de datos, enrutamiento y pruebas |
 | Modelo de dominio | `src/models/domain.model.md` | Contratos de dominio consumidos por frontend y backend |
 | Datos territoriales | `PuenteNacionalBarrios.md`, `PuenteNacionalSantanderVeredas.md` | Referencias de barrios y veredas |
 | README específicos | `backend/README.md`, `e2e/README.md`, `src/legacy/README.md`, `src/styles/legacy/README.md` | Operación, pruebas E2E y notas de legado |

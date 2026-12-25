@@ -4,6 +4,8 @@ export type GeoJsonPolygonGeometry =
 
 export interface ParsedGeoJsonPolygon {
   name: string;
+  department: string;
+  city: string;
   geometry: GeoJsonPolygonGeometry;
   pointCount: number;
   ringCount: number;
@@ -17,6 +19,8 @@ type MultiPolygonCoordinates = PolygonCoordinates[];
 
 const MAX_GEOJSON_BYTES = 10 * 1024 * 1024;
 const NAME_KEYS = new Set(['name', 'nombre', 'title', 'titulo']);
+const DEPARTMENT_KEYS = new Set(['department', 'departamento']);
+const CITY_KEYS = new Set(['city', 'ciudad', 'municipio']);
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -118,29 +122,33 @@ function extractPolygons(payload: unknown): MultiPolygonCoordinates {
   throw new Error(`Tipo de geometría GeoJSON no soportado: ${String(type ?? 'desconocido')}.`);
 }
 
-function propertyName(properties: unknown): string {
+function propertyText(properties: unknown, keys: Set<string>): string {
   if (!isRecord(properties)) return '';
   for (const [key, value] of Object.entries(properties)) {
-    if (NAME_KEYS.has(key.trim().toLowerCase()) && typeof value === 'string' && value.trim()) {
+    if (keys.has(key.trim().toLowerCase()) && typeof value === 'string' && value.trim()) {
       return value.trim();
     }
   }
   return '';
 }
 
-function extractName(payload: unknown): string {
+function extractText(payload: unknown, keys: Set<string>): string {
   if (!isRecord(payload)) return '';
   if (payload.type === 'FeatureCollection' && Array.isArray(payload.features)) {
     for (const feature of payload.features) {
       if (isRecord(feature)) {
-        const name = propertyName(feature.properties);
-        if (name) return name;
+        const value = propertyText(feature.properties, keys);
+        if (value) return value;
       }
     }
     return '';
   }
-  if (payload.type === 'Feature') return propertyName(payload.properties);
-  return propertyName(payload.properties);
+  if (payload.type === 'Feature') return propertyText(payload.properties, keys);
+  return propertyText(payload.properties, keys);
+}
+
+function extractName(payload: unknown): string {
+  return extractText(payload, NAME_KEYS);
 }
 
 function countPositions(polygons: MultiPolygonCoordinates): { points: number; rings: number } {
@@ -174,6 +182,8 @@ export function parseGeoJsonPayload(payload: unknown, fileName = ''): ParsedGeoJ
   })();
   return {
     name: (extractName(payload) || fallbackName || 'Zona sin nombre').slice(0, 160),
+    department: extractText(payload, DEPARTMENT_KEYS),
+    city: extractText(payload, CITY_KEYS),
     geometry,
     pointCount: stats.points,
     ringCount: stats.rings,

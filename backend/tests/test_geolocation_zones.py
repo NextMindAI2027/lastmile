@@ -39,6 +39,7 @@ def make_app_user(
     name: str,
     email: str,
     role: str = "remitente",
+    address: str = "",
 ) -> AppUser:
     now = datetime.now(UTC)
     return AppUser(
@@ -49,6 +50,7 @@ def make_app_user(
         role=role,
         company="",
         phone="",
+        address=address,
         bc_node_id="",
         public_key_b64="",
         rating_avg=Decimal("0.00"),
@@ -110,22 +112,26 @@ class GeolocationZoneServiceTests(unittest.TestCase):
                         self.inside_one,
                         name="Usuario Puente Uno",
                         email="puente1@example.com",
+                        address="Calle 1 # 2-3, Puente Nacional, Santander",
                     ),
                     make_app_user(
                         self.inside_two,
                         name="Usuario Puente Dos",
                         email="puente2@example.com",
                         role="transportista",
+                        address="Calle 4 # 5-6, Puente Nacional, Santander",
                     ),
                     make_app_user(
                         self.outside,
                         name="Usuario Bogotá",
                         email="bogota@example.com",
+                        address="Calle 7 # 8-9, Bogotá D.C., Cundinamarca",
                     ),
                     make_app_user(
                         self.no_location,
                         name="Usuario Sin Ubicación",
                         email="sinubicacion@example.com",
+                        address="Calle 10 # 11-12, Bogotá D.C., Cundinamarca",
                     ),
                 ]
             )
@@ -146,10 +152,14 @@ class GeolocationZoneServiceTests(unittest.TestCase):
                 db,
                 geojson_payload(),
                 filename="PuenteNacional.geojson",
+                department="Santander",
+                city="Puente Nacional",
             )
             db.commit()
             self.assertEqual("Puente Nacional", zone.name)
             self.assertEqual("PuenteNacional.geojson", zone.filename)
+            self.assertEqual("Santander", zone.department)
+            self.assertEqual("Puente Nacional", zone.city)
             self.assertEqual("Polygon", zone.geometry_type)
             self.assertEqual("Polygon", zone.geojson["type"])
             self.assertEqual(1, len(zone.geojson["coordinates"]))
@@ -169,6 +179,41 @@ class GeolocationZoneServiceTests(unittest.TestCase):
             )
             self.assertTrue(service.get_user_geolocation_zones(db, self.inside_one))
             self.assertFalse(service.get_user_geolocation_zones(db, self.outside))
+            inside_is_local = db.scalar(
+                select(AppUser.islocal).where(AppUser.id == self.inside_one)
+            )
+            outside_is_local = db.scalar(
+                select(AppUser.islocal).where(AppUser.id == self.outside)
+            )
+            self.assertTrue(inside_is_local)
+            self.assertFalse(outside_is_local)
+
+    def test_zone_creation_filters_users_by_department_and_city(self) -> None:
+        with self.Session() as db:
+            wrong_location = uuid4()
+            db.add(
+                make_app_user(
+                    wrong_location,
+                    name="Usuario Mismo Polígono Otra Ciudad",
+                    email="otra-ciudad@example.com",
+                    address="Calle 1 # 2-3, Bogotá D.C., Cundinamarca",
+                )
+            )
+            add_registration_location(db, wrong_location, 5.8733, -73.7406)
+            db.commit()
+            zone, assigned_user_ids = service.create_geolocation_zone(
+                db,
+                geojson_payload(),
+                filename="PuenteNacional.geojson",
+                department="Santander",
+                city="Puente Nacional",
+            )
+            db.commit()
+            self.assertEqual({self.inside_one, self.inside_two}, set(assigned_user_ids))
+            self.assertNotIn(wrong_location, assigned_user_ids)
+            self.assertEqual("Santander", zone.department)
+            wrong_is_local = db.scalar(select(AppUser.islocal).where(AppUser.id == wrong_location))
+            self.assertFalse(wrong_is_local)
 
     def test_new_user_location_is_assigned_to_existing_zone(self) -> None:
         with self.Session() as db:
@@ -177,29 +222,70 @@ class GeolocationZoneServiceTests(unittest.TestCase):
                 geojson_payload(),
                 filename="PuenteNacional.geojson",
                 name="Zona Puente Nacional",
+                department="Santander",
+                city="Puente Nacional",
             )
             db.commit()
             new_inside = uuid4()
             new_outside = uuid4()
+            new_same_polygon_wrong_city = uuid4()
             db.add_all(
                 [
-                    make_app_user(new_inside, name="Nuevo Dentro", email="dentro@example.com"),
-                    make_app_user(new_outside, name="Nuevo Fuera", email="fuera@example.com"),
+                    make_app_user(
+                        new_inside,
+                        name="Nuevo Dentro",
+                        email="dentro@example.com",
+                        address="Calle 1 # 2-3, Puente Nacional, Santander",
+                    ),
+                    make_app_user(
+                        new_outside,
+                        name="Nuevo Fuera",
+                        email="fuera@example.com",
+                        address="Calle 1 # 2-3, Medellín, Antioquia",
+                    ),
+                    make_app_user(
+                        new_same_polygon_wrong_city,
+                        name="Nuevo Otra Ciudad",
+                        email="otra-ciudad@example.com",
+                        address="Calle 1 # 2-3, Bogotá D.C., Cundinamarca",
+                    ),
                 ]
             )
             add_registration_location(db, new_inside, 5.85, -73.73)
             add_registration_location(db, new_outside, 6.25, -75.56)
+            add_registration_location(db, new_same_polygon_wrong_city, 5.85, -73.73)
             db.commit()
             self.assertEqual(
                 [zone.id],
                 service.assign_geolocation_zones_for_user_location(
-                    db, new_inside, 5.85, -73.73
+                    db,
+                    new_inside,
+                    5.85,
+                    -73.73,
+                    department="Santander",
+                    city="Puente Nacional",
                 ),
             )
             self.assertEqual(
                 [],
                 service.assign_geolocation_zones_for_user_location(
-                    db, new_outside, 6.25, -75.56
+                    db,
+                    new_outside,
+                    6.25,
+                    -75.56,
+                    department="Antioquia",
+                    city="Medellín",
+                ),
+            )
+            self.assertEqual(
+                [],
+                service.assign_geolocation_zones_for_user_location(
+                    db,
+                    new_same_polygon_wrong_city,
+                    5.85,
+                    -73.73,
+                    department="Cundinamarca",
+                    city="Bogotá D.C.",
                 ),
             )
             db.commit()
@@ -248,6 +334,7 @@ class GeolocationZoneEndpointTests(unittest.TestCase):
                         self.user_id,
                         name="Remitente Geo",
                         email="remitente-geo@example.com",
+                        address="Calle 1 # 2-3, Puente Nacional, Santander",
                     ),
                 ]
             )
@@ -274,11 +361,17 @@ class GeolocationZoneEndpointTests(unittest.TestCase):
         response = self.client.post(
             "/api/v1/geo/geolocation-zones",
             files={"file": ("PuenteNacional.geojson", content, "application/geo+json")},
-            data={"name": "Zona Puente API"},
+            data={
+                "name": "Zona Puente API",
+                "department": "Santander",
+                "city": "Puente Nacional",
+            },
         )
         self.assertEqual(201, response.status_code, response.text)
         body = response.json()
         self.assertEqual("Zona Puente API", body["name"])
+        self.assertEqual("Santander", body["department"])
+        self.assertEqual("Puente Nacional", body["city"])
         self.assertEqual("Polygon", body["geometry_type"])
         self.assertEqual(1, body["assigned_count"])
         self.assertEqual("Remitente Geo", body["assigned_users"][0]["name"])
@@ -310,6 +403,18 @@ class GeolocationZoneEndpointTests(unittest.TestCase):
             files={"file": ("punto.geojson", point_payload, "application/geo+json")},
         )
         self.assertEqual(422, invalid_geometry.status_code)
+        valid_payload = json.dumps(geojson_payload()).encode()
+        missing_location = self.client.post(
+            "/api/v1/geo/geolocation-zones",
+            files={"file": ("PuenteNacional.geojson", valid_payload, "application/geo+json")},
+        )
+        self.assertEqual(422, missing_location.status_code)
+        invalid_department = self.client.post(
+            "/api/v1/geo/geolocation-zones",
+            files={"file": ("PuenteNacional.geojson", valid_payload, "application/geo+json")},
+            data={"department": "Departamento inventado", "city": "Puente Nacional"},
+        )
+        self.assertEqual(422, invalid_department.status_code)
 
 
 class GeolocationZoneRegistrationTests(unittest.TestCase):
@@ -357,6 +462,13 @@ class GeolocationZoneRegistrationTests(unittest.TestCase):
                         is_active=True,
                         created_at=now,
                     ),
+                    City(
+                        code="PNAL",
+                        country_code="CO",
+                        name="Puente Nacional",
+                        is_active=True,
+                        created_at=now,
+                    ),
                 ]
             )
             db.commit()
@@ -364,6 +476,8 @@ class GeolocationZoneRegistrationTests(unittest.TestCase):
                 db,
                 geojson_payload(),
                 filename="PuenteNacional.geojson",
+                department="Santander",
+                city="Puente Nacional",
             )
             db.commit()
             self.zone_id = self.zone.id
@@ -377,18 +491,26 @@ class GeolocationZoneRegistrationTests(unittest.TestCase):
         with self.Session() as db:
             yield db
 
-    def _register(self, email: str, latitude: float, longitude: float):
+    def _register(
+        self,
+        email: str,
+        latitude: float,
+        longitude: float,
+        *,
+        address: str = "Calle 1 # 2-3, Bogotá D.C., Cundinamarca",
+        city_id: str = "BOG",
+    ):
         phone_suffix = str(sum(ord(character) for character in email) % 10_000_000).zfill(7)
         payload = {
             "full_name": "Usuario Registro Zona",
             "email": email,
             "phone": f"300{phone_suffix}",
             "company": "",
-            "address": "Calle 1 # 2-3, Bogotá D.C., Cundinamarca",
+            "address": address,
             "role": "remitente",
             "usage_type": "personal",
             "account_type": "freemium",
-            "city_id": "BOG",
+            "city_id": city_id,
             "password": "Clave123!",
             "terms_accepted": True,
             "registration_location": {
@@ -401,10 +523,28 @@ class GeolocationZoneRegistrationTests(unittest.TestCase):
             return self.client.post("/api/v1/auth/register", json=payload)
 
     def test_registration_assigns_existing_zones_by_registration_location(self) -> None:
-        inside_response = self._register("registro-dentro@example.com", 5.8, -73.7)
+        inside_response = self._register(
+            "registro-dentro@example.com",
+            5.8,
+            -73.7,
+            address="Calle 1 # 2-3, Puente Nacional, Santander",
+            city_id="PNAL",
+        )
         self.assertEqual(201, inside_response.status_code, inside_response.text)
         outside_response = self._register("registro-fuera@example.com", 4.711, -74.0721)
         self.assertEqual(201, outside_response.status_code, outside_response.text)
+        inside_body = inside_response.json()
+        outside_body = outside_response.json()
+        self.assertTrue(inside_body["user"]["islocal"])
+        self.assertEqual(
+            service.TRUST_CIRCLE_INSIDE_MESSAGE,
+            inside_body["circulo_confianza_message"],
+        )
+        self.assertFalse(outside_body["user"]["islocal"])
+        self.assertEqual(
+            service.TRUST_CIRCLE_OUTSIDE_MESSAGE,
+            outside_body["circulo_confianza_message"],
+        )
         with self.Session() as db:
             inside_user = db.scalar(
                 select(AppUser).where(AppUser.email == "registro-dentro@example.com")
@@ -424,6 +564,33 @@ class GeolocationZoneRegistrationTests(unittest.TestCase):
             ).all()
             self.assertEqual([self.zone_id], [item.zone_id for item in inside_assignments])
             self.assertEqual([], list(outside_assignments))
+            self.assertTrue(inside_user.islocal)
+            self.assertFalse(outside_user.islocal)
+
+    def test_registration_filters_zones_by_department_and_city_before_polygon(self) -> None:
+        same_polygon_other_city = self._register(
+            "registro-otra-ciudad@example.com",
+            5.8,
+            -73.7,
+            address="Calle 1 # 2-3, Bogotá D.C., Cundinamarca",
+            city_id="BOG",
+        )
+        self.assertEqual(201, same_polygon_other_city.status_code, same_polygon_other_city.text)
+        body = same_polygon_other_city.json()
+        self.assertFalse(body["user"]["islocal"])
+        self.assertEqual(
+            service.TRUST_CIRCLE_OUTSIDE_MESSAGE,
+            body["circulo_confianza_message"],
+        )
+        with self.Session() as db:
+            user = db.scalar(
+                select(AppUser).where(AppUser.email == "registro-otra-ciudad@example.com")
+            )
+            assignments = db.scalars(
+                select(UserGeolocationZone).where(UserGeolocationZone.user_id == user.id)
+            ).all()
+            self.assertEqual([], list(assignments))
+            self.assertFalse(user.islocal)
 
 
 if __name__ == "__main__":

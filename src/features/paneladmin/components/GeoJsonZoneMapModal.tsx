@@ -1,6 +1,7 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import * as L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import { COLOMBIA_DEPARTMENTS } from '../../address/data/colombia';
 import type { GeolocationZone } from '../../../services/auth';
 import type { ParsedGeoJsonPolygon } from '../utils/geoeasyGeoJson';
 
@@ -9,6 +10,10 @@ type Props = {
   parsed: ParsedGeoJsonPolygon;
   zoneName: string;
   onZoneNameChange: (value: string) => void;
+  department: string;
+  city: string;
+  onDepartmentChange: (value: string) => void;
+  onCityChange: (value: string) => void;
   saving: boolean;
   saveError: string | null;
   result: GeolocationZone | null;
@@ -21,6 +26,10 @@ export default function GeoJsonZoneMapModal({
   parsed,
   zoneName,
   onZoneNameChange,
+  department,
+  city,
+  onDepartmentChange,
+  onCityChange,
   saving,
   saveError,
   result,
@@ -28,6 +37,15 @@ export default function GeoJsonZoneMapModal({
   onClose,
 }: Props) {
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
+  const departmentOptions = useMemo(
+    () => Object.keys(COLOMBIA_DEPARTMENTS).sort((left, right) => left.localeCompare(right, 'es')),
+    [],
+  );
+  const cityOptions = useMemo(() => {
+    if (!department) return [];
+    const cities = [...(COLOMBIA_DEPARTMENTS[department] ?? [])].sort((left, right) => left.localeCompare(right, 'es'));
+    return city && !cities.includes(city) ? [city, ...cities] : cities;
+  }, [department, city]);
 
   useEffect(() => {
     const container = mapContainerRef.current;
@@ -133,6 +151,36 @@ export default function GeoJsonZoneMapModal({
                 placeholder="Nombre de la zona de geolocalización"
               />
             </label>
+            <div className="geoeasy-geojson-location-fields">
+              <label className="geoeasy-field geoeasy-geojson-name-field">
+                <span>Departamento</span>
+                <select
+                  id="geoeasyGeoJsonDepartment"
+                  value={department}
+                  onChange={event => onDepartmentChange(event.target.value)}
+                  disabled={saving || Boolean(result)}
+                >
+                  <option value="">-- Seleccione un departamento --</option>
+                  {departmentOptions.map(item => (
+                    <option key={item} value={item}>{item}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="geoeasy-field geoeasy-geojson-name-field">
+                <span>Ciudad</span>
+                <select
+                  id="geoeasyGeoJsonCity"
+                  value={city}
+                  onChange={event => onCityChange(event.target.value)}
+                  disabled={saving || Boolean(result) || !department}
+                >
+                  <option value="">-- Seleccione una ciudad --</option>
+                  {cityOptions.map(item => (
+                    <option key={item} value={item}>{item}</option>
+                  ))}
+                </select>
+              </label>
+            </div>
             {saveError && (
               <p className="geoeasy-error" id="geoeasyGeoJsonSaveError" role="alert">
                 {saveError}
@@ -171,7 +219,7 @@ export default function GeoJsonZoneMapModal({
               type="button"
               className="btn btn-primary"
               id="geoeasyGeoJsonSaveBtn"
-              disabled={saving || Boolean(result) || !zoneName.trim()}
+              disabled={saving || Boolean(result) || !zoneName.trim() || !department || !city}
               onClick={onSave}
             >
               {saving ? 'Creando zona…' : result ? 'Zona creada' : 'Crear zona de geolocalización'}

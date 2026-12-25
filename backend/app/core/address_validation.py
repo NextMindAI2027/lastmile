@@ -167,18 +167,49 @@ _DEPARTMENT_BY_KEY = {
 }
 
 
+def canonical_department(value: str | None) -> str | None:
+    """Devuelve el nombre canónico del departamento colombiano o None si no es válido."""
+    key = normalized_key(value or "")
+    if not key:
+        return None
+    return _DEPARTMENT_BY_KEY.get(key)
+
+
+def normalize_city_key(value: str | None) -> str:
+    """Normaliza una ciudad para comparaciones (sin tildes, mayúsculas ni variantes de Bogotá)."""
+    key = normalized_key(value or "")
+    compact = key.replace(".", "")
+    if compact in {"BOGOTA", "BOGOTA DC"}:
+        return "BOGOTA D.C."
+    return key
+
+
+def parse_address_location(value: str | None) -> tuple[str, str] | None:
+    """Extrae (ciudad, departamento) de una dirección "línea, ciudad, departamento"."""
+    raw = value or ""
+    parts = [collapse_whitespace(part) for part in raw.split(",") if part.strip()]
+    if len(parts) < 3:
+        return None
+    city = parts[-2]
+    department = _DEPARTMENT_BY_KEY.get(normalized_key(parts[-1]))
+    if department is None or not 2 <= len(city) <= 120:
+        return None
+    return city, department
+
+
 def validate_address_with_location(value: str) -> str:
     """Valida una dirección completa "línea, ciudad, departamento" y la normaliza."""
     if _CONTROL_CHARS_PATTERN.search(value):
         raise ValueError(ADDRESS_FORMAT_MESSAGE)
-    parts = [collapse_whitespace(part) for part in value.split(",") if part.strip()]
-    if len(parts) < 3:
-        raise ValueError("La dirección debe incluir ciudad y departamento")
-    city = parts[-2]
-    department = _DEPARTMENT_BY_KEY.get(normalized_key(parts[-1]))
-    if department is None:
-        raise ValueError("Selecciona un departamento válido de Colombia")
-    if not 2 <= len(city) <= 120:
+    parsed = parse_address_location(value)
+    if parsed is None:
+        parts = [collapse_whitespace(part) for part in value.split(",") if part.strip()]
+        if len(parts) < 3:
+            raise ValueError("La dirección debe incluir ciudad y departamento")
+        if _DEPARTMENT_BY_KEY.get(normalized_key(parts[-1])) is None:
+            raise ValueError("Selecciona un departamento válido de Colombia")
         raise ValueError("Ingresa una ciudad válida")
+    city, department = parsed
+    parts = [collapse_whitespace(part) for part in value.split(",") if part.strip()]
     normalized_line = validate_address_string(parts[0])
     return f"{normalized_line}, {city}, {department}"

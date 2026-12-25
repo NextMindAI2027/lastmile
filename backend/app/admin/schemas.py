@@ -268,6 +268,7 @@ class AdminUserRead(BaseModel):
     country: str
     city_id: str
     usage_type: str
+    islocal: bool = False
     account_type: str
     account_type_id: int
     rating_avg: float

@@ -39,6 +39,7 @@ def to_admin_user_read(user: AppUser) -> AdminUserRead:
         country=user.country or "",
         city_id=user.city_id or "",
         usage_type=user.usage_type or "personal",
+        islocal=bool(getattr(user, "islocal", False)),
         account_type=user.account_type_record.name if user.account_type_record else "Freemium",
         account_type_id=user.account_type_id or 1,
         rating_avg=float(user.rating_avg or 0),

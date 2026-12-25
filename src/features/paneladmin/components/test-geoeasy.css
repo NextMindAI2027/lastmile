@@ -144,7 +144,8 @@
 }
 
 .geoeasy-field input,
-.geoeasy-field textarea {
+.geoeasy-field textarea,
+.geoeasy-field select {
   width: 100%;
   min-width: 0;
   padding: 10px 12px;
@@ -171,7 +172,8 @@
 }
 
 .geoeasy-field input:focus,
-.geoeasy-field textarea:focus {
+.geoeasy-field textarea:focus,
+.geoeasy-field select:focus {
   border-color: rgba(99, 102, 241, 0.55);
   background: rgba(10, 14, 39, 0.68);
   box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.14);
@@ -501,15 +503,29 @@
   color: #94a3b8;
 }
 
-.geoeasy-geojson-name-field input {
+.geoeasy-geojson-name-field input,
+.geoeasy-geojson-name-field select {
   border-color: rgba(255, 255, 255, 0.16);
   background: rgba(15, 23, 42, 0.85);
   color: #f8fafc;
 }
 
-.geoeasy-geojson-name-field input:disabled {
+.geoeasy-geojson-name-field select option {
+  background: #0f172a;
+  color: #f8fafc;
+}
+
+.geoeasy-geojson-name-field input:disabled,
+.geoeasy-geojson-name-field select:disabled {
   opacity: 0.7;
   cursor: not-allowed;
+}
+
+.geoeasy-geojson-location-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+  max-width: 540px;
 }
 
 .geoeasy-geojson-success {
@@ -560,6 +576,10 @@
   .geoeasy-geojson-footer {
     align-items: stretch;
     padding: 12px 14px;
+  }
+
+  .geoeasy-geojson-location-fields {
+    grid-template-columns: 1fr;
   }
 
   .geoeasy-geojson-footer-actions {

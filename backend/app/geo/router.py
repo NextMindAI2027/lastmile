@@ -76,6 +76,8 @@ def _zone_out(
         id=str(zone.id),
         name=zone.name,
         filename=zone.filename or "",
+        department=zone.department or "",
+        city=zone.city or "",
         geometry_type=zone.geometry_type or str((zone.geojson or {}).get("type", "Polygon")),
         geojson=zone.geojson or {},
         created_by_id=str(zone.created_by_id) if zone.created_by_id else None,
@@ -164,6 +166,8 @@ def list_geolocation_zones_endpoint(
 async def create_geolocation_zone_endpoint(
     file: UploadFile = File(...),
     name: str | None = Form(default=None),
+    department: str | None = Form(default=None),
+    city: str | None = Form(default=None),
     db: Session = Depends(get_db),
     admin: AuthenticatedUser = Depends(require_admin),
 ) -> GeolocationZoneOut:
@@ -195,6 +199,8 @@ async def create_geolocation_zone_endpoint(
             payload,
             filename=original_filename,
             name=name,
+            department=department,
+            city=city,
             created_by_id=admin_uuid,
         )
         db.commit()

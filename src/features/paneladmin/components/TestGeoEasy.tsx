@@ -16,11 +16,35 @@ import {
   type GeolocationZone,
   type ShipmentGeofenceResult,
 } from '../../../services/auth';
+import { COLOMBIA_DEPARTMENTS } from '../../address/data/colombia';
+import { normalizeCityName } from '../../address/models/address.model';
 import type { PanelAdminToastType } from '../models/paneladmin.model';
 import { errorMessage, formatDateTime } from '../utils/paneladmin.helpers';
 import { parseGeoJsonFile, type ParsedGeoJsonPolygon } from '../utils/geoeasyGeoJson';
 import GeoJsonZoneMapModal from './GeoJsonZoneMapModal';
 import './test-geoeasy.css';
+
+function normalizeDepartmentName(value: string): string {
+  return value
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+}
+
+function resolveDepartmentOption(value: string): string {
+  const normalized = normalizeDepartmentName(value);
+  if (!normalized) return '';
+  return Object.keys(COLOMBIA_DEPARTMENTS).find(
+    item => normalizeDepartmentName(item) === normalized,
+  ) ?? '';
+}
+
+function resolveCityOption(department: string, value: string): string {
+  if (!department || !value.trim()) return '';
+  const cities = COLOMBIA_DEPARTMENTS[department] ?? [];
+  return cities.find(item => normalizeCityName(item) === normalizeCityName(value)) ?? '';
+}
 
 type Props = {
   session: AuthSession;
@@ -131,6 +155,8 @@ export default function TestGeoEasy({ session, onNotify }: Props) {
   const [geojsonFileName, setGeojsonFileName] = useState('');
   const [geojsonParsed, setGeojsonParsed] = useState<ParsedGeoJsonPolygon | null>(null);
   const [geojsonZoneName, setGeojsonZoneName] = useState('');
+  const [geojsonZoneDepartment, setGeojsonZoneDepartment] = useState('');
+  const [geojsonZoneCity, setGeojsonZoneCity] = useState('');
   const [geojsonModalOpen, setGeojsonModalOpen] = useState(false);
   const [geojsonParsing, setGeojsonParsing] = useState(false);
   const [geojsonError, setGeojsonError] = useState<string | null>(null);
@@ -302,6 +328,8 @@ export default function TestGeoEasy({ session, onNotify }: Props) {
     setGeojsonFile(null);
     setGeojsonParsed(null);
     setGeojsonFileName('');
+    setGeojsonZoneDepartment('');
+    setGeojsonZoneCity('');
     setGeojsonModalOpen(false);
     setGeojsonParsing(true);
     try {
@@ -310,6 +338,9 @@ export default function TestGeoEasy({ session, onNotify }: Props) {
       setGeojsonFileName(file.name);
       setGeojsonParsed(parsed);
       setGeojsonZoneName(parsed.name);
+      const parsedDepartment = resolveDepartmentOption(parsed.department);
+      setGeojsonZoneDepartment(parsedDepartment);
+      setGeojsonZoneCity(resolveCityOption(parsedDepartment, parsed.city));
       setGeojsonModalOpen(true);
     } catch (cause) {
       setGeojsonError(errorMessage(cause, 'No fue posible leer el archivo GeoJSON.'));
@@ -329,10 +360,16 @@ export default function TestGeoEasy({ session, onNotify }: Props) {
       setGeojsonSaveError('Ingresa un nombre para la zona de geolocalización.');
       return;
     }
+    const department = geojsonZoneDepartment.trim();
+    const city = geojsonZoneCity.trim();
+    if (!department || !city) {
+      setGeojsonSaveError('Selecciona el departamento y la ciudad de la zona de geolocalización.');
+      return;
+    }
     setGeojsonSaving(true);
     setGeojsonSaveError(null);
     try {
-      const result = await createGeolocationZone(session, geojsonFile, name);
+      const result = await createGeolocationZone(session, geojsonFile, name, department, city);
       setGeojsonResult(result);
       setGeojsonZoneName(result.name);
       setGeojsonZones(previous => [result, ...previous.filter(zone => zone.id !== result.id)]);
@@ -651,8 +688,8 @@ export default function TestGeoEasy({ session, onNotify }: Props) {
           <form onSubmit={event => event.preventDefault()}>
             <p className="geoeasy-muted">
               Selecciona un archivo .geojson para visualizar su polígono en un mapa fullscreen.
-              Desde el mapa podrás crear la zona de geolocalización y asignarla a los usuarios
-              registrados según su ubicación de registro.
+              Desde el mapa podrás indicar el departamento y la ciudad de la zona, crearla y
+              asignarla a los usuarios registrados que coincidan con esa ubicación y su GPS.
             </p>
             <label className="geoeasy-field">
               <span>Archivo .geojson</span>
@@ -703,7 +740,10 @@ export default function TestGeoEasy({ session, onNotify }: Props) {
                   <li key={zone.id} className="geoeasy-geojson-zone-item" data-zone-id={zone.id}>
                     <div>
                       <strong>{zone.name}</strong>
-                      <span>{zone.filename || 'archivo.geojson'} · {zone.geometry_type}</span>
+                      <span>
+                        {zone.department && zone.city ? `${zone.department} · ${zone.city} · ` : ''}
+                        {zone.filename || 'archivo.geojson'} · {zone.geometry_type}
+                      </span>
                     </div>
                     <div className="geoeasy-geojson-zone-meta">
                       <span className="geoeasy-geojson-assigned">
@@ -725,6 +765,13 @@ export default function TestGeoEasy({ session, onNotify }: Props) {
           parsed={geojsonParsed}
           zoneName={geojsonZoneName}
           onZoneNameChange={setGeojsonZoneName}
+          department={geojsonZoneDepartment}
+          city={geojsonZoneCity}
+          onDepartmentChange={value => {
+            setGeojsonZoneDepartment(value);
+            setGeojsonZoneCity('');
+          }}
+          onCityChange={setGeojsonZoneCity}
           saving={geojsonSaving}
           saveError={geojsonSaveError}
           result={geojsonResult}

@@ -15,6 +15,7 @@ import {
   type AddressValue,
 } from '../../address/models/address.model';
 import Privacy from '../components/Privacy';
+import CirculoConfianzaModal from '../components/CirculoConfianzaModal';
 import LegalAcceptanceModal from '../components/LegalAcceptanceModal';
 import RegistroAccessGate, { type RegistrationContext } from '../components/RegistroAccessGate';
 import RegistroFotoUsuario from '../components/RegistroFotoUsuario';
@@ -109,6 +110,8 @@ export default function RegistroPage() {
   const [submitting, setSubmitting] = useState(false);
   const [registrationStep, setRegistrationStep] = useState<RegisterStepKey>('profile');
   const [toast, setToast] = useState<ToastState>(null);
+  const [circuloConfianza, setCirculoConfianza] = useState<{ message: string; isLocal: boolean } | null>(null);
+  const pendingRedirectRef = useRef('/app/home');
   const toastTimer = useRef<number | undefined>(undefined);
   const cardRef = useRef<HTMLElement>(null);
 
@@ -374,7 +377,17 @@ export default function RegistroPage() {
       const session = await registroService.register(payload);
       playLienzoSound();
       const requiresValidation = session.user.requires_email_validation ?? IsDobleOptIn;
-      navigate(requiresValidation ? '/login' : '/app/home', { replace: true });
+      const target = requiresValidation ? '/login' : '/app/home';
+      const confianzaMessage = session.circulo_confianza_message?.trim();
+      if (confianzaMessage) {
+        pendingRedirectRef.current = target;
+        setCirculoConfianza({
+          message: confianzaMessage,
+          isLocal: Boolean(session.user.islocal),
+        });
+        return;
+      }
+      navigate(target, { replace: true });
     } catch (cause) {
       const message = cause instanceof Error ? cause.message : 'No fue posible crear la cuenta.';
       showToast(message, 'error');
@@ -385,6 +398,12 @@ export default function RegistroPage() {
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const continueAfterCirculoConfianza = () => {
+    const target = pendingRedirectRef.current;
+    setCirculoConfianza(null);
+    navigate(target, { replace: true });
   };
 
   const acceptLegalDocument = (document: RegistroLegalDocument) => {
@@ -867,6 +886,13 @@ export default function RegistroPage() {
         open={legalAcceptanceWarningOpen}
         message="Es necesario aceptar los Términos y Condiciones y Política de Privacidad"
         onClose={() => setLegalAcceptanceWarningOpen(false)}
+      />
+
+      <CirculoConfianzaModal
+        open={Boolean(circuloConfianza)}
+        message={circuloConfianza?.message ?? ''}
+        isLocal={Boolean(circuloConfianza?.isLocal)}
+        onContinue={continueAfterCirculoConfianza}
       />
 
       {addressModalOpen && (

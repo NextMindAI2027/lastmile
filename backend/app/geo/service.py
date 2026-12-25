@@ -20,16 +20,31 @@ from geopy.exc import (
     GeocoderUnavailable,
 )
 from geopy.geocoders import Nominatim
-from sqlalchemy import select, text
+from sqlalchemy import select, text, update
 from sqlalchemy.orm import Session
 
 from app.auth.models import AppUser, UserRegistrationLocation
 from app.auth.security import normalize_role
+from app.core.address_validation import (
+    canonical_department,
+    normalize_city_key,
+    normalized_key,
+    parse_address_location,
+)
 from app.geo.models import GeolocationZone, UserGeolocationZone
 
 logger = logging.getLogger(__name__)
 
 DEFAULT_GEOFENCE_RADIUS_METERS = 200.0
+TRUST_CIRCLE_INSIDE_MESSAGE = (
+    "Círculo de Confianza: su actual ubicación esta dentro de una zona geografica "
+    "incluida en la operación de Envío Fácil"
+)
+TRUST_CIRCLE_OUTSIDE_MESSAGE = (
+    "Círculo de Confianza: su actual ubicación no está dentro de una zona geografica "
+    "incluida en la operación de Envío Fáci, algunas validaciones de seguridad "
+    "(Comprobar ubicación local) no podrán realizarse."
+)
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 NOMINATIM_USER_AGENT = "EnvioFacil-geoEasy/1.0 (https://enviofacil.tech)"
 NOMINATIM_TIMEOUT_SECONDS = 10.0
@@ -290,17 +305,21 @@ def setLocalPolygon(file_path: str | Path) -> dict[str, Any]:
     return _normalize_geojson_payload(payload)
 
 
-def _geojson_property_name(properties: Any) -> str:
+_NAME_PROPERTY_KEYS = {"name", "nombre", "title", "titulo"}
+_DEPARTMENT_PROPERTY_KEYS = {"department", "departamento"}
+_CITY_PROPERTY_KEYS = {"city", "ciudad", "municipio"}
+
+
+def _geojson_property_text(properties: Any, keys: set[str]) -> str:
     if not isinstance(properties, dict):
         return ""
     for key, value in properties.items():
-        if str(key).strip().lower() in {"name", "nombre", "title", "titulo"}:
-            if isinstance(value, str) and value.strip():
-                return value.strip()
+        if str(key).strip().lower() in keys and isinstance(value, str) and value.strip():
+            return value.strip()
     return ""
 
 
-def _extract_geojson_name(payload: Any) -> str:
+def _extract_geojson_text(payload: Any, keys: set[str]) -> str:
     if not isinstance(payload, dict):
         return ""
     if payload.get("type") == "FeatureCollection":
@@ -308,13 +327,49 @@ def _extract_geojson_name(payload: Any) -> str:
         if isinstance(features, list):
             for feature in features:
                 if isinstance(feature, dict):
-                    name = _geojson_property_name(feature.get("properties"))
-                    if name:
-                        return name
+                    value = _geojson_property_text(feature.get("properties"), keys)
+                    if value:
+                        return value
         return ""
     if payload.get("type") == "Feature":
-        return _geojson_property_name(payload.get("properties"))
-    return _geojson_property_name(payload.get("properties"))
+        return _geojson_property_text(payload.get("properties"), keys)
+    return _geojson_property_text(payload.get("properties"), keys)
+
+
+def _extract_geojson_name(payload: Any) -> str:
+    return _extract_geojson_text(payload, _NAME_PROPERTY_KEYS)
+
+
+def _resolve_zone_location(
+    payload: Any,
+    department: str | None,
+    city: str | None,
+) -> tuple[str, str]:
+    raw_department = (department or "").strip() or _extract_geojson_text(
+        payload, _DEPARTMENT_PROPERTY_KEYS
+    )
+    raw_city = (city or "").strip() or _extract_geojson_text(payload, _CITY_PROPERTY_KEYS)
+    canonical = canonical_department(raw_department)
+    if canonical is None:
+        raise GeoEasyLocalPolygonError(
+            "Indica un departamento válido de Colombia para la zona de geolocalización"
+        )
+    cleaned_city = " ".join(raw_city.split())
+    if not 2 <= len(cleaned_city) <= 120:
+        raise GeoEasyLocalPolygonError(
+            "Indica una ciudad válida para la zona de geolocalización"
+        )
+    return canonical, cleaned_city
+
+
+def _zone_matches_location(zone: GeolocationZone, department: str, city: str) -> bool:
+    zone_department_key = normalized_key(zone.department or "")
+    target_department_key = normalized_key(department or "")
+    if not zone_department_key or zone_department_key != target_department_key:
+        return False
+    zone_city_key = normalize_city_key(zone.city or "")
+    target_city_key = normalize_city_key(city or "")
+    return bool(zone_city_key) and zone_city_key == target_city_key
 
 
 def _resolve_zone_name(payload: Any, filename: str, requested_name: str | None) -> str:
@@ -488,14 +543,15 @@ def assign_geolocation_zone_to_users(
     *,
     assigned_at: datetime | None = None,
 ) -> list[UUID]:
-    """Asigna una zona a los usuarios cuya ubicación de registro está dentro del polígono."""
+    """Asigna una zona a usuarios cuyo departamento/ciudad y ubicación de registro coinciden."""
     try:
         locations = db.execute(
             select(
                 UserRegistrationLocation.user_id,
                 UserRegistrationLocation.latitude,
                 UserRegistrationLocation.longitude,
-            )
+                AppUser.address,
+            ).join(AppUser, AppUser.id == UserRegistrationLocation.user_id)
         ).all()
     except Exception as exc:
         logger.exception(
@@ -505,17 +561,22 @@ def assign_geolocation_zone_to_users(
         raise GeoEasyGeofenceError(
             "No fue posible consultar las ubicaciones de registro de usuarios"
         ) from exc
-    matching_user_ids = [
-        user_id
-        for user_id, latitude, longitude in locations
-        if latitude is not None
-        and longitude is not None
-        and _point_in_geojson_polygon(
+    matching_user_ids: list[UUID] = []
+    for user_id, latitude, longitude, address in locations:
+        parsed_location = parse_address_location(address)
+        if parsed_location is None:
+            continue
+        city, department = parsed_location
+        if not _zone_matches_location(zone, department, city):
+            continue
+        if latitude is None or longitude is None:
+            continue
+        if _point_in_geojson_polygon(
             float(longitude),
             float(latitude),
             zone.geojson or {},
-        )
-    ]
+        ):
+            matching_user_ids.append(user_id)
     if not matching_user_ids:
         return []
     try:
@@ -542,6 +603,11 @@ def assign_geolocation_zone_to_users(
                         assigned_at=moment,
                     )
                 )
+        db.execute(
+            update(AppUser)
+            .where(AppUser.id.in_(matching_user_ids))
+            .values(islocal=True)
+        )
         db.flush()
     except Exception as exc:
         logger.exception("No fue posible asignar la zona %s a usuarios", zone.id)
@@ -557,9 +623,22 @@ def assign_geolocation_zones_for_user_location(
     latitude: float,
     longitude: float,
     *,
+    department: str | None = None,
+    city: str | None = None,
     assigned_at: datetime | None = None,
 ) -> list[UUID]:
-    """Asigna al usuario las zonas existentes que contienen su ubicación de registro."""
+    """Asigna las zonas del departamento/ciudad indicados que contienen la ubicación."""
+    target_department = department
+    target_city = city
+    if not target_department or not target_city:
+        try:
+            user_address = db.scalar(select(AppUser.address).where(AppUser.id == user_id))
+        except Exception:
+            user_address = None
+        parsed_location = parse_address_location(user_address)
+        if parsed_location is None:
+            return []
+        target_city, target_department = parsed_location
     try:
         zones = db.scalars(
             select(GeolocationZone).order_by(GeolocationZone.created_at.asc())
@@ -569,7 +648,21 @@ def assign_geolocation_zones_for_user_location(
         raise GeoEasyGeofenceError(
             "No fue posible consultar las zonas de geolocalización"
         ) from exc
-    if not zones:
+    candidate_zones = [
+        zone for zone in zones if _zone_matches_location(zone, target_department, target_city)
+    ]
+    if not candidate_zones:
+        return []
+    matching_zone_ids = [
+        zone.id
+        for zone in candidate_zones
+        if _point_in_geojson_polygon(
+            float(longitude),
+            float(latitude),
+            zone.geojson or {},
+        )
+    ]
+    if not matching_zone_ids:
         return []
     try:
         existing_ids = set(
@@ -585,32 +678,23 @@ def assign_geolocation_zones_for_user_location(
             "No fue posible consultar las zonas asignadas al usuario"
         ) from exc
     moment = assigned_at or datetime.now(UTC)
-    assigned_zone_ids: list[UUID] = []
     try:
-        for zone in zones:
-            if zone.id in existing_ids:
-                continue
-            if _point_in_geojson_polygon(
-                float(longitude),
-                float(latitude),
-                zone.geojson or {},
-            ):
+        for zone_id in matching_zone_ids:
+            if zone_id not in existing_ids:
                 db.add(
                     UserGeolocationZone(
                         user_id=user_id,
-                        zone_id=zone.id,
+                        zone_id=zone_id,
                         assigned_at=moment,
                     )
                 )
-                assigned_zone_ids.append(zone.id)
-        if assigned_zone_ids:
-            db.flush()
+        db.flush()
     except Exception as exc:
         logger.exception("No fue posible asignar zonas de geolocalización a %s", user_id)
         raise GeoEasyGeofenceError(
             "No fue posible asignar las zonas de geolocalización al usuario"
         ) from exc
-    return assigned_zone_ids
+    return matching_zone_ids
 
 
 def create_geolocation_zone(
@@ -619,6 +703,8 @@ def create_geolocation_zone(
     *,
     filename: str,
     name: str | None = None,
+    department: str | None = None,
+    city: str | None = None,
     created_by_id: UUID | None = None,
 ) -> tuple[GeolocationZone, list[UUID]]:
     """Crea una zona de geolocalización a partir de un GeoJSON y la asigna a usuarios."""
@@ -628,11 +714,14 @@ def create_geolocation_zone(
         raise GeoEasyLocalPolygonError("El archivo debe ser un .geojson")
     if len(safe_filename) > 255:
         raise GeoEasyLocalPolygonError("El nombre del archivo no puede superar 255 caracteres")
+    zone_department, zone_city = _resolve_zone_location(geojson_payload, department, city)
     now = datetime.now(UTC)
     zone = GeolocationZone(
         id=uuid4(),
         name=_resolve_zone_name(geojson_payload, safe_filename, name),
         filename=safe_filename,
+        department=zone_department,
+        city=zone_city,
         geometry_type=str(polygon["type"]),
         geojson=polygon,
         created_by_id=created_by_id,

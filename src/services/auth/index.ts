@@ -41,6 +41,7 @@ export interface AuthenticatedUser {
   account_type_id?: number;
   account_type?: 'Freemium' | 'Premium';
   is_verified?: boolean;
+  islocal?: boolean;
   requires_email_validation?: boolean;
 }
 
@@ -51,6 +52,7 @@ export interface AuthSession {
   expires_at?: number;
   user: AuthenticatedUser;
   requires_profile_selection?: false;
+  circulo_confianza_message?: string | null;
 }
 
 export interface ProfileOption {
@@ -408,6 +410,7 @@ export interface UserProfile {
   country: string;
   city_id: string;
   usage_type: UsageType;
+  islocal?: boolean;
   account_type_id: number;
   account_type: 'Freemium' | 'Premium';
   role: UserRole;

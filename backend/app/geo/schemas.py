@@ -98,6 +98,8 @@ class GeolocationZoneOut(BaseModel):
     id: str
     name: str
     filename: str
+    department: str = ""
+    city: str = ""
     geometry_type: str
     geojson: dict[str, Any]
     created_by_id: str | None = None

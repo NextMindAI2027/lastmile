@@ -51,6 +51,7 @@ from app.auth.security import (
     revoke_user_sessions,
     verify_password,
 )
+from app.core.address_validation import parse_address_location
 from app.core.config import settings
 from app.db.session import get_db
 from app.events.models import StoredEvent
@@ -90,16 +91,23 @@ def _authenticated_user(user: AppUser, active_role: str | None = None) -> Authen
         is_admin=is_admin,
         usage_type=user.usage_type,
         is_verified=bool(getattr(user, "is_verified", True)),
+        islocal=bool(getattr(user, "islocal", False)),
         requires_email_validation=settings.is_doble_opt_in and not is_admin,
         **_account_type_fields(user),
     )
 
 
-def _session_result(user: AppUser, active_role: str | None = None) -> LoginResult:
+def _session_result(
+    user: AppUser,
+    active_role: str | None = None,
+    *,
+    circulo_confianza_message: str | None = None,
+) -> LoginResult:
     return LoginResult(
         access_token=create_access_token(user, active_role=active_role),
         expires_in=TOKEN_TTL_SECONDS,
         user=_authenticated_user(user, active_role=active_role),
+        circulo_confianza_message=circulo_confianza_message,
     )
 
 
@@ -147,23 +155,28 @@ def _assign_registration_geolocation_zones(
     latitude: float,
     longitude: float,
     assigned_at: datetime,
-) -> None:
+    *,
+    department: str = "",
+    city: str = "",
+) -> list[UUID]:
     try:
         connection = db.connection()
         inspector = inspect(connection)
         if not inspector.has_table("geolocationzone") or not inspector.has_table(
             "user_geolocation_zones"
         ):
-            return
+            return []
     except Exception:
-        return
+        return []
     try:
         with db.begin_nested():
-            geo_service.assign_geolocation_zones_for_user_location(
+            return geo_service.assign_geolocation_zones_for_user_location(
                 db,
                 user_id,
                 latitude,
                 longitude,
+                department=department,
+                city=city,
                 assigned_at=assigned_at,
             )
     except Exception:
@@ -171,6 +184,7 @@ def _assign_registration_geolocation_zones(
             "No fue posible asignar las zonas de geolocalización al usuario %s",
             user_id,
         )
+        return []
 
 
 def _admin_virtual_profile_id(user_id: UUID, role: str) -> str:
@@ -361,10 +375,12 @@ def register(command: RegisterCommand, db: Session = Depends(get_db)):
         is_staff=False,
         is_superuser=False,
         is_verified=False,
+        islocal=False,
         created_at=now,
         updated_at=now,
         last_login=None,
     )
+    circulo_confianza_message: str | None = None
     try:
         db.add(user)
         ensure_commission_account(db, user.id)
@@ -418,12 +434,23 @@ def register(command: RegisterCommand, db: Session = Depends(get_db)):
             metadata_json={"source": "self_registration"},
         ))
         db.flush()
-        _assign_registration_geolocation_zones(
+        parsed_location = parse_address_location(command.address)
+        location_city, location_department = parsed_location or ("", "")
+        assigned_zone_ids = _assign_registration_geolocation_zones(
             db,
             user.id,
             registration_location.latitude,
             registration_location.longitude,
             now,
+            department=location_department,
+            city=location_city,
+        )
+        is_local = bool(assigned_zone_ids)
+        user.islocal = is_local
+        circulo_confianza_message = (
+            geo_service.TRUST_CIRCLE_INSIDE_MESSAGE
+            if is_local
+            else geo_service.TRUST_CIRCLE_OUTSIDE_MESSAGE
         )
         db.commit()
         db.refresh(user)
@@ -441,7 +468,7 @@ def register(command: RegisterCommand, db: Session = Depends(get_db)):
     except Exception:
         logger.exception("No fue posible enviar el correo de confirmación a %s", user.email)
 
-    return _session_result(user)
+    return _session_result(user, circulo_confianza_message=circulo_confianza_message)
 
 
 @router.post("/forgot-password")
@@ -647,6 +674,7 @@ def _profile_response(db: Session, record: AppUser, active_role: str | None = No
         country=city.country.name if city and city.country else record.country or "",
         city_id=record.city_id or (city.code if city else "BOG"),
         usage_type=record.usage_type,
+        islocal=bool(getattr(record, "islocal", False)),
         **_account_type_fields(record),
         role=normalize_role(active_role or record.role),
         rating_avg=float(record.rating_avg or 0),

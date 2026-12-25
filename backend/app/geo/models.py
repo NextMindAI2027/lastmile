@@ -18,6 +18,8 @@ class GeolocationZone(Base):
     id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True)
     name: Mapped[str] = mapped_column(String(160))
     filename: Mapped[str] = mapped_column(String(255), default="", server_default="")
+    department: Mapped[str] = mapped_column(String(120), default="", server_default="")
+    city: Mapped[str] = mapped_column(String(120), default="", server_default="")
     geometry_type: Mapped[str] = mapped_column(
         String(20), default="Polygon", server_default="Polygon"
     )

@@ -69,6 +69,7 @@ class AppUser(Base):
     is_staff: Mapped[bool] = mapped_column(Boolean)
     is_superuser: Mapped[bool] = mapped_column(Boolean)
     is_verified: Mapped[bool] = mapped_column(Boolean)
+    islocal: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     token_version: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     bids_blocked: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     bids_blocked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
