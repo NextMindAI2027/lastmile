@@ -116,8 +116,8 @@ export default function PackagePickupPage() {
   const [height, setHeight] = useState('');
   const [declaredValue, setDeclaredValue] = useState('');
   const [deliveryAt, setDeliveryAt] = useState('');
-  const [paymentTiming, setPaymentTiming] = useState<'contra_entrega' | 'pago_recogida'>('contra_entrega');
-  const [paymentMethod, setPaymentMethod] = useState<'efectivo' | 'transferencia'>('efectivo');
+  const [paymentTiming, setPaymentTiming] = useState<'' | 'contra_entrega' | 'pago_recogida'>('');
+  const [paymentMethod, setPaymentMethod] = useState<'' | 'efectivo' | 'transferencia'>('');
   const [paymentProvider, setPaymentProvider] = useState<'nequi' | 'daviplata' | 'otros'>('nequi');
   const [observation, setObservation] = useState('');
 
@@ -273,12 +273,15 @@ export default function PackagePickupPage() {
       if (!destinationName.trim()) return 'Ingresa el nombre del destinatario.';
       return '';
     }
+    if (!deliveryAt.trim()) return 'Selecciona la fecha y hora deseada de entrega.';
+    const parsedDelivery = new Date(deliveryAt);
+    if (Number.isNaN(parsedDelivery.getTime())) {
+      return 'La fecha y hora de entrega no es válida.';
+    }
+    if (!paymentTiming) return 'Selecciona el momento de pago.';
+    if (!paymentMethod) return 'Selecciona el método de pago.';
     if (paymentMethod === 'transferencia' && !paymentProvider) {
       return 'Selecciona la plataforma de transferencia.';
-    }
-    if (deliveryAt) {
-      const parsed = new Date(deliveryAt);
-      if (Number.isNaN(parsed.getTime())) return 'La fecha y hora de entrega no es válida.';
     }
     return '';
   };
@@ -354,7 +357,11 @@ export default function PackagePickupPage() {
       setError('Completa las direcciones de recogida y entrega.');
       return;
     }
-    const parsedDelivery = deliveryAt ? new Date(deliveryAt) : null;
+    if (!deliveryAt || !paymentTiming || !paymentMethod) {
+      setError('Completa los campos obligatorios del paso ENTREGA.');
+      return;
+    }
+    const parsedDelivery = new Date(deliveryAt);
     let useGpsFallback = false;
     let addressNeedsFix = false;
     try {
@@ -410,8 +417,8 @@ export default function PackagePickupPage() {
       destination_latitude: gpsLocation ? gpsLocation.latitude : null,
       destination_longitude: gpsLocation ? gpsLocation.longitude : null,
       destination_accuracy_m: gpsLocation ? gpsLocation.accuracyM : null,
-      delivery_datetime: parsedDelivery ? parsedDelivery.toISOString() : undefined,
-      delivery_date: parsedDelivery ? parsedDelivery.toISOString().slice(0, 10) : undefined,
+      delivery_datetime: parsedDelivery.toISOString(),
+      delivery_date: parsedDelivery.toISOString().slice(0, 10),
       payment_timing: paymentTiming,
       payment_method: paymentMethod,
       payment_provider: paymentMethod === 'transferencia' ? paymentProvider : null,
@@ -795,16 +802,24 @@ export default function PackagePickupPage() {
                       type="email"
                       value={profile?.email || session.user.email}
                       readOnly
+                      aria-readonly="true"
+                      title="Correo registrado del receptor (no editable)"
                     />
                   </FloatingField>
                 </div>
                 <div className="pp-form-group">
-                  <FloatingField htmlFor="ppDeliveryAt" label="Fecha y hora deseada de entrega" alwaysFloat>
+                  <FloatingField
+                    htmlFor="ppDeliveryAt"
+                    label={<>Fecha y hora deseada de entrega <span className="pp-required">*</span></>}
+                    alwaysFloat
+                  >
                     <input
                       id="ppDeliveryAt"
                       className="pp-form-input"
                       type="datetime-local"
                       value={deliveryAt}
+                      required
+                      aria-required="true"
                       onChange={event => { setDeliveryAt(event.target.value); setError(''); }}
                     />
                   </FloatingField>
@@ -812,26 +827,48 @@ export default function PackagePickupPage() {
               </div>
               <div className="pp-form-row pp-cols-2">
                 <div className="pp-form-group">
-                  <FloatingField htmlFor="ppPaymentTiming" label="Momento de pago" alwaysFloat hasValue={Boolean(paymentTiming)}>
+                  <FloatingField
+                    htmlFor="ppPaymentTiming"
+                    label={<>Momento de pago <span className="pp-required">*</span></>}
+                    alwaysFloat
+                    hasValue={Boolean(paymentTiming)}
+                  >
                     <select
                       id="ppPaymentTiming"
                       className="pp-form-input"
                       value={paymentTiming}
-                      onChange={event => setPaymentTiming(event.target.value as 'contra_entrega' | 'pago_recogida')}
+                      required
+                      aria-required="true"
+                      onChange={event => {
+                        setPaymentTiming(event.target.value as '' | 'contra_entrega' | 'pago_recogida');
+                        setError('');
+                      }}
                     >
+                      <option value="">Selecciona una opción</option>
                       <option value="contra_entrega">Contra entrega</option>
                       <option value="pago_recogida">Pago en recogida</option>
                     </select>
                   </FloatingField>
                 </div>
                 <div className="pp-form-group">
-                  <FloatingField htmlFor="ppPaymentMethod" label="Método de pago" alwaysFloat hasValue={Boolean(paymentMethod)}>
+                  <FloatingField
+                    htmlFor="ppPaymentMethod"
+                    label={<>Método de pago <span className="pp-required">*</span></>}
+                    alwaysFloat
+                    hasValue={Boolean(paymentMethod)}
+                  >
                     <select
                       id="ppPaymentMethod"
                       className="pp-form-input"
                       value={paymentMethod}
-                      onChange={event => setPaymentMethod(event.target.value as 'efectivo' | 'transferencia')}
+                      required
+                      aria-required="true"
+                      onChange={event => {
+                        setPaymentMethod(event.target.value as '' | 'efectivo' | 'transferencia');
+                        setError('');
+                      }}
                     >
+                      <option value="">Selecciona una opción</option>
                       <option value="efectivo">Efectivo</option>
                       <option value="transferencia">Transferencia</option>
                     </select>
