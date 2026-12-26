@@ -17,7 +17,15 @@ type Props = {
   onRefresh: () => void;
 };
 
+type AlarmViewMode = 'list' | 'grid';
+
 const GEOFENCE_ALARM_TYPE = 'delivery_outside_geofence';
+const MOBILE_VIEW_QUERY = '(max-width: 640px)';
+
+function initialAlarmViewMode(): AlarmViewMode {
+  if (typeof window === 'undefined') return 'list';
+  return window.matchMedia(MOBILE_VIEW_QUERY).matches ? 'grid' : 'list';
+}
 
 function priorityClass(priority: string): string {
   return priority
@@ -59,6 +67,23 @@ export default function AdminAlarmsView({ session, items, loading, error, onRefr
   const [diagnosticLoadingId, setDiagnosticLoadingId] = useState<string | null>(null);
   const [diagnosticError, setDiagnosticError] = useState<string | null>(null);
   const diagnosticRequest = useRef(0);
+  const [viewMode, setViewMode] = useState<AlarmViewMode>(initialAlarmViewMode);
+  const viewModeTouched = useRef(false);
+
+  useEffect(() => {
+    const media = window.matchMedia(MOBILE_VIEW_QUERY);
+    const handleChange = (event: MediaQueryListEvent) => {
+      if (viewModeTouched.current) return;
+      setViewMode(event.matches ? 'grid' : 'list');
+    };
+    media.addEventListener('change', handleChange);
+    return () => media.removeEventListener('change', handleChange);
+  }, []);
+
+  const toggleViewMode = () => {
+    viewModeTouched.current = true;
+    setViewMode(current => (current === 'list' ? 'grid' : 'list'));
+  };
 
   const closeDiagnostic = () => {
     diagnosticRequest.current += 1;
@@ -123,6 +148,15 @@ export default function AdminAlarmsView({ session, items, loading, error, onRefr
         <div className="admin-toolbar">
           <button
             className="btn btn-ghost"
+            id="adminAlarmsToggleView"
+            type="button"
+            onClick={toggleViewMode}
+            aria-pressed={viewMode === 'grid'}
+          >
+            {viewMode === 'list' ? 'Ver cuadrícula' : 'Ver lista'}
+          </button>
+          <button
+            className="btn btn-ghost"
             id="adminAlarmsRefresh"
             type="button"
             onClick={onRefresh}
@@ -131,6 +165,53 @@ export default function AdminAlarmsView({ session, items, loading, error, onRefr
           </button>
         </div>
       </div>
+      {viewMode === 'grid' ? (
+        <div className="admin-alarms-grid" id="adminAlarmsGrid">
+          {error ? (
+            <div className="alarm-grid-empty">{error}</div>
+          ) : loading && !items.length ? (
+            <div className="alarm-grid-empty">Cargando alarmas del sistema...</div>
+          ) : !items.length ? (
+            <div className="alarm-grid-empty">Sin alarmas registradas</div>
+          ) : items.map(item => (
+            <article className="alarm-card" key={item.id}>
+              <div className="alarm-card-head">
+                <span className={`alarm-priority ${priorityClass(item.priority)}`}>{item.priority}</span>
+                <span className="alarm-card-date">{formatDateTime(item.created_at)}</span>
+              </div>
+              <div className="alarm-card-title">
+                <div className="version-history-title">{item.title}</div>
+                <span className="admin-muted">{item.alarm_type}</span>
+              </div>
+              <p className="alarm-card-description">{item.description || '—'}</p>
+              <dl className="alarm-card-meta">
+                <div>
+                  <dt>Envío</dt>
+                  <dd className="admin-mono">
+                    {item.shipment_code || (item.shipment_id ? item.shipment_id.slice(0, 8) : '—')}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Detalles</dt>
+                  <dd>{detailsText(item.details) || '—'}</dd>
+                </div>
+              </dl>
+              {isGeofenceAlarm(item) && (
+                <div className="alarm-card-actions">
+                  <button
+                    type="button"
+                    className="btn btn-ghost alarm-detail-button"
+                    onClick={() => void handleOpenDiagnostic(item)}
+                    disabled={diagnosticLoadingId === item.id}
+                  >
+                    {diagnosticLoadingId === item.id ? 'Validando...' : 'Ver detalle'}
+                  </button>
+                </div>
+              )}
+            </article>
+          ))}
+        </div>
+      ) : (
       <div className="admin-table-wrapper">
         <table className="admin-table admin-alarms-table">
           <thead>
@@ -181,6 +262,7 @@ export default function AdminAlarmsView({ session, items, loading, error, onRefr
           </tbody>
         </table>
       </div>
+      )}
 
       {diagnosticAlarm && createPortal(
         <div

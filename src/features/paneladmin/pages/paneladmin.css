@@ -3253,7 +3253,7 @@ html[data-theme="light"] .panel-admin-page .version-change-list li::marker {
     color: #4f46e5;
 }
 
-.panel-admin-page .admin-alarms-table .alarm-priority {
+.panel-admin-page .alarm-priority {
   display: inline-flex;
   align-items: center;
   padding: 3px 9px;
@@ -3264,19 +3264,19 @@ html[data-theme="light"] .panel-admin-page .version-change-list li::marker {
   background: #e2e8f0;
   color: #334155;
 }
-.panel-admin-page .admin-alarms-table .alarm-priority.urgente {
+.panel-admin-page .alarm-priority.urgente {
   background: #fee2e2;
   color: #b91c1c;
 }
-.panel-admin-page .admin-alarms-table .alarm-priority.alta {
+.panel-admin-page .alarm-priority.alta {
   background: #ffedd5;
   color: #c2410c;
 }
-.panel-admin-page .admin-alarms-table .alarm-priority.media {
+.panel-admin-page .alarm-priority.media {
   background: #fef9c3;
   color: #854d0e;
 }
-.panel-admin-page .admin-alarms-table .alarm-priority.baja {
+.panel-admin-page .alarm-priority.baja {
   background: #dcfce7;
   color: #166534;
 }
@@ -3289,11 +3289,103 @@ html[data-theme="light"] .panel-admin-page .version-change-list li::marker {
 .panel-admin-page .admin-alarms-table .alarm-action-cell {
   white-space: nowrap;
 }
-.panel-admin-page .admin-alarms-table .alarm-detail-button {
+.panel-admin-page .alarm-detail-button {
   padding: 6px 10px;
   font-size: 11px;
   font-weight: 600;
   white-space: nowrap;
+}
+.panel-admin-page .admin-alarms-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+.panel-admin-page .alarm-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--glass-border, rgba(148, 163, 184, 0.2));
+  border-radius: 14px;
+  background: rgba(15, 23, 42, 0.55);
+}
+.panel-admin-page .alarm-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.panel-admin-page .alarm-card-date {
+  color: var(--text-muted);
+  font-size: 0.72rem;
+}
+.panel-admin-page .alarm-card-title {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.panel-admin-page .alarm-card-title .version-history-title {
+  overflow-wrap: anywhere;
+}
+.panel-admin-page .alarm-card-description {
+  margin: 0;
+  color: var(--text);
+  font-size: 0.82rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.panel-admin-page .alarm-card-meta {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+.panel-admin-page .alarm-card-meta > div {
+  min-width: 0;
+}
+.panel-admin-page .alarm-card-meta dt {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.panel-admin-page .alarm-card-meta dd {
+  margin: 2px 0 0;
+  color: var(--text);
+  font-size: 0.76rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.panel-admin-page .alarm-card-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: auto;
+  padding-top: 2px;
+}
+.panel-admin-page .alarm-grid-empty {
+  grid-column: 1 / -1;
+  padding: 28px 12px;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 0.84rem;
+}
+html[data-theme="light"] .panel-admin-page .alarm-card {
+  background: rgba(255, 255, 255, 0.78);
+  border-color: rgba(15, 23, 42, 0.12);
+}
+@media (max-width: 640px) {
+  .panel-admin-page .admin-alarms-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+    margin-top: 10px;
+  }
+  .panel-admin-page .alarm-card {
+    padding: 12px;
+  }
 }
 .alarm-geofence-overlay {
   position: fixed;
