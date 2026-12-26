@@ -589,44 +589,62 @@ html[data-theme="light"] .panel-admin-page .admin-charges-info-grid tr:nth-child
 .panel-admin-page .admin-charges-detail-table {
     min-width: 1120px;
 }
-.panel-admin-page .admin-charges-detail-table.admin-charges-detail-table-pivot {
-    min-width: 560px;
-    table-layout: auto;
+.panel-admin-page .admin-charges-info-table-wrap-pivot {
+    overflow-x: visible;
 }
-.panel-admin-page .admin-charges-detail-table-pivot thead th {
-    vertical-align: top;
-    white-space: nowrap;
+.panel-admin-page .admin-charges-info-grid.admin-charges-info-grid-pivot {
+    min-width: 0;
+    table-layout: fixed;
 }
-.panel-admin-page .admin-charges-pivot-sub {
-    display: block;
-    margin-top: 3px;
+.panel-admin-page .admin-charges-info-grid-pivot thead th {
+    padding: 8px 10px;
+    border: 1px solid rgba(148, 163, 184, 0.14);
+    background: rgba(99, 102, 241, 0.12);
     color: var(--text-muted);
-    font-size: 0.62rem;
-    font-weight: 500;
-    letter-spacing: 0;
-    text-transform: none;
-    white-space: normal;
-}
-.panel-admin-page .admin-charges-detail-table-pivot tbody th {
-    width: 170px;
-    padding: 10px 12px;
-    border-bottom: 1px solid rgba(148, 163, 184, 0.12);
-    background: rgba(255, 255, 255, 0.02);
-    color: var(--text-muted);
-    font-size: 0.68rem;
+    font-size: 0.64rem;
     font-weight: 700;
-    letter-spacing: 0.04em;
+    letter-spacing: 0.05em;
     text-align: left;
     text-transform: uppercase;
     vertical-align: top;
 }
-.panel-admin-page .admin-charges-detail-table-pivot tbody td {
-    white-space: normal;
+.panel-admin-page .admin-charges-info-grid-pivot tbody th {
+    width: 38%;
+    padding: 8px 10px;
+    border: 1px solid rgba(148, 163, 184, 0.14);
+    background: rgba(255, 255, 255, 0.02);
+    color: var(--text-muted);
+    font-size: 0.64rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    line-height: 1.35;
+    text-align: left;
+    text-transform: uppercase;
     vertical-align: top;
 }
-html[data-theme="light"] .panel-admin-page .admin-charges-detail-table-pivot tbody th {
+.panel-admin-page .admin-charges-info-grid-pivot tbody td {
+    width: 62%;
+    padding: 8px 10px;
+    border: 1px solid rgba(148, 163, 184, 0.14);
+    color: var(--text);
+    font-size: 0.78rem;
+    font-weight: 500;
+    line-height: 1.4;
+    text-align: left;
+    vertical-align: top;
+    overflow-wrap: anywhere;
+    white-space: normal;
+}
+html[data-theme="light"] .panel-admin-page .admin-charges-info-grid-pivot thead th,
+html[data-theme="light"] .panel-admin-page .admin-charges-info-grid-pivot tbody th,
+html[data-theme="light"] .panel-admin-page .admin-charges-info-grid-pivot tbody td {
+    border-color: rgba(15, 23, 42, 0.12);
+}
+html[data-theme="light"] .panel-admin-page .admin-charges-info-grid-pivot thead th {
+    background: rgba(99, 102, 241, 0.06);
+}
+html[data-theme="light"] .panel-admin-page .admin-charges-info-grid-pivot tbody th {
     background: rgba(15, 23, 42, 0.025);
-    border-bottom-color: rgba(15, 23, 42, 0.1);
 }
 
 .panel-admin-page .admin-charge-actor,

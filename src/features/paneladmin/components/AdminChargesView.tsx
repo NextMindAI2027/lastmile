@@ -419,6 +419,34 @@ export default function AdminChargesView({
   const renderInlineDetail = (shipment: AdminChargeShipmentSummary) => {
     const detailMatches = detail?.shipment_id === shipment.shipment_id;
     const showLoading = detailLoading || (!detailError && !detailMatches);
+    const shipmentInfo = detailMatches && detail
+      ? [
+          { label: 'Origen', value: detail.origin },
+          { label: 'Destino', value: detail.destination },
+          {
+            label: 'Valor del flete',
+            value: formatMoney(detail.freight_amount, detail.freight_currency),
+          },
+          {
+            label: 'Valor aceptado',
+            value: formatMoney(detail.accepted_value, detail.freight_currency),
+          },
+          { label: 'Remitente', value: detail.sender_name },
+          { label: 'Transportador', value: detail.carrier_name || 'Sin asignar' },
+          { label: 'Receptor', value: detail.recipient_name || '—' },
+          {
+            label: 'Momento de pago',
+            value: PAYMENT_TIMING_LABELS[detail.payment_timing || ''] || detail.payment_timing || 'No registrado',
+          },
+          {
+            label: 'Método de pago',
+            value: PAYMENT_METHOD_LABELS[detail.payment_method || ''] || detail.payment_method || 'No registrado',
+          },
+          { label: 'Recogida', value: formatDateTime(detail.pickup_at) },
+          { label: 'Entrega', value: formatDateTime(detail.delivered_at) },
+          { label: 'Creado', value: formatDate(detail.created_at) },
+        ]
+      : [];
     const renderActorCell = (settlement: AdminChargeSettlement) => (
       <div className="admin-charge-actor">
         <strong>{settlement.user_name}</strong>
@@ -525,29 +553,48 @@ export default function AdminChargesView({
                                   <p className="admin-charges-package-description">
                                     {detail.description || 'Sin descripción'}
                                   </p>
-                                  <div className="admin-charges-info-table-wrap">
-                                    <table className="admin-charges-info-grid">
-                                      <tbody>
-                                        <tr>
-                                          <InfoCell label="Origen" value={detail.origin} />
-                                          <InfoCell label="Destino" value={detail.destination} />
-                                          <InfoCell label="Valor del flete" value={formatMoney(detail.freight_amount, detail.freight_currency)} />
-                                          <InfoCell label="Valor aceptado" value={formatMoney(detail.accepted_value, detail.freight_currency)} />
-                                        </tr>
-                                        <tr>
-                                          <InfoCell label="Remitente" value={detail.sender_name} />
-                                          <InfoCell label="Transportador" value={detail.carrier_name || 'Sin asignar'} />
-                                          <InfoCell label="Receptor" value={detail.recipient_name || '—'} />
-                                          <InfoCell label="Momento de pago" value={PAYMENT_TIMING_LABELS[detail.payment_timing || ''] || detail.payment_timing || 'No registrado'} />
-                                        </tr>
-                                        <tr>
-                                          <InfoCell label="Método de pago" value={PAYMENT_METHOD_LABELS[detail.payment_method || ''] || detail.payment_method || 'No registrado'} />
-                                          <InfoCell label="Recogida" value={formatDateTime(detail.pickup_at)} />
-                                          <InfoCell label="Entrega" value={formatDateTime(detail.delivered_at)} />
-                                          <InfoCell label="Creado" value={formatDate(detail.created_at)} />
-                                        </tr>
-                                      </tbody>
-                                    </table>
+                                  <div
+                                    className={`admin-charges-info-table-wrap${viewMode === 'grid' ? ' admin-charges-info-table-wrap-pivot' : ''}`}
+                                  >
+                                    {viewMode === 'grid' ? (
+                                      <table className="admin-charges-info-grid admin-charges-info-grid-pivot">
+                                        <thead>
+                                          <tr>
+                                            <th>Campo</th>
+                                            <th>Valor</th>
+                                          </tr>
+                                        </thead>
+                                        <tbody>
+                                          {shipmentInfo.map(item => (
+                                            <tr key={item.label}>
+                                              <th scope="row">{item.label}</th>
+                                              <td>{item.value}</td>
+                                            </tr>
+                                          ))}
+                                        </tbody>
+                                      </table>
+                                    ) : (
+                                      <table className="admin-charges-info-grid">
+                                        <tbody>
+                                          {Array.from(
+                                            { length: Math.ceil(shipmentInfo.length / 4) },
+                                            (_, rowIndex) => (
+                                              <tr key={rowIndex}>
+                                                {shipmentInfo
+                                                  .slice(rowIndex * 4, rowIndex * 4 + 4)
+                                                  .map(item => (
+                                                    <InfoCell
+                                                      key={item.label}
+                                                      label={item.label}
+                                                      value={item.value}
+                                                    />
+                                                  ))}
+                                              </tr>
+                                            ),
+                                          )}
+                                        </tbody>
+                                      </table>
+                                    )}
                                   </div>
                                   <div className="admin-charges-total-strip">
                                     <span>Cobros realizados: <strong>{formatNumber(detail.settlement_count)}</strong></span>
@@ -556,85 +603,6 @@ export default function AdminChargesView({
                                   </div>
                                 </div>
 
-                                {viewMode === 'grid' ? (
-                                  !detail.settlements.length ? (
-                                    <div className="admin-charges-state">
-                                      Este envío no registra cobros liquidados
-                                    </div>
-                                  ) : (
-                                    <div className="admin-table-wrapper admin-charges-detail-table-wrap">
-                                      <table className="admin-table admin-charges-detail-table admin-charges-detail-table-pivot">
-                                        <thead>
-                                          <tr>
-                                            <th>Campo</th>
-                                            {detail.settlements.map((settlement, index) => (
-                                              <th key={settlement.id}>
-                                                Cobro #{index + 1}
-                                                <span className="admin-charges-pivot-sub">
-                                                  {formatDateTime(settlement.settled_at)}
-                                                </span>
-                                              </th>
-                                            ))}
-                                          </tr>
-                                        </thead>
-                                        <tbody>
-                                          <tr>
-                                            <th scope="row">Actor del cobro</th>
-                                            {detail.settlements.map(settlement => (
-                                              <td key={settlement.id}>{renderActorCell(settlement)}</td>
-                                            ))}
-                                          </tr>
-                                          <tr>
-                                            <th scope="row">Concepto</th>
-                                            {detail.settlements.map(settlement => (
-                                              <td key={settlement.id}>{renderConceptCell(settlement)}</td>
-                                            ))}
-                                          </tr>
-                                          <tr>
-                                            <th scope="row">Tarifas aplicadas</th>
-                                            {detail.settlements.map(settlement => (
-                                              <td key={settlement.id}>{renderTariffsCell(settlement)}</td>
-                                            ))}
-                                          </tr>
-                                          <tr>
-                                            <th scope="row">Monto</th>
-                                            {detail.settlements.map(settlement => (
-                                              <td key={settlement.id} className="admin-strong admin-charge-amount">
-                                                {formatMoney(settlement.total_amount, settlement.currency)}
-                                              </td>
-                                            ))}
-                                          </tr>
-                                          <tr>
-                                            <th scope="row">Cuenta</th>
-                                            {detail.settlements.map(settlement => (
-                                              <td key={settlement.id}>{renderAccountCell(settlement)}</td>
-                                            ))}
-                                          </tr>
-                                          <tr>
-                                            <th scope="row">Liquidado</th>
-                                            {detail.settlements.map(settlement => (
-                                              <td key={settlement.id} className="admin-muted">
-                                                {formatDateTime(settlement.settled_at)}
-                                              </td>
-                                            ))}
-                                          </tr>
-                                          <tr>
-                                            <th scope="row">Detalle VAS</th>
-                                            {detail.settlements.map(settlement => (
-                                              <td key={settlement.id}>{renderVasCell(settlement)}</td>
-                                            ))}
-                                          </tr>
-                                          <tr>
-                                            <th scope="row">Cuenta de cobro</th>
-                                            {detail.settlements.map(settlement => (
-                                              <td key={settlement.id}>{renderStatementCell(settlement)}</td>
-                                            ))}
-                                          </tr>
-                                        </tbody>
-                                      </table>
-                                    </div>
-                                  )
-                                ) : (
                                   <div className="admin-table-wrapper admin-charges-detail-table-wrap">
                                     <table className="admin-table admin-charges-detail-table">
                                       <thead>
@@ -669,7 +637,6 @@ export default function AdminChargesView({
                                       </tbody>
                                     </table>
                                   </div>
-                                )}
                               </div>
                             ) : null}
                           </div>
