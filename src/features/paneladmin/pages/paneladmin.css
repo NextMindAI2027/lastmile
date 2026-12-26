@@ -202,6 +202,168 @@ body.panel-admin-standalone-page {
     display: grid;
     gap: 18px;
 }
+.panel-admin-page .admin-charges-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 12px;
+    margin-top: 12px;
+}
+.panel-admin-page .admin-charge-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+    padding: 14px;
+    border: 1px solid var(--glass-border, rgba(148, 163, 184, 0.2));
+    border-radius: 14px;
+    background: rgba(15, 23, 42, 0.55);
+    cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease;
+}
+.panel-admin-page .admin-charge-card:hover,
+.panel-admin-page .admin-charge-card.is-selected {
+    border-color: rgba(129, 140, 248, 0.65);
+    background: rgba(99, 102, 241, 0.14);
+}
+.panel-admin-page .admin-charge-card.is-user-child {
+    margin-left: 12px;
+    border-left: 3px solid rgba(129, 140, 248, 0.65);
+}
+.panel-admin-page .admin-charge-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.panel-admin-page .admin-charge-card-route {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 0.78rem;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+.panel-admin-page .admin-charge-card-meta {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin: 0;
+}
+.panel-admin-page .admin-charge-card-meta > div {
+    min-width: 0;
+}
+.panel-admin-page .admin-charge-card-meta dt,
+.panel-admin-page .admin-charge-card-totals small {
+    display: block;
+    margin: 0 0 3px;
+    color: var(--text-muted);
+    font-size: 0.64rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+.panel-admin-page .admin-charge-card-meta dd {
+    margin: 0;
+    color: var(--text);
+    font-size: 0.78rem;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+.panel-admin-page .admin-charge-card-totals {
+    display: grid;
+    gap: 6px;
+    padding-top: 9px;
+    border-top: 1px solid rgba(148, 163, 184, 0.18);
+}
+.panel-admin-page .admin-charge-card-totals > div {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 0.78rem;
+}
+.panel-admin-page .admin-charge-card-totals small {
+    margin: 0;
+}
+.panel-admin-page .admin-charge-card-actions {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: auto;
+    padding-top: 2px;
+}
+.panel-admin-page .admin-charges-grid-detail {
+    grid-column: 1 / -1;
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    border-radius: 14px;
+    background: rgba(10, 14, 39, 0.35);
+}
+.panel-admin-page .admin-charges-grid-detail .admin-charges-inline-detail {
+    border-left: 0;
+}
+.panel-admin-page .admin-charge-group-card {
+    grid-column: 1 / -1;
+    padding: 14px;
+    border: 1px solid rgba(129, 140, 248, 0.4);
+    border-radius: 14px;
+    background: rgba(99, 102, 241, 0.14);
+    cursor: pointer;
+    outline: none;
+}
+.panel-admin-page .admin-charge-group-card:hover,
+.panel-admin-page .admin-charge-group-card:focus-visible,
+.panel-admin-page .admin-charge-group-card.is-open {
+    background: rgba(99, 102, 241, 0.22);
+}
+.panel-admin-page .admin-charges-grid-totals {
+    grid-column: 1 / -1;
+    padding: 14px;
+    border: 1px solid rgba(129, 140, 248, 0.3);
+    border-radius: 14px;
+    background: rgba(99, 102, 241, 0.1);
+}
+.panel-admin-page .admin-charges-grid-empty {
+    grid-column: 1 / -1;
+    padding: 28px 12px;
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 0.84rem;
+}
+html[data-theme="light"] .panel-admin-page .admin-charge-card {
+    background: rgba(255, 255, 255, 0.78);
+    border-color: rgba(15, 23, 42, 0.12);
+}
+html[data-theme="light"] .panel-admin-page .admin-charge-card:hover,
+html[data-theme="light"] .panel-admin-page .admin-charge-card.is-selected {
+    background: rgba(99, 102, 241, 0.1);
+    border-color: rgba(79, 70, 229, 0.45);
+}
+html[data-theme="light"] .panel-admin-page .admin-charge-group-card,
+html[data-theme="light"] .panel-admin-page .admin-charges-grid-totals {
+    background: rgba(99, 102, 241, 0.08);
+    border-color: rgba(79, 70, 229, 0.25);
+}
+html[data-theme="light"] .panel-admin-page .admin-charges-grid-detail {
+    background: rgba(248, 250, 252, 0.9);
+    border-color: rgba(15, 23, 42, 0.12);
+}
+@media (max-width: 640px) {
+    .panel-admin-page .admin-charges-grid {
+        grid-template-columns: 1fr;
+        gap: 10px;
+        margin-top: 10px;
+    }
+    .panel-admin-page .admin-charge-card {
+        padding: 12px;
+    }
+    .panel-admin-page .admin-charge-card-meta {
+        grid-template-columns: 1fr;
+    }
+    .panel-admin-page .admin-charge-card.is-user-child {
+        margin-left: 0;
+    }
+}
 
 .panel-admin-page .admin-charges-table {
     min-width: 1080px;

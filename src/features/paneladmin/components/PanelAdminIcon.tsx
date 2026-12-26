@@ -22,7 +22,9 @@ export type PanelAdminIconName =
   | 'export'
   | 'check'
   | 'block'
-  | 'unlock';
+  | 'unlock'
+  | 'grid'
+  | 'list';
 
 const ICONS: Record<PanelAdminIconName, ReactNode> = {
   menu: (
@@ -174,6 +176,24 @@ const ICONS: Record<PanelAdminIconName, ReactNode> = {
     <>
       <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
       <path d="M7 11V7a5 5 0 0 1 9.9-1" />
+    </>
+  ),
+  grid: (
+    <>
+      <rect x="3" y="3" width="7" height="7" />
+      <rect x="14" y="3" width="7" height="7" />
+      <rect x="14" y="14" width="7" height="7" />
+      <rect x="3" y="14" width="7" height="7" />
+    </>
+  ),
+  list: (
+    <>
+      <line x1="8" y1="6" x2="21" y2="6" />
+      <line x1="8" y1="12" x2="21" y2="12" />
+      <line x1="8" y1="18" x2="21" y2="18" />
+      <line x1="3" y1="6" x2="3.01" y2="6" />
+      <line x1="3" y1="12" x2="3.01" y2="12" />
+      <line x1="3" y1="18" x2="3.01" y2="18" />
     </>
   ),
 };

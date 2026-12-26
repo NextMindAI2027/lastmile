@@ -85,6 +85,8 @@ type ChargeSortKey =
 
 type SortDirection = 'asc' | 'desc';
 
+type ChargeViewMode = 'list' | 'grid';
+
 const NUMERIC_SORT_KEYS: ChargeSortKey[] = [
   'settlement_count',
   'total_charged',
@@ -170,6 +172,7 @@ export default function AdminChargesView({
   const [sortKey, setSortKey] = useState<ChargeSortKey>('last_settled_at');
   const [sortDir, setSortDir] = useState<SortDirection>('desc');
   const [groupByUser, setGroupByUser] = useState(false);
+  const [viewMode, setViewMode] = useState<ChargeViewMode>('list');
   const [expandedUserGroupKey, setExpandedUserGroupKey] = useState<string | null>(null);
   const [expandedOccurrenceKey, setExpandedOccurrenceKey] = useState<string | null>(null);
   const [statementSendingUserId, setStatementSendingUserId] = useState<string | null>(null);
@@ -327,6 +330,10 @@ export default function AdminChargesView({
     if (!selectedShipmentId) setExpandedOccurrenceKey(null);
   }, [selectedShipmentId]);
 
+  const handleToggleViewMode = () => {
+    setViewMode(current => (current === 'list' ? 'grid' : 'list'));
+  };
+
   const handleToggleGrouping = () => {
     if (selectedShipmentId) onCollapseShipment();
     setExpandedOccurrenceKey(null);
@@ -409,218 +416,10 @@ export default function AdminChargesView({
     }
   };
 
-  const subtitle = loading
-    ? 'Cargando cobros liquidados...'
-    : error
-      ? 'Error al cargar los cobros'
-      : `${formatNumber(shipments.length)} envíos con cobros liquidados · ${
-          groupByUser ? 'agrupados por usuario (email)' : 'haz clic en un registro para ver su detalle'
-        }`;
-
-  return (
-    <div className="admin-charges">
-      <div className="glass-card admin-charges-master">
-        <div className="card-header">
-          <div>
-            <div className="card-title">
-              <span className="icon">💳</span>
-              <span>Maestro de envíos con cobros</span>
-            </div>
-            <div className="card-subtitle">{subtitle}</div>
-          </div>
-          <div className="admin-toolbar">
-            <input
-              className="admin-search"
-              type="search"
-              value={query}
-              onChange={event => onQueryChange(event.target.value)}
-              placeholder="Buscar por código, ruta, actor o estado..."
-              aria-label="Buscar envíos con cobros"
-            />
-            <button
-              type="button"
-              className={`btn btn-ghost admin-group-toggle${groupByUser ? ' is-active' : ''}`}
-              aria-pressed={groupByUser}
-              onClick={handleToggleGrouping}
-            >
-              <PanelAdminIcon name="users" />
-              <span>{groupByUser ? 'Desagrupar Usuario' : 'Agrupar Usuario'}</span>
-            </button>
-            <button className="btn btn-ghost" type="button" onClick={onRefresh}>
-              <PanelAdminIcon name="refresh" />
-              <span>Actualizar</span>
-            </button>
-          </div>
-        </div>
-
-        <div className="admin-table-wrapper">
-          <table className="admin-table admin-charges-table">
-            <thead>
-              <tr>
-                <th aria-sort={sortKey === 'code' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'}>
-                  {sortHeader('code', 'Código')}
-                </th>
-                <th>Estado</th>
-                <th>Ruta</th>
-                <th aria-sort={sortKey === 'sender_name' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'}>
-                  {sortHeader('sender_name', 'Remitente')}
-                </th>
-                <th aria-sort={sortKey === 'carrier_name' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'}>
-                  {sortHeader('carrier_name', 'Transportador')}
-                </th>
-                <th aria-sort={sortKey === 'recipient_name' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'}>
-                  {sortHeader('recipient_name', 'Receptor')}
-                </th>
-                <th aria-sort={sortKey === 'settlement_count' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'}>
-                  {sortHeader('settlement_count', 'Cobros')}
-                </th>
-                <th aria-sort={sortKey === 'total_charged' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'}>
-                  {sortHeader('total_charged', 'Total liquidado')}
-                </th>
-                <th aria-sort={sortKey === 'last_settled_at' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'}>
-                  {sortHeader('last_settled_at', 'Última liquidación')}
-                </th>
-                <th>Detalle</th>
-              </tr>
-            </thead>
-            <tbody>
-              {error ? (
-                <AdminEmptyRow colSpan={10}>{error}</AdminEmptyRow>
-              ) : loading && !shipments.length ? (
-                <AdminEmptyRow colSpan={10}>Cargando cobros liquidados...</AdminEmptyRow>
-              ) : !shipments.length ? (
-                <AdminEmptyRow colSpan={10}>
-                  {query.trim()
-                    ? 'No hay envíos con cobros que coincidan con la búsqueda'
-                    : 'Aún no hay cobros liquidados por envío'}
-                </AdminEmptyRow>
-              ) : displayEntries.map(entry => {
-                if (entry.type === 'group') {
-                  const group = entry.group;
-                  const groupExpanded = expandedUserGroupKey === group.key;
-                  return (
-                    <tr
-                      key={`group-${group.key}`}
-                      className={`admin-charges-group-row${groupExpanded ? ' is-open' : ''}`}
-                      tabIndex={0}
-                      aria-expanded={groupExpanded}
-                      onClick={() => handleToggleUserGroup(group.key)}
-                      onKeyDown={event => {
-                        if (event.key !== 'Enter' && event.key !== ' ') return;
-                        event.preventDefault();
-                        handleToggleUserGroup(group.key);
-                      }}
-                    >
-                      <td colSpan={10}>
-                        <div className="admin-charges-group-head">
-                          <div>
-                            <span className="admin-charges-group-eyebrow">Usuario</span>
-                            <strong>{group.email}</strong>
-                            {(group.names.length > 0 || group.roles.length > 0) && (
-                              <span className="admin-charges-group-meta">
-                                {[
-                                  group.names.join(' / '),
-                                  group.roles.map(role => roleLabel(role)).join(', '),
-                                ].filter(Boolean).join(' · ')}
-                              </span>
-                            )}
-                          </div>
-                          <div className="admin-charges-group-summary">
-                            <span className="admin-charges-group-count">
-                              {formatNumber(group.shipments.length)} envío(s) · {formatNumber(group.chargeCount)} cobro(s)
-                            </span>
-                            <span className="admin-charges-group-total">
-                              Total usuario: <strong>{formatMoney(group.totalCharged, group.currency)}</strong>
-                            </span>
-                            {group.userId && (
-                              <button
-                                type="button"
-                                className="admin-charges-group-statement-btn"
-                                disabled={statementSendingUserId === group.userId}
-                                onClick={event => {
-                                  event.stopPropagation();
-                                  void handleSendUserStatement(group.userId!, group.email);
-                                }}
-                              >
-                                {statementSendingUserId === group.userId
-                                  ? 'Generando...'
-                                  : 'Cuenta de cobro'}
-                              </button>
-                            )}
-                            <button
-                              type="button"
-                              className="admin-charges-group-toggle"
-                              aria-expanded={groupExpanded}
-                              onClick={event => {
-                                event.stopPropagation();
-                                handleToggleUserGroup(group.key);
-                              }}
-                            >
-                              <span className="admin-charges-group-chevron" aria-hidden="true">
-                                {groupExpanded ? '▾' : '▸'}
-                              </span>
-                              <span>{groupExpanded ? 'Ocultar envíos' : 'Ver envíos'}</span>
-                            </button>
-                          </div>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                }
-                const shipment = entry.shipment;
-                const occurrenceKey = `${entry.groupKey ?? 'flat'}:${shipment.shipment_id}`;
-                const selected =
-                  selectedShipmentId === shipment.shipment_id &&
-                  expandedOccurrenceKey === occurrenceKey;
-                const detailMatches = detail?.shipment_id === shipment.shipment_id;
-                const showLoading = selected && (detailLoading || (!detailError && !detailMatches));
-                return (
-                  <Fragment key={occurrenceKey}>
-                    <tr
-                      className={`admin-charges-row${selected ? ' is-selected' : ''}${entry.groupKey ? ' is-user-child' : ''}`}
-                      onClick={() => handleToggleShipment(shipment.shipment_id, occurrenceKey)}
-                      aria-expanded={selected}
-                    >
-                      <td>
-                        <button
-                          className="admin-code-link"
-                          type="button"
-                          onClick={event => {
-                            event.stopPropagation();
-                            handleToggleShipment(shipment.shipment_id, occurrenceKey);
-                          }}
-                        >
-                          <span className="admin-strong">{shipment.code}</span>
-                        </button>
-                      </td>
-                      <td><AdminStatusPill status={shipment.status} /></td>
-                      <td className="admin-muted" title={`${shipment.origin} → ${shipment.destination}`}>
-                        <span className="admin-ellipsis">{shipment.origin} → {shipment.destination}</span>
-                      </td>
-                      <td className="admin-muted">{shipment.sender_name}</td>
-                      <td className="admin-muted">{shipment.carrier_name || 'Sin asignar'}</td>
-                      <td className="admin-muted">{shipment.recipient_name || '—'}</td>
-                      <td><span className="admin-pill neutral">{formatNumber(shipment.settlement_count)}</span></td>
-                      <td className="admin-strong">{formatMoney(shipment.total_charged, shipment.currency)}</td>
-                      <td className="admin-muted">{formatDateTime(shipment.last_settled_at)}</td>
-                      <td>
-                        <button
-                          className={`admin-charge-select-btn${selected ? ' is-active' : ''}`}
-                          type="button"
-                          aria-expanded={selected}
-                          onClick={event => {
-                            event.stopPropagation();
-                            handleToggleShipment(shipment.shipment_id, occurrenceKey);
-                          }}
-                        >
-                          {selected ? 'Ocultar detalle' : 'Ver detalle'}
-                        </button>
-                      </td>
-                    </tr>
-
-                    {selected && (
-                      <tr className="admin-charges-detail-row">
-                        <td colSpan={10}>
+  const renderInlineDetail = (shipment: AdminChargeShipmentSummary) => {
+    const detailMatches = detail?.shipment_id === shipment.shipment_id;
+    const showLoading = detailLoading || (!detailError && !detailMatches);
+    return (
                           <div className="admin-charges-inline-detail">
                             <div className="admin-charges-inline-head">
                               <div>
@@ -788,6 +587,432 @@ export default function AdminChargesView({
                               </div>
                             ) : null}
                           </div>
+    );
+  };
+
+  const subtitle = loading
+    ? 'Cargando cobros liquidados...'
+    : error
+      ? 'Error al cargar los cobros'
+      : `${formatNumber(shipments.length)} envíos con cobros liquidados · ${
+          groupByUser
+            ? 'agrupados por usuario (email)'
+            : viewMode === 'grid'
+              ? 'haz clic en una tarjeta para ver su detalle'
+              : 'haz clic en un registro para ver su detalle'
+        }`;
+
+  return (
+    <div className="admin-charges">
+      <div className="glass-card admin-charges-master">
+        <div className="card-header">
+          <div>
+            <div className="card-title">
+              <span className="icon">💳</span>
+              <span>Maestro de envíos con cobros</span>
+            </div>
+            <div className="card-subtitle">{subtitle}</div>
+          </div>
+          <div className="admin-toolbar">
+            <input
+              className="admin-search"
+              type="search"
+              value={query}
+              onChange={event => onQueryChange(event.target.value)}
+              placeholder="Buscar por código, ruta, actor o estado..."
+              aria-label="Buscar envíos con cobros"
+            />
+            <button
+              type="button"
+              className={`btn btn-ghost admin-group-toggle admin-charge-view-toggle${viewMode === 'grid' ? ' is-active' : ''}`}
+              aria-pressed={viewMode === 'grid'}
+              onClick={handleToggleViewMode}
+            >
+              <PanelAdminIcon name={viewMode === 'list' ? 'grid' : 'list'} />
+              <span>{viewMode === 'list' ? 'Ver cuadrícula' : 'Ver lista'}</span>
+            </button>
+            <button
+              type="button"
+              className={`btn btn-ghost admin-group-toggle${groupByUser ? ' is-active' : ''}`}
+              aria-pressed={groupByUser}
+              onClick={handleToggleGrouping}
+            >
+              <PanelAdminIcon name="users" />
+              <span>{groupByUser ? 'Desagrupar Usuario' : 'Agrupar Usuario'}</span>
+            </button>
+            <button className="btn btn-ghost" type="button" onClick={onRefresh}>
+              <PanelAdminIcon name="refresh" />
+              <span>Actualizar</span>
+            </button>
+          </div>
+        </div>
+
+        {viewMode === 'grid' ? (
+          <div className="admin-charges-grid" id="adminChargesGrid">
+            {error ? (
+              <div className="admin-charges-grid-empty">{error}</div>
+            ) : loading && !shipments.length ? (
+              <div className="admin-charges-grid-empty">Cargando cobros liquidados...</div>
+            ) : !shipments.length ? (
+              <div className="admin-charges-grid-empty">
+                {query.trim()
+                  ? 'No hay envíos con cobros que coincidan con la búsqueda'
+                  : 'Aún no hay cobros liquidados por envío'}
+              </div>
+            ) : displayEntries.map(entry => {
+              if (entry.type === 'group') {
+                const group = entry.group;
+                const groupExpanded = expandedUserGroupKey === group.key;
+                return (
+                  <section
+                    key={`grid-group-${group.key}`}
+                    className={`admin-charge-group-card${groupExpanded ? ' is-open' : ''}`}
+                    tabIndex={0}
+                    aria-expanded={groupExpanded}
+                    onClick={() => handleToggleUserGroup(group.key)}
+                    onKeyDown={event => {
+                      if (event.key !== 'Enter' && event.key !== ' ') return;
+                      event.preventDefault();
+                      handleToggleUserGroup(group.key);
+                    }}
+                  >
+                    <div className="admin-charges-group-head">
+                      <div>
+                        <span className="admin-charges-group-eyebrow">Usuario</span>
+                        <strong>{group.email}</strong>
+                        {(group.names.length > 0 || group.roles.length > 0) && (
+                          <span className="admin-charges-group-meta">
+                            {[
+                              group.names.join(' / '),
+                              group.roles.map(role => roleLabel(role)).join(', '),
+                            ].filter(Boolean).join(' · ')}
+                          </span>
+                        )}
+                      </div>
+                      <div className="admin-charges-group-summary">
+                        <span className="admin-charges-group-count">
+                          {formatNumber(group.shipments.length)} envío(s) · {formatNumber(group.chargeCount)} cobro(s)
+                        </span>
+                        <span className="admin-charges-group-total">
+                          Total usuario: <strong>{formatMoney(group.totalCharged, group.currency)}</strong>
+                        </span>
+                        {group.userId && (
+                          <button
+                            type="button"
+                            className="admin-charges-group-statement-btn"
+                            disabled={statementSendingUserId === group.userId}
+                            onClick={event => {
+                              event.stopPropagation();
+                              void handleSendUserStatement(group.userId!, group.email);
+                            }}
+                          >
+                            {statementSendingUserId === group.userId
+                              ? 'Generando...'
+                              : 'Cuenta de cobro'}
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          className="admin-charges-group-toggle"
+                          aria-expanded={groupExpanded}
+                          onClick={event => {
+                            event.stopPropagation();
+                            handleToggleUserGroup(group.key);
+                          }}
+                        >
+                          <span className="admin-charges-group-chevron" aria-hidden="true">
+                            {groupExpanded ? '▾' : '▸'}
+                          </span>
+                          <span>{groupExpanded ? 'Ocultar envíos' : 'Ver envíos'}</span>
+                        </button>
+                      </div>
+                    </div>
+                  </section>
+                );
+              }
+              const shipment = entry.shipment;
+              const occurrenceKey = `${entry.groupKey ?? 'flat'}:${shipment.shipment_id}`;
+              const selected =
+                selectedShipmentId === shipment.shipment_id &&
+                expandedOccurrenceKey === occurrenceKey;
+              return (
+                <Fragment key={occurrenceKey}>
+                  <article
+                    className={`admin-charge-card${selected ? ' is-selected' : ''}${entry.groupKey ? ' is-user-child' : ''}`}
+                    onClick={() => handleToggleShipment(shipment.shipment_id, occurrenceKey)}
+                  >
+                    <div className="admin-charge-card-head">
+                      <button
+                        className="admin-code-link"
+                        type="button"
+                        onClick={event => {
+                          event.stopPropagation();
+                          handleToggleShipment(shipment.shipment_id, occurrenceKey);
+                        }}
+                      >
+                        <span className="admin-strong">{shipment.code}</span>
+                      </button>
+                      <AdminStatusPill status={shipment.status} />
+                    </div>
+                    <p
+                      className="admin-charge-card-route"
+                      title={`${shipment.origin} → ${shipment.destination}`}
+                    >
+                      {shipment.origin} → {shipment.destination}
+                    </p>
+                    <dl className="admin-charge-card-meta">
+                      <div>
+                        <dt>Remitente</dt>
+                        <dd>{shipment.sender_name || '—'}</dd>
+                      </div>
+                      <div>
+                        <dt>Transportador</dt>
+                        <dd>{shipment.carrier_name || 'Sin asignar'}</dd>
+                      </div>
+                      <div>
+                        <dt>Receptor</dt>
+                        <dd>{shipment.recipient_name || '—'}</dd>
+                      </div>
+                      <div>
+                        <dt>Cobros</dt>
+                        <dd>
+                          <span className="admin-pill neutral">
+                            {formatNumber(shipment.settlement_count)}
+                          </span>
+                        </dd>
+                      </div>
+                    </dl>
+                    <div className="admin-charge-card-totals">
+                      <div>
+                        <small>Total liquidado</small>
+                        <strong className="admin-strong">
+                          {formatMoney(shipment.total_charged, shipment.currency)}
+                        </strong>
+                      </div>
+                      <div>
+                        <small>Última liquidación</small>
+                        <span className="admin-muted">{formatDateTime(shipment.last_settled_at)}</span>
+                      </div>
+                    </div>
+                    <div className="admin-charge-card-actions">
+                      <button
+                        className={`admin-charge-select-btn${selected ? ' is-active' : ''}`}
+                        type="button"
+                        aria-expanded={selected}
+                        onClick={event => {
+                          event.stopPropagation();
+                          handleToggleShipment(shipment.shipment_id, occurrenceKey);
+                        }}
+                      >
+                        {selected ? 'Ocultar detalle' : 'Ver detalle'}
+                      </button>
+                    </div>
+                  </article>
+                  {selected && (
+                    <div className="admin-charges-grid-detail">
+                      {renderInlineDetail(shipment)}
+                    </div>
+                  )}
+                </Fragment>
+              );
+            })}
+            {groupByUser && groupedShipments.length > 0 && (
+              <div className="admin-charges-grid-totals">
+                <div className="admin-charges-group-summary-foot">
+                  <div>
+                    <span className="admin-charges-group-eyebrow">Resumen general</span>
+                    <strong>Totales de la agrupación por usuario</strong>
+                  </div>
+                  <div className="admin-charges-group-totals">
+                    <span>
+                      <small>Usuarios</small>
+                      <b>{formatNumber(groupedTotals.users)}</b>
+                    </span>
+                    <span>
+                      <small>Envíos</small>
+                      <b>{formatNumber(groupedTotals.shipments)}</b>
+                    </span>
+                    <span>
+                      <small>Cobros</small>
+                      <b>{formatNumber(groupedTotals.chargeCount)}</b>
+                    </span>
+                    <span className="is-total">
+                      <small>Total general</small>
+                      <b>{formatMoney(groupedTotals.totalCharged, groupedTotals.currency)}</b>
+                    </span>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        ) : (
+        <div className="admin-table-wrapper">
+          <table className="admin-table admin-charges-table">
+            <thead>
+              <tr>
+                <th aria-sort={sortKey === 'code' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'}>
+                  {sortHeader('code', 'Código')}
+                </th>
+                <th>Estado</th>
+                <th>Ruta</th>
+                <th aria-sort={sortKey === 'sender_name' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'}>
+                  {sortHeader('sender_name', 'Remitente')}
+                </th>
+                <th aria-sort={sortKey === 'carrier_name' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'}>
+                  {sortHeader('carrier_name', 'Transportador')}
+                </th>
+                <th aria-sort={sortKey === 'recipient_name' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'}>
+                  {sortHeader('recipient_name', 'Receptor')}
+                </th>
+                <th aria-sort={sortKey === 'settlement_count' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'}>
+                  {sortHeader('settlement_count', 'Cobros')}
+                </th>
+                <th aria-sort={sortKey === 'total_charged' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'}>
+                  {sortHeader('total_charged', 'Total liquidado')}
+                </th>
+                <th aria-sort={sortKey === 'last_settled_at' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'}>
+                  {sortHeader('last_settled_at', 'Última liquidación')}
+                </th>
+                <th>Detalle</th>
+              </tr>
+            </thead>
+            <tbody>
+              {error ? (
+                <AdminEmptyRow colSpan={10}>{error}</AdminEmptyRow>
+              ) : loading && !shipments.length ? (
+                <AdminEmptyRow colSpan={10}>Cargando cobros liquidados...</AdminEmptyRow>
+              ) : !shipments.length ? (
+                <AdminEmptyRow colSpan={10}>
+                  {query.trim()
+                    ? 'No hay envíos con cobros que coincidan con la búsqueda'
+                    : 'Aún no hay cobros liquidados por envío'}
+                </AdminEmptyRow>
+              ) : displayEntries.map(entry => {
+                if (entry.type === 'group') {
+                  const group = entry.group;
+                  const groupExpanded = expandedUserGroupKey === group.key;
+                  return (
+                    <tr
+                      key={`group-${group.key}`}
+                      className={`admin-charges-group-row${groupExpanded ? ' is-open' : ''}`}
+                      tabIndex={0}
+                      aria-expanded={groupExpanded}
+                      onClick={() => handleToggleUserGroup(group.key)}
+                      onKeyDown={event => {
+                        if (event.key !== 'Enter' && event.key !== ' ') return;
+                        event.preventDefault();
+                        handleToggleUserGroup(group.key);
+                      }}
+                    >
+                      <td colSpan={10}>
+                        <div className="admin-charges-group-head">
+                          <div>
+                            <span className="admin-charges-group-eyebrow">Usuario</span>
+                            <strong>{group.email}</strong>
+                            {(group.names.length > 0 || group.roles.length > 0) && (
+                              <span className="admin-charges-group-meta">
+                                {[
+                                  group.names.join(' / '),
+                                  group.roles.map(role => roleLabel(role)).join(', '),
+                                ].filter(Boolean).join(' · ')}
+                              </span>
+                            )}
+                          </div>
+                          <div className="admin-charges-group-summary">
+                            <span className="admin-charges-group-count">
+                              {formatNumber(group.shipments.length)} envío(s) · {formatNumber(group.chargeCount)} cobro(s)
+                            </span>
+                            <span className="admin-charges-group-total">
+                              Total usuario: <strong>{formatMoney(group.totalCharged, group.currency)}</strong>
+                            </span>
+                            {group.userId && (
+                              <button
+                                type="button"
+                                className="admin-charges-group-statement-btn"
+                                disabled={statementSendingUserId === group.userId}
+                                onClick={event => {
+                                  event.stopPropagation();
+                                  void handleSendUserStatement(group.userId!, group.email);
+                                }}
+                              >
+                                {statementSendingUserId === group.userId
+                                  ? 'Generando...'
+                                  : 'Cuenta de cobro'}
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              className="admin-charges-group-toggle"
+                              aria-expanded={groupExpanded}
+                              onClick={event => {
+                                event.stopPropagation();
+                                handleToggleUserGroup(group.key);
+                              }}
+                            >
+                              <span className="admin-charges-group-chevron" aria-hidden="true">
+                                {groupExpanded ? '▾' : '▸'}
+                              </span>
+                              <span>{groupExpanded ? 'Ocultar envíos' : 'Ver envíos'}</span>
+                            </button>
+                          </div>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                }
+                const shipment = entry.shipment;
+                const occurrenceKey = `${entry.groupKey ?? 'flat'}:${shipment.shipment_id}`;
+                const selected =
+                  selectedShipmentId === shipment.shipment_id &&
+                  expandedOccurrenceKey === occurrenceKey;
+                return (
+                  <Fragment key={occurrenceKey}>
+                    <tr
+                      className={`admin-charges-row${selected ? ' is-selected' : ''}${entry.groupKey ? ' is-user-child' : ''}`}
+                      onClick={() => handleToggleShipment(shipment.shipment_id, occurrenceKey)}
+                      aria-expanded={selected}
+                    >
+                      <td>
+                        <button
+                          className="admin-code-link"
+                          type="button"
+                          onClick={event => {
+                            event.stopPropagation();
+                            handleToggleShipment(shipment.shipment_id, occurrenceKey);
+                          }}
+                        >
+                          <span className="admin-strong">{shipment.code}</span>
+                        </button>
+                      </td>
+                      <td><AdminStatusPill status={shipment.status} /></td>
+                      <td className="admin-muted" title={`${shipment.origin} → ${shipment.destination}`}>
+                        <span className="admin-ellipsis">{shipment.origin} → {shipment.destination}</span>
+                      </td>
+                      <td className="admin-muted">{shipment.sender_name}</td>
+                      <td className="admin-muted">{shipment.carrier_name || 'Sin asignar'}</td>
+                      <td className="admin-muted">{shipment.recipient_name || '—'}</td>
+                      <td><span className="admin-pill neutral">{formatNumber(shipment.settlement_count)}</span></td>
+                      <td className="admin-strong">{formatMoney(shipment.total_charged, shipment.currency)}</td>
+                      <td className="admin-muted">{formatDateTime(shipment.last_settled_at)}</td>
+                      <td>
+                        <button
+                          className={`admin-charge-select-btn${selected ? ' is-active' : ''}`}
+                          type="button"
+                          aria-expanded={selected}
+                          onClick={event => {
+                            event.stopPropagation();
+                            handleToggleShipment(shipment.shipment_id, occurrenceKey);
+                          }}
+                        >
+                          {selected ? 'Ocultar detalle' : 'Ver detalle'}
+                        </button>
+                      </td>
+                    </tr>
+
+                    {selected && (
+                      <tr className="admin-charges-detail-row">
+                        <td colSpan={10}>
+                          {renderInlineDetail(shipment)}
                         </td>
                       </tr>
                     )}
@@ -829,6 +1054,7 @@ export default function AdminChargesView({
             )}
           </table>
         </div>
+        )}
       </div>
 
       {vasDetailTarget && (() => {
