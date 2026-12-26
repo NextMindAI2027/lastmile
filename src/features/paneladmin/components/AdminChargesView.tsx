@@ -419,6 +419,85 @@ export default function AdminChargesView({
   const renderInlineDetail = (shipment: AdminChargeShipmentSummary) => {
     const detailMatches = detail?.shipment_id === shipment.shipment_id;
     const showLoading = detailLoading || (!detailError && !detailMatches);
+    const renderActorCell = (settlement: AdminChargeSettlement) => (
+      <div className="admin-charge-actor">
+        <strong>{settlement.user_name}</strong>
+        <span>
+          {roleLabel(settlement.user_role)}
+          {settlement.user_email ? ` · ${settlement.user_email}` : ' · Sin correo'}
+        </span>
+      </div>
+    );
+    const renderConceptCell = (settlement: AdminChargeSettlement) => (
+      <div className="admin-charge-concept">
+        <strong>{chargeConcept(settlement)}</strong>
+        <span>
+          {EVENT_LABELS[settlement.event] || settlement.event}
+          {' · '}
+          {PAYMENT_TIMING_LABELS[settlement.payment_timing] || settlement.payment_timing}
+        </span>
+      </div>
+    );
+    const renderTariffsCell = (settlement: AdminChargeSettlement) => (
+      <div className="admin-charge-tariffs">
+        {settlement.items.length ? settlement.items.map(item => (
+          <div key={item.id}>
+            <strong>{item.tariff_name}</strong>
+            <span>
+              {TARIFF_TYPE_LABELS[item.tariff_type] || item.tariff_type}
+              {' · '}
+              {tariffValueLabel(item)}
+              {' → '}
+              {formatMoney(item.applied_amount, item.currency)}
+            </span>
+          </div>
+        )) : <span className="admin-muted">Sin detalle de tarifa</span>}
+      </div>
+    );
+    const renderAccountCell = (settlement: AdminChargeSettlement) => (
+      <span className={`admin-pill ${settlement.account_status === 'active' ? 'transito' : 'cancelada'}`}>
+        {ACCOUNT_STATUS_LABELS[settlement.account_status] || settlement.account_status}
+      </span>
+    );
+    const renderVasCell = (settlement: AdminChargeSettlement) => (
+      settlement.charge_kind === 'vas' ? (
+        <button
+          type="button"
+          className="admin-charge-vas-btn"
+          onClick={() => setVasDetailTarget(settlement)}
+        >
+          Ver detalle
+        </button>
+      ) : (
+        <span className="admin-muted">—</span>
+      )
+    );
+    const renderStatementCell = (settlement: AdminChargeSettlement) => {
+      const sent = sentStatements[settlement.id];
+      const isSending = sendingId === settlement.id;
+      return (
+        <div className="admin-charge-statement-action">
+          <button
+            type="button"
+            className="admin-charge-send-btn"
+            disabled={isSending || !settlement.user_email}
+            title={!settlement.user_email ? 'El actor no tiene correo registrado' : `Enviar cuenta de cobro a ${settlement.user_email}`}
+            onClick={() => void handleSendStatement(settlement)}
+          >
+            {isSending
+              ? 'Enviando...'
+              : sent
+                ? 'Reenviar cuenta de cobro'
+                : 'Generar cuenta de cobro'}
+          </button>
+          {sent && (
+            <small className="admin-charge-sent-note">
+              Enviada a {sent.recipient} · {sent.statement_number}
+            </small>
+          )}
+        </div>
+      );
+    };
     return (
                           <div className="admin-charges-inline-detail">
                             <div className="admin-charges-inline-head">
@@ -477,113 +556,120 @@ export default function AdminChargesView({
                                   </div>
                                 </div>
 
-                                <div className="admin-table-wrapper admin-charges-detail-table-wrap">
-                                  <table className="admin-table admin-charges-detail-table">
-                                    <thead>
-                                      <tr>
-                                        <th>Actor del cobro</th>
-                                        <th>Concepto</th>
-                                        <th>Tarifas aplicadas</th>
-                                        <th>Monto</th>
-                                        <th>Cuenta</th>
-                                        <th>Liquidado</th>
-                                        <th>Detalle VAS</th>
-                                        <th>Cuenta de cobro</th>
-                                      </tr>
-                                    </thead>
-                                    <tbody>
-                                      {!detail.settlements.length ? (
-                                        <AdminEmptyRow colSpan={8}>Este envío no registra cobros liquidados</AdminEmptyRow>
-                                      ) : detail.settlements.map(settlement => {
-                                        const sent = sentStatements[settlement.id];
-                                        const isSending = sendingId === settlement.id;
-                                        return (
+                                {viewMode === 'grid' ? (
+                                  !detail.settlements.length ? (
+                                    <div className="admin-charges-state">
+                                      Este envío no registra cobros liquidados
+                                    </div>
+                                  ) : (
+                                    <div className="admin-table-wrapper admin-charges-detail-table-wrap">
+                                      <table className="admin-table admin-charges-detail-table admin-charges-detail-table-pivot">
+                                        <thead>
+                                          <tr>
+                                            <th>Campo</th>
+                                            {detail.settlements.map((settlement, index) => (
+                                              <th key={settlement.id}>
+                                                Cobro #{index + 1}
+                                                <span className="admin-charges-pivot-sub">
+                                                  {formatDateTime(settlement.settled_at)}
+                                                </span>
+                                              </th>
+                                            ))}
+                                          </tr>
+                                        </thead>
+                                        <tbody>
+                                          <tr>
+                                            <th scope="row">Actor del cobro</th>
+                                            {detail.settlements.map(settlement => (
+                                              <td key={settlement.id}>{renderActorCell(settlement)}</td>
+                                            ))}
+                                          </tr>
+                                          <tr>
+                                            <th scope="row">Concepto</th>
+                                            {detail.settlements.map(settlement => (
+                                              <td key={settlement.id}>{renderConceptCell(settlement)}</td>
+                                            ))}
+                                          </tr>
+                                          <tr>
+                                            <th scope="row">Tarifas aplicadas</th>
+                                            {detail.settlements.map(settlement => (
+                                              <td key={settlement.id}>{renderTariffsCell(settlement)}</td>
+                                            ))}
+                                          </tr>
+                                          <tr>
+                                            <th scope="row">Monto</th>
+                                            {detail.settlements.map(settlement => (
+                                              <td key={settlement.id} className="admin-strong admin-charge-amount">
+                                                {formatMoney(settlement.total_amount, settlement.currency)}
+                                              </td>
+                                            ))}
+                                          </tr>
+                                          <tr>
+                                            <th scope="row">Cuenta</th>
+                                            {detail.settlements.map(settlement => (
+                                              <td key={settlement.id}>{renderAccountCell(settlement)}</td>
+                                            ))}
+                                          </tr>
+                                          <tr>
+                                            <th scope="row">Liquidado</th>
+                                            {detail.settlements.map(settlement => (
+                                              <td key={settlement.id} className="admin-muted">
+                                                {formatDateTime(settlement.settled_at)}
+                                              </td>
+                                            ))}
+                                          </tr>
+                                          <tr>
+                                            <th scope="row">Detalle VAS</th>
+                                            {detail.settlements.map(settlement => (
+                                              <td key={settlement.id}>{renderVasCell(settlement)}</td>
+                                            ))}
+                                          </tr>
+                                          <tr>
+                                            <th scope="row">Cuenta de cobro</th>
+                                            {detail.settlements.map(settlement => (
+                                              <td key={settlement.id}>{renderStatementCell(settlement)}</td>
+                                            ))}
+                                          </tr>
+                                        </tbody>
+                                      </table>
+                                    </div>
+                                  )
+                                ) : (
+                                  <div className="admin-table-wrapper admin-charges-detail-table-wrap">
+                                    <table className="admin-table admin-charges-detail-table">
+                                      <thead>
+                                        <tr>
+                                          <th>Actor del cobro</th>
+                                          <th>Concepto</th>
+                                          <th>Tarifas aplicadas</th>
+                                          <th>Monto</th>
+                                          <th>Cuenta</th>
+                                          <th>Liquidado</th>
+                                          <th>Detalle VAS</th>
+                                          <th>Cuenta de cobro</th>
+                                        </tr>
+                                      </thead>
+                                      <tbody>
+                                        {!detail.settlements.length ? (
+                                          <AdminEmptyRow colSpan={8}>Este envío no registra cobros liquidados</AdminEmptyRow>
+                                        ) : detail.settlements.map(settlement => (
                                           <tr key={settlement.id}>
-                                            <td>
-                                              <div className="admin-charge-actor">
-                                                <strong>{settlement.user_name}</strong>
-                                                <span>
-                                                  {roleLabel(settlement.user_role)}
-                                                  {settlement.user_email ? ` · ${settlement.user_email}` : ' · Sin correo'}
-                                                </span>
-                                              </div>
-                                            </td>
-                                            <td>
-                                              <div className="admin-charge-concept">
-                                                <strong>{chargeConcept(settlement)}</strong>
-                                                <span>
-                                                  {EVENT_LABELS[settlement.event] || settlement.event}
-                                                  {' · '}
-                                                  {PAYMENT_TIMING_LABELS[settlement.payment_timing] || settlement.payment_timing}
-                                                </span>
-                                              </div>
-                                            </td>
-                                            <td>
-                                              <div className="admin-charge-tariffs">
-                                                {settlement.items.length ? settlement.items.map(item => (
-                                                  <div key={item.id}>
-                                                    <strong>{item.tariff_name}</strong>
-                                                    <span>
-                                                      {TARIFF_TYPE_LABELS[item.tariff_type] || item.tariff_type}
-                                                      {' · '}
-                                                      {tariffValueLabel(item)}
-                                                      {' → '}
-                                                      {formatMoney(item.applied_amount, item.currency)}
-                                                    </span>
-                                                  </div>
-                                                )) : <span className="admin-muted">Sin detalle de tarifa</span>}
-                                              </div>
-                                            </td>
+                                            <td>{renderActorCell(settlement)}</td>
+                                            <td>{renderConceptCell(settlement)}</td>
+                                            <td>{renderTariffsCell(settlement)}</td>
                                             <td className="admin-strong admin-charge-amount">
                                               {formatMoney(settlement.total_amount, settlement.currency)}
                                             </td>
-                                            <td>
-                                              <span className={`admin-pill ${settlement.account_status === 'active' ? 'transito' : 'cancelada'}`}>
-                                                {ACCOUNT_STATUS_LABELS[settlement.account_status] || settlement.account_status}
-                                              </span>
-                                            </td>
+                                            <td>{renderAccountCell(settlement)}</td>
                                             <td className="admin-muted">{formatDateTime(settlement.settled_at)}</td>
-                                            <td>
-                                              {settlement.charge_kind === 'vas' ? (
-                                                <button
-                                                  type="button"
-                                                  className="admin-charge-vas-btn"
-                                                  onClick={() => setVasDetailTarget(settlement)}
-                                                >
-                                                  Ver detalle
-                                                </button>
-                                              ) : (
-                                                <span className="admin-muted">—</span>
-                                              )}
-                                            </td>
-                                            <td>
-                                              <div className="admin-charge-statement-action">
-                                                <button
-                                                  type="button"
-                                                  className="admin-charge-send-btn"
-                                                  disabled={isSending || !settlement.user_email}
-                                                  title={!settlement.user_email ? 'El actor no tiene correo registrado' : `Enviar cuenta de cobro a ${settlement.user_email}`}
-                                                  onClick={() => void handleSendStatement(settlement)}
-                                                >
-                                                  {isSending
-                                                    ? 'Enviando...'
-                                                    : sent
-                                                      ? 'Reenviar cuenta de cobro'
-                                                      : 'Generar cuenta de cobro'}
-                                                </button>
-                                                {sent && (
-                                                  <small className="admin-charge-sent-note">
-                                                    Enviada a {sent.recipient} · {sent.statement_number}
-                                                  </small>
-                                                )}
-                                              </div>
-                                            </td>
+                                            <td>{renderVasCell(settlement)}</td>
+                                            <td>{renderStatementCell(settlement)}</td>
                                           </tr>
-                                        );
-                                      })}
-                                    </tbody>
-                                  </table>
-                                </div>
+                                        ))}
+                                      </tbody>
+                                    </table>
+                                  </div>
+                                )}
                               </div>
                             ) : null}
                           </div>
