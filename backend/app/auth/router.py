@@ -27,6 +27,7 @@ from app.auth.schemas import (
     LoginResult,
     ProfileOption,
     RegisterCommand,
+    RegistrationPolicyOut,
     ResetPasswordCommand,
     SelectProfileCommand,
     UserProfileOut,
@@ -69,6 +70,43 @@ router = APIRouter(prefix="/auth", tags=["autenticación"])
 logger = logging.getLogger(__name__)
 EMAIL_PATTERN = re.compile(r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
 PHONE_ALREADY_EXISTS = "Este número de teléfono ya existe, para otro usuario, utiliza un número distinto."
+GUEST_INVITATION_REQUIRED_MESSAGE = (
+    "El registro está disponible solo mediante una invitación válida."
+)
+REGISTRATION_OUTSIDE_ZONE_MESSAGE = (
+    "La dirección suministrada no esta dentro de una zona local identificada "
+    "(Círculo de Confianza), Envío Fácil no opera para direcciones que no esten "
+    "dentro de las zonas locales identificadas. ¿Desea resgistrarse de todos modos?"
+)
+
+
+def registration_address_has_zone(db: Session, address: str) -> bool:
+    parsed = parse_address_location(address)
+    if parsed is None:
+        return False
+    city, department = parsed
+    if not city or not department:
+        return False
+    try:
+        return bool(
+            geo_service.find_geolocation_zones_containing_address(
+                db,
+                address,
+                department,
+                city,
+            )
+        )
+    except geo_service.GeoEasyError as exc:
+        logger.warning("No fue posible validar la zona de la dirección de registro: %s", exc.detail)
+        return False
+    except Exception:
+        logger.exception("Error inesperado validando la zona de la dirección de registro")
+        return False
+
+
+@router.get("/registration-policy", response_model=RegistrationPolicyOut)
+def get_registration_policy() -> RegistrationPolicyOut:
+    return RegistrationPolicyOut(is_guest=bool(settings.is_guest))
 
 
 def _normalize_phone(value: str) -> str:
@@ -348,6 +386,12 @@ def register(command: RegisterCommand, db: Session = Depends(get_db)):
             .order_by(AppUser.created_at)
         )
 
+    if settings.is_guest and referrer is None:
+        raise HTTPException(status_code=403, detail=GUEST_INVITATION_REQUIRED_MESSAGE)
+    if referrer is None and not command.confirm_outside_zone:
+        if not registration_address_has_zone(db, command.address.strip()):
+            raise HTTPException(status_code=409, detail=REGISTRATION_OUTSIDE_ZONE_MESSAGE)
+
     now = datetime.now(timezone.utc)
     user_id = uuid4()
     photo_path = store_user_photo(user_id, email, command.photo_data_url) if command.photo_data_url else ""
@@ -430,6 +474,7 @@ def register(command: RegisterCommand, db: Session = Depends(get_db)):
                 "vehicles_count": len(command.vehicles),
                 "has_photo": bool(photo_path),
                 "referred_by": str(referrer.id) if referrer is not None else None,
+                "outside_zone_confirmed": bool(command.confirm_outside_zone),
             },
             metadata_json={"source": "self_registration"},
         ))

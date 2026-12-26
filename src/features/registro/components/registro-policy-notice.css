@@ -1,0 +1,112 @@
+.registro-policy-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 20000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background:
+    radial-gradient(circle at 14% 10%, rgba(99, 102, 241, 0.22), transparent 34%),
+    radial-gradient(circle at 88% 18%, rgba(6, 182, 212, 0.14), transparent 32%),
+    #070b16;
+  color: var(--text, #e5e7eb);
+}
+
+.registro-policy-card {
+  width: min(460px, 100%);
+  padding: 28px 24px 22px;
+  border: 1px solid var(--glass-border, rgba(148, 163, 184, 0.25));
+  border-radius: 20px;
+  background: linear-gradient(160deg, rgba(30, 41, 59, 0.98), rgba(15, 23, 42, 0.99));
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55);
+  text-align: center;
+}
+
+.registro-policy-brand {
+  display: block;
+  margin-bottom: 10px;
+  color: #93c5fd;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.registro-policy-card h1 {
+  margin: 0 0 12px;
+  font-size: 1.25rem;
+  color: #f8fafc;
+}
+
+.registro-policy-card p {
+  margin: 0 0 10px;
+  color: #cbd5e1;
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+
+.registro-policy-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.registro-policy-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  padding: 0 18px;
+  border: 1px solid rgba(99, 102, 241, 0.6);
+  border-radius: 11px;
+  background: linear-gradient(135deg, var(--primary, #6366f1), var(--primary-dark, #4338ca));
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 0.86rem;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.registro-policy-button.secondary {
+  border-color: rgba(148, 163, 184, 0.35);
+  background: rgba(15, 23, 42, 0.6);
+  color: #e2e8f0;
+}
+
+.registro-policy-button:focus-visible {
+  outline: 2px solid #22d3ee;
+  outline-offset: 2px;
+}
+
+html[data-theme="light"] .registro-policy-screen {
+  background: #eef2ff;
+  color: #0f172a;
+}
+
+html[data-theme="light"] .registro-policy-card {
+  background: #ffffff;
+  border-color: rgba(15, 23, 42, 0.14);
+  box-shadow: 0 24px 70px rgba(15, 23, 42, 0.16);
+}
+
+html[data-theme="light"] .registro-policy-brand {
+  color: #4f46e5;
+}
+
+html[data-theme="light"] .registro-policy-card h1 {
+  color: #0f172a;
+}
+
+html[data-theme="light"] .registro-policy-card p {
+  color: #475569;
+}
+
+html[data-theme="light"] .registro-policy-button.secondary {
+  background: #f1f5f9;
+  color: #0f172a;
+  border-color: rgba(15, 23, 42, 0.16);
+}

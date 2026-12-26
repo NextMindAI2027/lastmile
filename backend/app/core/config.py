@@ -34,6 +34,7 @@ class Settings(BaseSettings):
     blockchain_on: int = Field(default=1, ge=0, le=1)
     is_doble_opt_in: bool = True
     is_transition_emails: bool = True
+    is_guest: bool = False
     validate_delivery_location: bool = False
     timezone: str = Field(
         default="America/Bogota",

@@ -34,6 +34,7 @@ export interface AdminEmailSettingsUpdate {
 export interface AdminGlobalSettings {
   is_doble_opt_in: boolean;
   is_transition_emails: boolean;
+  is_guest: boolean;
   blockchain_on: boolean;
   validate_delivery_location: boolean;
   frontend_url: string;
@@ -43,6 +44,7 @@ export interface AdminGlobalSettings {
 export interface AdminGlobalSettingsUpdate {
   is_doble_opt_in?: boolean;
   is_transition_emails?: boolean;
+  is_guest?: boolean;
   blockchain_on?: boolean;
   validate_delivery_location?: boolean;
   frontend_url?: string;

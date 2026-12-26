@@ -105,7 +105,19 @@ export interface RegisterRequest {
   registration_location: RegistrationLocationInput;
   /** Correo del usuario que generó el QR de invitación. */
   referral_email?: string;
+  /** Confirma el registro cuando la dirección no está dentro de una zona local. */
+  confirm_outside_zone?: boolean;
 }
+
+export interface RegistrationPolicy {
+  is_guest: boolean;
+}
+
+export const GUEST_INVITATION_REQUIRED_MESSAGE =
+  'El registro está disponible solo mediante una invitación válida.';
+
+export const REGISTRATION_OUTSIDE_ZONE_MESSAGE =
+  'La dirección suministrada no esta dentro de una zona local identificada (Círculo de Confianza), Envío Fácil no opera para direcciones que no esten dentro de las zonas locales identificadas. ¿Desea resgistrarse de todos modos?';
 
 export interface ShipmentAddressInput {
   country_code: 'CO';
@@ -370,6 +382,12 @@ export async function logout(session: AuthSession): Promise<void> {
   } catch {
     // El cierre local debe continuar aunque el servidor no responda.
   }
+}
+
+export async function getRegistrationPolicy(): Promise<RegistrationPolicy> {
+  const response = await apiFetch(`${API_BASE_URL}/auth/registration-policy`);
+  if (!response.ok) throw new Error(await getErrorMessage(response));
+  return (await response.json()) as RegistrationPolicy;
 }
 
 export async function registerAccount(data: RegisterRequest): Promise<AuthSession> {

@@ -62,6 +62,10 @@ class SelectProfileCommand(BaseModel):
     profile_id: str = Field(min_length=1, max_length=64)
 
 
+class RegistrationPolicyOut(BaseModel):
+    is_guest: bool
+
+
 class RegisterCommand(BaseModel):
     full_name: str = Field(min_length=2, max_length=160)
     email: str = Field(min_length=3, max_length=254)
@@ -78,6 +82,7 @@ class RegisterCommand(BaseModel):
     photo_data_url: str | None = Field(default=None, max_length=8_000_000)
     vehicles: list[CarrierVehicleCommand] = Field(default_factory=list)
     referral_email: str | None = Field(default=None, max_length=254)
+    confirm_outside_zone: bool = False
 
     @field_validator("referral_email")
     @classmethod

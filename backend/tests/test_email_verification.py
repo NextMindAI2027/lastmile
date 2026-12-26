@@ -103,7 +103,10 @@ class RegistrationEmailConfirmationTests(unittest.TestCase):
             yield db
 
     def _register(self, email: str):
-        with patch("app.auth.email_verification.send_email") as fake_send:
+        with (
+            patch("app.auth.email_verification.send_email") as fake_send,
+            patch("app.auth.router.registration_address_has_zone", return_value=True),
+        ):
             response = self.client.post("/api/v1/auth/register", json=registration_payload(email))
         return response, fake_send
 

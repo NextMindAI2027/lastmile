@@ -99,6 +99,7 @@ def update_global_settings(
         admin_id=admin.id,
         is_doble_opt_in=result.is_doble_opt_in,
         is_transition_emails=result.is_transition_emails,
+        is_guest=result.is_guest,
         validate_delivery_location=result.validate_delivery_location,
         timezone=result.timezone,
         ip=get_client_ip(request),

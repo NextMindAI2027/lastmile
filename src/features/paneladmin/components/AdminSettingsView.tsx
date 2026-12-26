@@ -52,6 +52,7 @@ interface EmailFormState {
 
 interface GlobalFormState {
   is_doble_opt_in: boolean;
+  is_guest: boolean;
   blockchain_on: boolean;
   validate_delivery_location: boolean;
   frontend_url: string;
@@ -160,6 +161,7 @@ function emailFormFrom(settings: AdminEmailSettings): EmailFormState {
 function globalFormFrom(settings: AdminGlobalSettings): GlobalFormState {
   return {
     is_doble_opt_in: settings.is_doble_opt_in,
+    is_guest: Boolean(settings.is_guest),
     blockchain_on: settings.blockchain_on,
     validate_delivery_location: Boolean(settings.validate_delivery_location),
     frontend_url: settings.frontend_url,
@@ -254,6 +256,7 @@ export default function AdminSettingsView({ session, onNotify }: Props) {
     try {
       const updated = await updateAdminGlobalSettings(session, {
         is_doble_opt_in: globalForm.is_doble_opt_in,
+        is_guest: globalForm.is_guest,
         blockchain_on: globalForm.blockchain_on,
         validate_delivery_location: globalForm.validate_delivery_location,
         frontend_url: globalForm.frontend_url.trim(),
@@ -600,6 +603,22 @@ export default function AdminSettingsView({ session, onNotify }: Props) {
             <span>
               <strong>IsDobleOptIn</strong>
               <small>Exige que los usuarios registrados validen su correo electrónico antes de acceder.</small>
+            </span>
+          </label>
+
+          <label className="admin-settings-switch admin-settings-span-2">
+            <input
+              id="globalIsGuest"
+              type="checkbox"
+              checked={globalForm.is_guest}
+              onChange={event => setGlobalForm({ ...globalForm, is_guest: event.target.checked })}
+            />
+            <span>
+              <strong>isGuest</strong>
+              <small>
+                Si está activo, solo se pueden registrar usuarios mediante un enlace de invitación
+                válido. Si está desactivado, el registro también está abierto sin invitación.
+              </small>
             </span>
           </label>
 

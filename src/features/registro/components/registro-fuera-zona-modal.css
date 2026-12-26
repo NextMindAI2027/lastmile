@@ -1,0 +1,118 @@
+.registro-fuera-zona-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 4000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(2, 6, 23, 0.74);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.registro-fuera-zona-modal {
+  width: min(100%, 500px);
+  max-height: calc(100dvh - 40px);
+  overflow-y: auto;
+  padding: 24px 22px 20px;
+  border: 1px solid var(--glass-border, rgba(148, 163, 184, 0.25));
+  border-radius: 20px;
+  background: linear-gradient(160deg, rgba(30, 41, 59, 0.98), rgba(15, 23, 42, 0.99));
+  box-shadow:
+    0 24px 70px rgba(0, 0, 0, 0.55),
+    0 0 0 1px rgba(255, 255, 255, 0.04) inset;
+  color: var(--text, #e2e8f0);
+  text-align: center;
+}
+
+.registro-fuera-zona-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  margin-bottom: 14px;
+  border: 1px solid rgba(245, 158, 11, 0.36);
+  border-radius: 14px;
+  background: rgba(245, 158, 11, 0.14);
+  color: #fbbf24;
+}
+
+.registro-fuera-zona-icon svg {
+  width: 26px;
+  height: 26px;
+}
+
+.registro-fuera-zona-title {
+  margin: 0 0 8px;
+  color: #f8fafc;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.registro-fuera-zona-message {
+  margin: 0 0 20px;
+  color: #cbd5e1;
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+
+.registro-fuera-zona-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+.registro-fuera-zona-button {
+  min-height: 42px;
+  padding: 0 18px;
+  border-radius: 11px;
+  font-family: inherit;
+  font-size: 0.86rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.registro-fuera-zona-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.registro-fuera-zona-button.secondary {
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  background: rgba(15, 23, 42, 0.6);
+  color: #e2e8f0;
+}
+
+.registro-fuera-zona-button.primary {
+  border: 1px solid rgba(99, 102, 241, 0.6);
+  background: linear-gradient(135deg, var(--primary, #6366f1), var(--primary-dark, #4338ca));
+  color: #ffffff;
+  box-shadow: 0 10px 24px rgba(99, 102, 241, 0.32);
+}
+
+.registro-fuera-zona-button:focus-visible {
+  outline: 2px solid #22d3ee;
+  outline-offset: 2px;
+}
+
+html[data-theme="light"] .registro-fuera-zona-modal {
+  background: #ffffff;
+  border-color: rgba(15, 23, 42, 0.14);
+}
+
+html[data-theme="light"] .registro-fuera-zona-title {
+  color: #0f172a;
+}
+
+html[data-theme="light"] .registro-fuera-zona-message {
+  color: #475569;
+}
+
+html[data-theme="light"] .registro-fuera-zona-button.secondary {
+  background: #f1f5f9;
+  color: #0f172a;
+  border-color: rgba(15, 23, 42, 0.16);
+}

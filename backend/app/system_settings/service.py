@@ -164,6 +164,7 @@ def _global_config_from_runtime() -> dict[str, Any]:
     return {
         "is_doble_opt_in": bool(settings.is_doble_opt_in),
         "is_transition_emails": bool(settings.is_transition_emails),
+        "is_guest": bool(settings.is_guest),
         "blockchain_on": bool(settings.blockchain_on),
         "validate_delivery_location": bool(settings.validate_delivery_location),
         "frontend_url": settings.frontend_url,
@@ -182,6 +183,7 @@ def _global_read(config: dict[str, Any]) -> GlobalSettingsRead:
     return GlobalSettingsRead(
         is_doble_opt_in=bool(config.get("is_doble_opt_in", True)),
         is_transition_emails=bool(config.get("is_transition_emails", True)),
+        is_guest=bool(config.get("is_guest", False)),
         blockchain_on=bool(config.get("blockchain_on", True)),
         validate_delivery_location=bool(config.get("validate_delivery_location", False)),
         frontend_url=str(config.get("frontend_url", "")),
@@ -194,6 +196,8 @@ def apply_global_config(config: dict[str, Any]) -> None:
         settings.is_doble_opt_in = bool(config["is_doble_opt_in"])
     if "is_transition_emails" in config:
         settings.is_transition_emails = bool(config["is_transition_emails"])
+    if "is_guest" in config:
+        settings.is_guest = bool(config["is_guest"])
     if "blockchain_on" in config:
         settings.blockchain_on = 1 if bool(config["blockchain_on"]) else 0
     if "validate_delivery_location" in config:

@@ -74,6 +74,7 @@ class EmailConfigUpdate(BaseModel):
 class GlobalSettingsRead(BaseModel):
     is_doble_opt_in: bool
     is_transition_emails: bool
+    is_guest: bool
     blockchain_on: bool
     validate_delivery_location: bool
     frontend_url: str
@@ -83,6 +84,7 @@ class GlobalSettingsRead(BaseModel):
 class GlobalSettingsUpdate(BaseModel):
     is_doble_opt_in: bool | None = None
     is_transition_emails: bool | None = None
+    is_guest: bool | None = None
     blockchain_on: bool | None = None
     validate_delivery_location: bool | None = None
     frontend_url: str | None = Field(default=None, max_length=255)

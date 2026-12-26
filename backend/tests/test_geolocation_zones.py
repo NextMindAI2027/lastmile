@@ -519,7 +519,10 @@ class GeolocationZoneRegistrationTests(unittest.TestCase):
                 "accuracy_m": 12.5,
             },
         }
-        with patch("app.auth.email_verification.send_email"):
+        with (
+            patch("app.auth.email_verification.send_email"),
+            patch("app.auth.router.registration_address_has_zone", return_value=True),
+        ):
             return self.client.post("/api/v1/auth/register", json=payload)
 
     def test_registration_assigns_existing_zones_by_registration_location(self) -> None:

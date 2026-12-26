@@ -1,7 +1,14 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { IsDobleOptIn } from '../../../app/parameters';
-import type { CarrierVehicleInput, RegisterRequest, RegistrationLocationInput } from '../../../services/auth';
+import {
+  REGISTRATION_OUTSIDE_ZONE_MESSAGE,
+  getRegistrationPolicy,
+  type CarrierVehicleInput,
+  type RegisterRequest,
+  type RegistrationLocationInput,
+  type RegistrationPolicy,
+} from '../../../services/auth';
 import { getCities, type City } from '../../../services/locations';
 import { PHONE_VALIDATION_MESSAGE, isValidPhone, sanitizePhoneInput } from '../../../utils/phone';
 import AddressModal from '../../address/components/AddressModal';
@@ -16,6 +23,8 @@ import {
 } from '../../address/models/address.model';
 import Privacy from '../components/Privacy';
 import CirculoConfianzaModal from '../components/CirculoConfianzaModal';
+import RegistroFueraZonaModal from '../components/RegistroFueraZonaModal';
+import RegistroPolicyNotice from '../components/RegistroPolicyNotice';
 import LegalAcceptanceModal from '../components/LegalAcceptanceModal';
 import RegistroAccessGate, { type RegistrationContext } from '../components/RegistroAccessGate';
 import RegistroFotoUsuario from '../components/RegistroFotoUsuario';
@@ -111,6 +120,12 @@ export default function RegistroPage() {
   const [registrationStep, setRegistrationStep] = useState<RegisterStepKey>('profile');
   const [toast, setToast] = useState<ToastState>(null);
   const [circuloConfianza, setCirculoConfianza] = useState<{ message: string; isLocal: boolean } | null>(null);
+  const [registrationPolicy, setRegistrationPolicy] = useState<RegistrationPolicy | null>(null);
+  const [policyLoading, setPolicyLoading] = useState(true);
+  const [policyError, setPolicyError] = useState<string | null>(null);
+  const [policyReloadKey, setPolicyReloadKey] = useState(0);
+  const [pendingOutsideZone, setPendingOutsideZone] = useState<RegisterRequest | null>(null);
+  const [outsideZoneOpen, setOutsideZoneOpen] = useState(false);
   const pendingRedirectRef = useRef('/app/home');
   const toastTimer = useRef<number | undefined>(undefined);
   const cardRef = useRef<HTMLElement>(null);
@@ -159,6 +174,32 @@ export default function RegistroPage() {
       active = false;
     };
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    setPolicyLoading(true);
+    setPolicyError(null);
+    getRegistrationPolicy()
+      .then(policy => {
+        if (!active) return;
+        setRegistrationPolicy(policy);
+      })
+      .catch(cause => {
+        if (!active) return;
+        setRegistrationPolicy(null);
+        setPolicyError(
+          cause instanceof Error
+            ? cause.message
+            : 'No fue posible consultar la política de registro',
+        );
+      })
+      .finally(() => {
+        if (active) setPolicyLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [policyReloadKey]);
 
   useEffect(() => {
     if (!canAcceptLegal) {
@@ -294,6 +335,54 @@ export default function RegistroPage() {
     return !Object.values(nextErrors).some(Boolean);
   };
 
+  const sendRegistration = async (payload: RegisterRequest) => {
+    setSubmitting(true);
+    try {
+      const session = await registroService.register(payload);
+      playLienzoSound();
+      const requiresValidation = session.user.requires_email_validation ?? IsDobleOptIn;
+      const target = requiresValidation ? '/login' : '/app/home';
+      const confianzaMessage = session.circulo_confianza_message?.trim();
+      if (confianzaMessage) {
+        pendingRedirectRef.current = target;
+        setCirculoConfianza({
+          message: confianzaMessage,
+          isLocal: Boolean(session.user.islocal),
+        });
+        return;
+      }
+      navigate(target, { replace: true });
+    } catch (cause) {
+      const message = cause instanceof Error ? cause.message : 'No fue posible crear la cuenta.';
+      if (message.trim() === REGISTRATION_OUTSIDE_ZONE_MESSAGE) {
+        setPendingOutsideZone(payload);
+        setOutsideZoneOpen(true);
+        return;
+      }
+      showToast(message, 'error');
+      if (message.trim() === PHONE_ALREADY_EXISTS_MESSAGE) {
+        setPhoneErrorMessage(PHONE_ALREADY_EXISTS_MESSAGE);
+        setErrors(current => ({ ...current, phone: true }));
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const confirmOutsideZoneRegistration = async () => {
+    const payload = pendingOutsideZone;
+    if (!payload || submitting) return;
+    setOutsideZoneOpen(false);
+    setPendingOutsideZone(null);
+    await sendRegistration({ ...payload, confirm_outside_zone: true });
+  };
+
+  const cancelOutsideZoneRegistration = () => {
+    if (submitting) return;
+    setOutsideZoneOpen(false);
+    setPendingOutsideZone(null);
+  };
+
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!isLastStep) {
@@ -372,32 +461,7 @@ export default function RegistroPage() {
       referral_email: referralEmail && referralEmail !== email.trim().toLowerCase() ? referralEmail : undefined,
     };
 
-    setSubmitting(true);
-    try {
-      const session = await registroService.register(payload);
-      playLienzoSound();
-      const requiresValidation = session.user.requires_email_validation ?? IsDobleOptIn;
-      const target = requiresValidation ? '/login' : '/app/home';
-      const confianzaMessage = session.circulo_confianza_message?.trim();
-      if (confianzaMessage) {
-        pendingRedirectRef.current = target;
-        setCirculoConfianza({
-          message: confianzaMessage,
-          isLocal: Boolean(session.user.islocal),
-        });
-        return;
-      }
-      navigate(target, { replace: true });
-    } catch (cause) {
-      const message = cause instanceof Error ? cause.message : 'No fue posible crear la cuenta.';
-      showToast(message, 'error');
-      if (message.trim() === PHONE_ALREADY_EXISTS_MESSAGE) {
-        setPhoneErrorMessage(PHONE_ALREADY_EXISTS_MESSAGE);
-        setErrors(current => ({ ...current, phone: true }));
-      }
-    } finally {
-      setSubmitting(false);
-    }
+    await sendRegistration(payload);
   };
 
   const continueAfterCirculoConfianza = () => {
@@ -416,6 +480,37 @@ export default function RegistroPage() {
     setAddressModalOpen(false);
     window.setTimeout(() => document.getElementById('addressValidate')?.focus(), 0);
   };
+
+  if (policyLoading) {
+    return (
+      <>
+        <RegistroThemeToggle onExit={() => navigate('/login')} />
+        <RegistroPolicyNotice variant="loading" />
+      </>
+    );
+  }
+
+  if (policyError) {
+    return (
+      <>
+        <RegistroThemeToggle onExit={() => navigate('/login')} />
+        <RegistroPolicyNotice
+          variant="error"
+          message={policyError}
+          onRetry={() => setPolicyReloadKey(current => current + 1)}
+        />
+      </>
+    );
+  }
+
+  if (registrationPolicy?.is_guest && !referralEmail) {
+    return (
+      <>
+        <RegistroThemeToggle onExit={() => navigate('/login')} />
+        <RegistroPolicyNotice variant="invitation-required" />
+      </>
+    );
+  }
 
   if (!context) {
     return (
@@ -893,6 +988,13 @@ export default function RegistroPage() {
         message={circuloConfianza?.message ?? ''}
         isLocal={Boolean(circuloConfianza?.isLocal)}
         onContinue={continueAfterCirculoConfianza}
+      />
+
+      <RegistroFueraZonaModal
+        open={outsideZoneOpen}
+        submitting={submitting}
+        onCancel={cancelOutsideZoneRegistration}
+        onConfirm={() => void confirmOutsideZoneRegistration()}
       />
 
       {addressModalOpen && (
