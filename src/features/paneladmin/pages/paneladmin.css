@@ -455,6 +455,7 @@ html[data-theme="light"] .panel-admin-page .admin-charges-grid-detail {
 .panel-admin-page .admin-charges-detail-body {
     display: grid;
     gap: 18px;
+    min-width: 0;
 }
 
 .panel-admin-page .admin-charges-shipment-card {
@@ -588,6 +589,74 @@ html[data-theme="light"] .panel-admin-page .admin-charges-info-grid tr:nth-child
 
 .panel-admin-page .admin-charges-detail-table {
     min-width: 1120px;
+}
+.panel-admin-page .admin-charges-detail-table.admin-charges-detail-table-pivot {
+    min-width: calc(170px + var(--charge-pivot-cols, 1) * 220px);
+    table-layout: fixed;
+}
+.panel-admin-page .admin-charges-detail-table-pivot thead th {
+    padding: 8px 10px;
+    border: 1px solid rgba(148, 163, 184, 0.14);
+    background: rgba(99, 102, 241, 0.12);
+    color: var(--text-muted);
+    font-size: 0.64rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-align: left;
+    text-transform: uppercase;
+    vertical-align: top;
+    white-space: normal;
+}
+.panel-admin-page .admin-charges-detail-table-pivot thead th:first-child,
+.panel-admin-page .admin-charges-detail-table-pivot tbody th {
+    width: 170px;
+}
+.panel-admin-page .admin-charges-detail-table-pivot tbody th {
+    padding: 8px 10px;
+    border: 1px solid rgba(148, 163, 184, 0.14);
+    background: rgba(255, 255, 255, 0.02);
+    color: var(--text-muted);
+    font-size: 0.64rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    line-height: 1.35;
+    text-align: left;
+    text-transform: uppercase;
+    vertical-align: top;
+    white-space: normal;
+}
+.panel-admin-page .admin-charges-detail-table-pivot tbody td,
+.panel-admin-page .admin-charges-detail-table-pivot tbody td:last-child {
+    padding: 8px 10px;
+    border: 1px solid rgba(148, 163, 184, 0.14);
+    color: var(--text);
+    font-size: 0.78rem;
+    line-height: 1.4;
+    text-align: left;
+    vertical-align: top;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+.panel-admin-page .admin-charges-pivot-sub {
+    display: block;
+    margin-top: 3px;
+    color: var(--text-muted);
+    font-size: 0.62rem;
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
+    white-space: normal;
+}
+html[data-theme="light"] .panel-admin-page .admin-charges-detail-table-pivot thead th,
+html[data-theme="light"] .panel-admin-page .admin-charges-detail-table-pivot tbody th,
+html[data-theme="light"] .panel-admin-page .admin-charges-detail-table-pivot tbody td {
+    border-color: rgba(15, 23, 42, 0.12);
+}
+html[data-theme="light"] .panel-admin-page .admin-charges-detail-table-pivot thead th {
+    background: rgba(99, 102, 241, 0.06);
+}
+html[data-theme="light"] .panel-admin-page .admin-charges-detail-table-pivot tbody th {
+    background: rgba(15, 23, 42, 0.025);
 }
 .panel-admin-page .admin-charges-info-table-wrap-pivot {
     overflow-x: visible;
@@ -734,6 +803,7 @@ html[data-theme="light"] .panel-admin-page .admin-charges-info-grid-pivot tbody 
 .panel-admin-page .admin-charges-inline-detail {
     display: grid;
     gap: 16px;
+    min-width: 0;
     padding: 16px 18px 20px;
     border-left: 3px solid #6366f1;
     background: rgba(10, 14, 39, 0.35);
@@ -800,6 +870,27 @@ html[data-theme="light"] .panel-admin-page .admin-charges-inline-detail {
 
     .panel-admin-page .admin-charges-info-grid {
         min-width: 540px;
+    }
+
+    .panel-admin-page .admin-charges-detail-table.admin-charges-detail-table-pivot {
+        min-width: calc(96px + var(--charge-pivot-cols, 1) * 140px);
+    }
+
+    .panel-admin-page .admin-charges-detail-table-pivot thead th,
+    .panel-admin-page .admin-charges-detail-table-pivot tbody th,
+    .panel-admin-page .admin-charges-detail-table-pivot tbody td,
+    .panel-admin-page .admin-charges-detail-table-pivot tbody td:last-child {
+        padding: 6px 7px;
+        font-size: 0.68rem;
+    }
+
+    .panel-admin-page .admin-charges-detail-table-pivot thead th:first-child,
+    .panel-admin-page .admin-charges-detail-table-pivot tbody th {
+        width: 96px;
+    }
+
+    .panel-admin-page .admin-charges-pivot-sub {
+        font-size: 0.58rem;
     }
 
     .panel-admin-page .admin-charges-shipment-head {
