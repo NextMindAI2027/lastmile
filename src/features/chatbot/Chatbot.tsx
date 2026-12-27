@@ -29,21 +29,27 @@ export default function Chatbot() {
   const [error, setError] = useState<string | null>(null);
   const counterRef = useRef(0);
   const requestIdRef = useRef(0);
+  const previousContextKeyRef = useRef<string | null>(null);
   const messagesRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
 
   const contextKey = context?.key ?? null;
-  const contextLabel = context?.label ?? '';
 
   useEffect(() => {
-    if (!contextKey || !contextLabel) return;
+    if (!contextKey) return;
+    const previousContextKey = previousContextKeyRef.current;
+    previousContextKeyRef.current = contextKey;
     requestIdRef.current += 1;
-    setMessages([introMessage()]);
+    if (previousContextKey === null) {
+      setMessages([introMessage()]);
+    } else if (previousContextKey !== contextKey) {
+      setMessages([]);
+    }
     setInput('');
     setError(null);
     setSending(false);
-  }, [contextKey, contextLabel]);
+  }, [contextKey]);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -108,7 +114,7 @@ export default function Chatbot() {
           {
             id: nextId('assistant'),
             role: 'assistant',
-            text: 'No encontré una respuesta guardada para este contexto. Puedes intentar con una de estas preguntas configuradas:',
+            text: 'No encontré una respuesta, intente con otra pregunta.',
             related: result.related_questions,
           },
         ]);

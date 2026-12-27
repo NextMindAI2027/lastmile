@@ -130,7 +130,7 @@ Documentación de implementación y operación del chatbot contextual agregado e
    - Botón flotante inferior derecho con el texto `Asistente`.
    - Modal accesible con título, etiqueta de contexto, historial, preguntas relacionadas y área de texto (`textarea`) para la pregunta.
    - Se renderiza solo si hay sesión y contexto activo.
-   - Al cambiar el contexto reinicia la conversación y muestra el saludo `Hola. Soy el asistente AI de Envío Fácil`.
+   - Al abrir por primera vez muestra el saludo `Hola. Soy el asistente AI de Envío Fácil`; al cambiar a un contexto distinto reinicia la conversación y la deja vacía.
    - Usa `createPortal` sobre `document.body`, cierre con `Escape` o clic en el fondo.
    - Usa `requestIdRef` para ignorar respuestas asíncronas de una consulta anterior cuando el contexto cambia.
    - Cuando `source` es `none`, muestra las preguntas relacionadas configuradas como botones.
