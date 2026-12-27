@@ -12,11 +12,11 @@ type ChatMessage = {
   related?: ChatbotRelatedQuestion[];
 };
 
-function introMessage(label: string): ChatMessage {
+function introMessage(): ChatMessage {
   return {
     id: 'intro',
     role: 'assistant',
-    text: `Hola. Soy el asistente AI de Envío Fácil. Estoy limitado al contexto «${label}». Responderé primero con las preguntas y respuestas configuradas para esta ubicación.`,
+    text: 'Hola. Soy el asistente AI de Envío Fácil',
   };
 }
 
@@ -30,7 +30,7 @@ export default function Chatbot() {
   const counterRef = useRef(0);
   const requestIdRef = useRef(0);
   const messagesRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
 
   const contextKey = context?.key ?? null;
@@ -39,7 +39,7 @@ export default function Chatbot() {
   useEffect(() => {
     if (!contextKey || !contextLabel) return;
     requestIdRef.current += 1;
-    setMessages([introMessage(contextLabel)]);
+    setMessages([introMessage()]);
     setInput('');
     setError(null);
     setSending(false);
@@ -130,7 +130,7 @@ export default function Chatbot() {
     void sendPrompt(input);
   };
 
-  const handleInputKeyDown = (event: ReactKeyboardEvent<HTMLInputElement>) => {
+  const handleInputKeyDown = (event: ReactKeyboardEvent<HTMLTextAreaElement>) => {
     if (event.key === 'Enter' && !event.shiftKey) {
       event.preventDefault();
       void sendPrompt(input);
@@ -142,11 +142,10 @@ export default function Chatbot() {
       <button
         type="button"
         className="chatbot-fab"
-        aria-label={`Abrir chatbot AI de ${context.label}`}
-        title={`Abrir chatbot AI · ${context.label}`}
+        aria-label={`Abrir asistente de ${context.label}`}
+        title={`Abrir asistente · ${context.label}`}
         onClick={() => setOpen(true)}
       >
-        <span className="chatbot-fab-badge">AI</span>
         <span className="chatbot-fab-text">Asistente</span>
       </button>
 
@@ -184,11 +183,6 @@ export default function Chatbot() {
                   </svg>
                 </button>
               </header>
-
-              <div className="chatbot-context-bar" aria-label="Contexto activo del chatbot">
-                <span>Contexto activo</span>
-                <code>{context.key}</code>
-              </div>
 
               <div ref={messagesRef} className="chatbot-messages" role="log" aria-live="polite" aria-atomic="false">
                 {messages.map(message => (
@@ -230,11 +224,11 @@ export default function Chatbot() {
 
               <form className="chatbot-form" onSubmit={handleSubmit}>
                 <label className="chatbot-sr-only" htmlFor="chatbotPrompt">Escribe tu pregunta</label>
-                <input
+                <textarea
                   ref={inputRef}
                   id="chatbotPrompt"
                   className="chatbot-input"
-                  type="text"
+                  rows={2}
                   value={input}
                   onChange={event => setInput(event.target.value)}
                   onKeyDown={handleInputKeyDown}
@@ -251,9 +245,6 @@ export default function Chatbot() {
                   Enviar
                 </button>
               </form>
-              <p className="chatbot-foot">
-                Las respuestas provienen de las preguntas y respuestas configuradas para este contexto.
-              </p>
             </div>
           </div>,
           document.body,

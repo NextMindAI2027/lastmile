@@ -127,10 +127,10 @@ Documentación de implementación y operación del chatbot contextual agregado e
 ### 3.7 Componentes del chatbot
 
 1. `Chatbot.tsx`:
-   - Botón flotante inferior derecho con distintivo `AI`.
-   - Modal accesible con título, etiqueta de contexto, clave de contexto, historial, preguntas relacionadas y campo de texto.
+   - Botón flotante inferior derecho con el texto `Asistente`.
+   - Modal accesible con título, etiqueta de contexto, historial, preguntas relacionadas y área de texto (`textarea`) para la pregunta.
    - Se renderiza solo si hay sesión y contexto activo.
-   - Al cambiar el contexto reinicia la conversación y muestra un mensaje introductorio con la etiqueta del contexto.
+   - Al cambiar el contexto reinicia la conversación y muestra el saludo `Hola. Soy el asistente AI de Envío Fácil`.
    - Usa `createPortal` sobre `document.body`, cierre con `Escape` o clic en el fondo.
    - Usa `requestIdRef` para ignorar respuestas asíncronas de una consulta anterior cuando el contexto cambia.
    - Cuando `source` es `none`, muestra las preguntas relacionadas configuradas como botones.
