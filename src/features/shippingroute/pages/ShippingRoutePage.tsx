@@ -27,6 +27,8 @@ import { PHONE_VALIDATION_MESSAGE, isValidPhone, sanitizePhoneInput } from '../.
 import { formatCop, formatCopInput, parseCopInput, splitCopAmount } from '../../../utils/currency';
 import FloatingField from '../../../shared/components/FloatingField';
 import { playLienzoSound } from '../../../shared/audio/lienzoSound';
+import { getCreationStepContext } from '../../chatbot/context';
+import { useRegisterChatbotContext } from '../../chatbot/useChatbotContext';
 import './shippingroute.css';
 
 const STEPS = [
@@ -123,6 +125,9 @@ export default function ShippingRoutePage() {
   const packageUploadRef = useRef<UploadFilesHandle>(null);
   const packageSequenceRef = useRef(0);
   const [step, setStep] = useState(1);
+  useRegisterChatbotContext(
+    canCreateRoutes ? getCreationStepContext('multi_package', step) : null,
+  );
   const [sender, setSender] = useState({
     contact: '',
     phone: '',

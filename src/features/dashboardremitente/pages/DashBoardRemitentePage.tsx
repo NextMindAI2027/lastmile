@@ -28,6 +28,8 @@ import {
   type SenderSortKey,
   type SenderViewMode,
 } from '../models/dashboardremitente.model';
+import DashboardChatbotTools from '../../chatbot/DashboardChatbotTools';
+import { DASHBOARD_CHATBOT_CONTEXTS } from '../../chatbot/context';
 import './dashboard-remitente.css';
 
 type Props = { embedded?: boolean };
@@ -614,6 +616,7 @@ export default function DashBoardRemitentePage({ embedded = false }: Props) {
               <div className="section-title" style={{ marginBottom: 0 }}>
                 <span className="icon">📦</span>
                 <span>Mis Paquetes Activos</span>
+                <DashboardChatbotTools context={DASHBOARD_CHATBOT_CONTEXTS.remitente} />
               </div>
 
               <div className="filter-tabs" id="senderFilterTabs">

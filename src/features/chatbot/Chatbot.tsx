@@ -1,0 +1,263 @@
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { createPortal } from 'react-dom';
+import { askChatbot, getSession, type ChatbotRelatedQuestion } from '../../services/auth';
+import { useActiveChatbotContext } from './useChatbotContext';
+import './chatbot.css';
+
+type ChatMessage = {
+  id: string;
+  role: 'assistant' | 'user';
+  text: string;
+  meta?: string;
+  related?: ChatbotRelatedQuestion[];
+};
+
+function introMessage(label: string): ChatMessage {
+  return {
+    id: 'intro',
+    role: 'assistant',
+    text: `Hola. Soy el asistente AI de Envío Fácil. Estoy limitado al contexto «${label}». Responderé primero con las preguntas y respuestas configuradas para esta ubicación.`,
+  };
+}
+
+export default function Chatbot() {
+  const context = useActiveChatbotContext();
+  const [open, setOpen] = useState(false);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [input, setInput] = useState('');
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const counterRef = useRef(0);
+  const requestIdRef = useRef(0);
+  const messagesRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+
+  const contextKey = context?.key ?? null;
+  const contextLabel = context?.label ?? '';
+
+  useEffect(() => {
+    if (!contextKey || !contextLabel) return;
+    requestIdRef.current += 1;
+    setMessages([introMessage(contextLabel)]);
+    setInput('');
+    setError(null);
+    setSending(false);
+  }, [contextKey, contextLabel]);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setOpen(false);
+      }
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    const timer = window.setTimeout(() => inputRef.current?.focus(), 0);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    const node = messagesRef.current;
+    if (node) node.scrollTop = node.scrollHeight;
+  }, [messages, sending, open]);
+
+  if (!context) return null;
+
+  const session = getSession();
+  if (!session) return null;
+
+  const nextId = (prefix: string) => {
+    counterRef.current += 1;
+    return `${prefix}-${counterRef.current}`;
+  };
+
+  const sendPrompt = async (rawPrompt: string) => {
+    const prompt = rawPrompt.trim();
+    if (!prompt || sending) return;
+    setInput('');
+    setError(null);
+    setMessages(previous => [...previous, { id: nextId('user'), role: 'user', text: prompt }]);
+    setSending(true);
+    const requestId = ++requestIdRef.current;
+    try {
+      const result = await askChatbot(session, {
+        context_key: context.key,
+        prompt,
+        fallback_context_keys: context.fallbackKeys ?? [],
+      });
+      if (requestId !== requestIdRef.current) return;
+      if (result.source === 'qa' && result.answer) {
+        setMessages(previous => [
+          ...previous,
+          {
+            id: nextId('assistant'),
+            role: 'assistant',
+            text: result.answer ?? '',
+            meta: result.matched_question ? `Coincide con: ${result.matched_question}` : undefined,
+          },
+        ]);
+      } else {
+        setMessages(previous => [
+          ...previous,
+          {
+            id: nextId('assistant'),
+            role: 'assistant',
+            text: 'No encontré una respuesta guardada para este contexto. Puedes intentar con una de estas preguntas configuradas:',
+            related: result.related_questions,
+          },
+        ]);
+      }
+    } catch (caught) {
+      if (requestId !== requestIdRef.current) return;
+      setError(
+        caught instanceof Error
+          ? caught.message
+          : 'No fue posible consultar el chatbot en este momento.',
+      );
+    } finally {
+      if (requestId === requestIdRef.current) setSending(false);
+    }
+  };
+
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    void sendPrompt(input);
+  };
+
+  const handleInputKeyDown = (event: ReactKeyboardEvent<HTMLInputElement>) => {
+    if (event.key === 'Enter' && !event.shiftKey) {
+      event.preventDefault();
+      void sendPrompt(input);
+    }
+  };
+
+  return (
+    <>
+      <button
+        type="button"
+        className="chatbot-fab"
+        aria-label={`Abrir chatbot AI de ${context.label}`}
+        title={`Abrir chatbot AI · ${context.label}`}
+        onClick={() => setOpen(true)}
+      >
+        <span className="chatbot-fab-badge">AI</span>
+        <span className="chatbot-fab-text">Asistente</span>
+      </button>
+
+      {open &&
+        createPortal(
+          <div
+            className="chatbot-overlay"
+            onMouseDown={event => {
+              if (event.target === event.currentTarget) setOpen(false);
+            }}
+          >
+            <div
+              ref={dialogRef}
+              className="chatbot-modal"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="chatbotTitle"
+              aria-describedby="chatbotContextLabel"
+            >
+              <header className="chatbot-head">
+                <div className="chatbot-avatar" aria-hidden="true">AI</div>
+                <div className="chatbot-heading">
+                  <span className="chatbot-eyebrow">Asistente contextual</span>
+                  <h3 id="chatbotTitle">Chatbot Envío Fácil</h3>
+                  <p id="chatbotContextLabel">{context.label}</p>
+                </div>
+                <button
+                  type="button"
+                  className="chatbot-close"
+                  aria-label="Cerrar chatbot"
+                  onClick={() => setOpen(false)}
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M18 6 6 18M6 6l12 12" />
+                  </svg>
+                </button>
+              </header>
+
+              <div className="chatbot-context-bar" aria-label="Contexto activo del chatbot">
+                <span>Contexto activo</span>
+                <code>{context.key}</code>
+              </div>
+
+              <div ref={messagesRef} className="chatbot-messages" role="log" aria-live="polite" aria-atomic="false">
+                {messages.map(message => (
+                  <div key={message.id} className={`chatbot-msg chatbot-msg-${message.role}`}>
+                    <div className="chatbot-msg-bubble">
+                      <span>{message.text}</span>
+                      {message.meta && <small className="chatbot-msg-meta">{message.meta}</small>}
+                    </div>
+                    {message.related && message.related.length > 0 && (
+                      <div className="chatbot-related" aria-label="Preguntas relacionadas">
+                        {message.related.map(item => (
+                          <button
+                            key={item.id}
+                            type="button"
+                            className="chatbot-related-item"
+                            onClick={() => void sendPrompt(item.question)}
+                          >
+                            {item.question}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                ))}
+                {sending && (
+                  <div className="chatbot-msg chatbot-msg-assistant" aria-live="polite">
+                    <div className="chatbot-msg-bubble chatbot-typing">
+                      <span />
+                      <span />
+                      <span />
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {error && (
+                <div className="chatbot-error" role="alert">{error}</div>
+              )}
+
+              <form className="chatbot-form" onSubmit={handleSubmit}>
+                <label className="chatbot-sr-only" htmlFor="chatbotPrompt">Escribe tu pregunta</label>
+                <input
+                  ref={inputRef}
+                  id="chatbotPrompt"
+                  className="chatbot-input"
+                  type="text"
+                  value={input}
+                  onChange={event => setInput(event.target.value)}
+                  onKeyDown={handleInputKeyDown}
+                  placeholder="Escribe tu pregunta para este contexto..."
+                  autoComplete="off"
+                  maxLength={1000}
+                  disabled={sending}
+                />
+                <button
+                  type="submit"
+                  className="chatbot-send"
+                  disabled={sending || !input.trim()}
+                >
+                  Enviar
+                </button>
+              </form>
+              <p className="chatbot-foot">
+                Las respuestas provienen de las preguntas y respuestas configuradas para este contexto.
+              </p>
+            </div>
+          </div>,
+          document.body,
+        )}
+    </>
+  );
+}

@@ -503,5 +503,6 @@ export * from './charges';
 export * from './adminSettings';
 export * from './shippingRoutes';
 export * from './support';
+export * from './chatbot';
 export * from './userRates';
 export * from './geo';

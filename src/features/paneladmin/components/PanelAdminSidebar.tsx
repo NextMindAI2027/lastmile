@@ -237,6 +237,21 @@ export default function PanelAdminSidebar({
             <PanelAdminIcon name="config" />
             <span className="nav-label">Configuración</span>
           </div>
+          <div className="nav-subitem chatbot-help-group" aria-label="Ayuda">
+            <span className="nav-subitem-marker">↳</span>
+            <span className="nav-label">Ayuda</span>
+          </div>
+          <div
+            className={`${navSubitemClass('chatbot')} chatbot-help-leaf`}
+            data-nav="chatbot"
+            role="button"
+            tabIndex={0}
+            onClick={() => onNavigate('chatbot')}
+            onKeyDown={activateOnKey(() => onNavigate('chatbot'))}
+          >
+            <PanelAdminIcon name="chatbot" />
+            <span className="nav-label">Proceso de Envío</span>
+          </div>
           <div
             className="nav-item"
             data-nav="rate-management"

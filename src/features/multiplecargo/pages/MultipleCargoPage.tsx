@@ -30,6 +30,8 @@ import { PHONE_VALIDATION_MESSAGE, isValidPhone, sanitizePhoneInput } from '../.
 import { formatCop, formatCopInput, parseCopInput, splitCopAmount } from '../../../utils/currency';
 import FloatingField from '../../../shared/components/FloatingField';
 import { playLienzoSound } from '../../../shared/audio/lienzoSound';
+import { getCreationStepContext } from '../../chatbot/context';
+import { useRegisterChatbotContext } from '../../chatbot/useChatbotContext';
 import '../../shippingroute/pages/shippingroute.css';
 
 const STEPS = [
@@ -265,6 +267,9 @@ export default function MultipleCargoPage() {
   const packageUploadRef = useRef<UploadFilesHandle>(null);
   const packageSequenceRef = useRef(0);
   const [step, setStep] = useState(1);
+  useRegisterChatbotContext(
+    canCreateRoutes ? getCreationStepContext('cargo_multiple', step) : null,
+  );
   const [sender, setSender] = useState({
     contact: '',
     phone: '',

@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import './process.css';
 
-type ProcessActor = 'Remitente' | 'Transportista' | 'Receptor' | 'Administrador' | 'Sistema';
-type ProcessTone =
+export type ProcessActor = 'Remitente' | 'Transportista' | 'Receptor' | 'Administrador' | 'Sistema';
+export type ProcessTone =
   | 'start'
   | 'pickup'
   | 'transit'
@@ -13,7 +13,7 @@ type ProcessTone =
   | 'danger'
   | 'muted';
 
-type ProcessTransition = {
+export type ProcessTransition = {
   to: string;
   toLabel: string;
   via: string;
@@ -23,7 +23,7 @@ type ProcessTransition = {
   functionality: string[];
 };
 
-type ProcessStep = {
+export type ProcessStep = {
   code: string;
   label: string;
   tone: ProcessTone;
@@ -34,12 +34,12 @@ type ProcessStep = {
   functions?: string[];
 };
 
-type ShipmentCreationStep = {
+export type ShipmentCreationStep = {
   title: string;
   detail: string;
 };
 
-type ShipmentTypeOption = {
+export type ShipmentTypeOption = {
   id: string;
   title: string;
   short: string;
@@ -52,7 +52,7 @@ type ShipmentTypeOption = {
   publishFeatures: string[];
 };
 
-const SHIPMENT_TYPES: ShipmentTypeOption[] = [
+export const SHIPMENT_TYPES: ShipmentTypeOption[] = [
   {
     id: 'single_package',
     title: 'Paquetería un paquete',
@@ -127,7 +127,7 @@ const SHIPMENT_TYPES: ShipmentTypeOption[] = [
   },
 ];
 
-const MAIN_STEPS: ProcessStep[] = [
+export const MAIN_STEPS: ProcessStep[] = [
   {
     code: 'EN_PUJA',
     label: 'En puja',
@@ -229,7 +229,7 @@ const MAIN_STEPS: ProcessStep[] = [
   },
 ];
 
-const ALTERNATE_STEPS: ProcessStep[] = [
+export const ALTERNATE_STEPS: ProcessStep[] = [
   {
     code: 'DEVOLUCION',
     label: 'Devolución',

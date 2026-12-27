@@ -9,6 +9,8 @@ from app.admin.router import router as admin_router
 from app.auth.bootstrap import ensure_admin_user
 from app.auth.router import router as auth_router
 from app.chat.router import router as chat_router
+from app.chatbot.router import admin_router as chatbot_admin_router
+from app.chatbot.router import router as chatbot_router
 from app.commissions.router import admin_router as commissions_admin_router
 from app.commissions.router import router as commissions_router
 from app.core.config import settings
@@ -143,6 +145,8 @@ def create_app() -> FastAPI:
     application.include_router(geo_router, prefix=settings.api_v1_prefix)
     application.include_router(ratings_router, prefix=settings.api_v1_prefix)
     application.include_router(chat_router, prefix=settings.api_v1_prefix)
+    application.include_router(chatbot_router, prefix=settings.api_v1_prefix)
+    application.include_router(chatbot_admin_router, prefix=settings.api_v1_prefix)
     application.include_router(incidents_router, prefix=settings.api_v1_prefix)
     application.include_router(incident_support_router, prefix=settings.api_v1_prefix)
     application.include_router(admin_router, prefix=settings.api_v1_prefix)

@@ -55,6 +55,8 @@ import {
   uniqueRecipients,
   uniqueStatuses,
 } from '../utils/dashboardtransportista.helpers';
+import DashboardChatbotTools from '../../chatbot/DashboardChatbotTools';
+import { DASHBOARD_CHATBOT_CONTEXTS } from '../../chatbot/context';
 import './dashboard-transportista.css';
 
 type Props = { embedded?: boolean };
@@ -1471,6 +1473,7 @@ export default function DashBoardTransportistaPage({ embedded = false }: Props) 
                   <div className="section-title" style={{ marginBottom: 0 }}>
                     <span className="icon">💰</span>
                     <span>Mis Pujas</span>
+                    <DashboardChatbotTools context={DASHBOARD_CHATBOT_CONTEXTS.transportista} />
                   </div>
 
                   <div className="filter-group">
@@ -1597,6 +1600,7 @@ export default function DashBoardTransportistaPage({ embedded = false }: Props) 
                   <div className="section-title" style={{ marginBottom: 0 }}>
                     <span className="icon">📦</span>
                     <span>Envíos Disponibles</span>
+                    <DashboardChatbotTools context={DASHBOARD_CHATBOT_CONTEXTS.transportista} />
                   </div>
                   <div className="filter-group" id="transportistaFilterGroup">
                     <div className="filter-select-wrap">

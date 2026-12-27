@@ -33,6 +33,8 @@ import {
   receptorSortValue,
   receptorStatusMeta,
 } from '../utils/receptorShipments';
+import DashboardChatbotTools from '../../chatbot/DashboardChatbotTools';
+import { DASHBOARD_CHATBOT_CONTEXTS } from '../../chatbot/context';
 import './dashboardreceptor.css';
 
 type Props = { embedded?: boolean };
@@ -593,6 +595,7 @@ export default function DashBoardReceptorPage({ embedded = false }: Props) {
               <div className="section-title receptor-list-title">
                 <span className="icon">📦</span>
                 <span id="receptorPackagesTitle">ENVIOS PENDIENTES POR RECIBIR</span>
+                <DashboardChatbotTools context={DASHBOARD_CHATBOT_CONTEXTS.receptor} />
               </div>
               <div className="receptor-filter-group">
                 <label className="receptor-filter-label" htmlFor="receptorCarrierFilter">Transportador</label>

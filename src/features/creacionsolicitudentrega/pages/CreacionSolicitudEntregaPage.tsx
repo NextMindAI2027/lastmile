@@ -42,6 +42,8 @@ import {
 } from '../../../services/auth';
 import { isValidPhone, sanitizePhoneInput } from '../../../utils/phone';
 import { playLienzoSound } from '../../../shared/audio/lienzoSound';
+import { getCreationPublishContext, getCreationStepContext } from '../../chatbot/context';
+import { useRegisterChatbotContext } from '../../chatbot/useChatbotContext';
 import './creacion-solicitud-entrega.css';
 
 export type ShipmentRequestVariant = 'paquete' | 'carga';
@@ -388,6 +390,13 @@ export default function CreacionSolicitudEntregaPage({
     payload: ShipmentCreatePayload;
     attachments: ShipmentAttachmentUpload[];
   } | null>(null);
+
+  const chatbotCreationType = variant === 'carga' ? 'cargo_single' : 'single_package';
+  useRegisterChatbotContext(
+    confirmationOpen
+      ? getCreationPublishContext(chatbotCreationType)
+      : getCreationStepContext(chatbotCreationType, currentStep),
+  );
 
   const isCargo = variant === 'carga';
   const packageSingular = isCargo ? 'la carga' : 'el paquete';

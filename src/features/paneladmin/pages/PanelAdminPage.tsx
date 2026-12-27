@@ -22,6 +22,7 @@ import MetricsPage from '../../metricas/pages/MetricsPage';
 import MetricasEstandarPage from '../../metricas/pages/MetricasEstandarPage';
 import ShippingRouteListPage from '../../shippingroute/pages/ShippingRouteListPage';
 import { APP_VERSION } from '../../../utils/version';
+import AdminChatbotView from '../components/AdminChatbotView';
 import AdminBlockedCarriersView from '../components/AdminBlockedCarriersView';
 import AdminChargesView from '../components/AdminChargesView';
 import AdminDashboardView from '../components/AdminDashboardView';
@@ -810,16 +811,18 @@ function PanelAdminContent({ session, embedded }: { session: AuthSession; embedd
               <h1 id="adminPageTitle">{meta.title}</h1>
               <p id="adminPageSubtitle">{meta.subtitle}</p>
             </div>
-            <div className="page-actions">
-              <button className="btn btn-ghost" id="refreshBtn" type="button" onClick={() => void refreshDashboard()}>
-                <PanelAdminIcon name="refresh" className={refreshing ? 'is-spinning' : undefined} />
-                <span>Actualizar</span>
-              </button>
-              <button className="btn btn-primary" id="exportBtn" type="button" onClick={exportCurrentView}>
-                <PanelAdminIcon name="export" />
-                <span>Exportar</span>
-              </button>
-            </div>
+            {view !== 'chatbot' && (
+              <div className="page-actions">
+                <button className="btn btn-ghost" id="refreshBtn" type="button" onClick={() => void refreshDashboard()}>
+                  <PanelAdminIcon name="refresh" className={refreshing ? 'is-spinning' : undefined} />
+                  <span>Actualizar</span>
+                </button>
+                <button className="btn btn-primary" id="exportBtn" type="button" onClick={exportCurrentView}>
+                  <PanelAdminIcon name="export" />
+                  <span>Exportar</span>
+                </button>
+              </div>
+            )}
           </div>
 
           <section className="admin-view" data-admin-view="dashboard" hidden={view !== 'dashboard'}>
@@ -976,6 +979,12 @@ function PanelAdminContent({ session, embedded }: { session: AuthSession; embedd
           <section className="admin-view" data-admin-view="settings" hidden={view !== 'settings'}>
             {view === 'settings' && (
               <AdminSettingsView session={session} onNotify={showToast} />
+            )}
+          </section>
+
+          <section className="admin-view" data-admin-view="chatbot" hidden={view !== 'chatbot'}>
+            {view === 'chatbot' && (
+              <AdminChatbotView session={session} />
             )}
           </section>
         </main>

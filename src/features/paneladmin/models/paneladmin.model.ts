@@ -22,7 +22,8 @@ export type PanelAdminView =
   | 'transactions'
   | 'nodes'
   | 'version-history'
-  | 'settings';
+  | 'settings'
+  | 'chatbot';
 
 /** Destinos del menú lateral; algunos redirigen fuera del panel. */
 export type PanelAdminNavTarget = PanelAdminView | 'config' | 'rate-management';
