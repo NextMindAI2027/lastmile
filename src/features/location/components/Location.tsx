@@ -252,6 +252,13 @@ export default function Location({ open, targetLabel, initialValue, onClose, onA
     direccionCursorRef.current = { start: result.cursor, end: result.cursor };
     resetValidated();
     setInsertedAbbr(abbr);
+    setHelpOpen(false);
+    window.requestAnimationFrame(() => {
+      const input = direccionInputRef.current;
+      if (!input) return;
+      input.focus();
+      input.setSelectionRange(result.cursor, result.cursor);
+    });
   };
 
   const handleDepartmentChange = (value: string) => {
