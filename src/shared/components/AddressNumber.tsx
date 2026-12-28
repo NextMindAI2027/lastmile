@@ -30,7 +30,7 @@ export function formatAddressNumber({ via, plate, complementCode, complementValu
   const normalizedVia = sanitizeAddressNumberPart(via);
   const normalizedPlate = sanitizeAddressNumberPart(plate);
   const normalizedComplement = sanitizeAddressNumberPart(complementValue);
-  const base = `#${normalizedVia}-${normalizedPlate}`;
+  const base = `# ${normalizedVia} - ${normalizedPlate}`;
   if (complementCode && normalizedComplement) {
     return `${base} ${complementCode} ${normalizedComplement}`;
   }
@@ -143,7 +143,7 @@ export default function AddressNumber({ onAccept, onClear, className = '' }: Add
       </div>
 
       <p className="address-number-hint">
-        Formato: # vía - placa complemento (Ej: #15-20 AP 502). Máximo 6 caracteres por campo.
+        Formato: # vía - placa complemento (Ej: # 15 - 20 AP 502). Máximo 6 caracteres por campo.
       </p>
 
       <div className="address-number-actions">
