@@ -64,6 +64,10 @@ const USAGE_LABELS: Record<RegistrationContext['usageType'], string> = {
   personal: 'Personal',
   empresarial: 'Empresarial',
 };
+const ACCOUNT_LABELS: Record<RegistrationContext['accountType'], string> = {
+  freemium: 'Freemium',
+  premium: 'Premium',
+};
 
 function passwordStrength(value: string): number {
   let score = 0;
@@ -543,7 +547,7 @@ export default function RegistroPage() {
             <div className="register-selection-banner" id="registerSelectionBanner">
               <span className="register-selection-kicker">Perfil seleccionado</span>
               <strong id="registerSelectionTitle">{ROLE_LABELS[context.role]} · Uso {USAGE_LABELS[context.usageType]}</strong>
-              <span className="register-selection-city">Ciudad por defecto: Bogotá, Colombia</span>
+              <span className="register-selection-account">Tipo de cuenta: {ACCOUNT_LABELS[context.accountType]}</span>
             </div>
           </div>
 
