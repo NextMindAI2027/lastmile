@@ -9,6 +9,7 @@ import {
   type ChatbotQaEntry,
 } from '../../services/auth';
 import type { ChatbotContext } from './context';
+import HelpIcon from './HelpIcon';
 import './chatbot.css';
 
 type Props = {
@@ -168,9 +169,9 @@ export default function ChatbotQaModal({ session, context, onClose, onChanged }:
         aria-describedby="chatbotQaSubtitle"
       >
         <header className="chatbot-qa-head">
-          <div className="chatbot-qa-head-icon" aria-hidden="true">AI</div>
+          <div className="chatbot-qa-head-icon" aria-hidden="true"><HelpIcon /></div>
           <div className="chatbot-qa-heading">
-            <span className="chatbot-eyebrow">Configuración AI</span>
+            <span className="chatbot-eyebrow">Configuración de ayuda</span>
             <h3 id="chatbotQaTitle">Preguntas y respuestas del contexto</h3>
             <p id="chatbotQaSubtitle">
               Lo que guardes aquí será la primera fuente que consulte el chatbot cuando se active en esta ubicación.

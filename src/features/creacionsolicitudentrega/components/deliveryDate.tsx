@@ -77,6 +77,7 @@ export default function DeliveryDate({ value, error, onChange }: DeliveryDatePro
               className={`form-input${inputError}`}
               id="deliveryDate"
               name="deliveryDate"
+              data-chatbot-control="deliveryDate"
               min={todayInputValue()}
               value={value.date}
               onChange={event => update({ date: event.target.value })}
@@ -92,6 +93,7 @@ export default function DeliveryDate({ value, error, onChange }: DeliveryDatePro
               className={`form-input delivery-time-entry${inputError}`}
               id="deliveryHour"
               name="deliveryHour"
+              data-chatbot-control="deliveryHour"
               inputMode="numeric"
               autoComplete="off"
               maxLength={2}
@@ -112,6 +114,7 @@ export default function DeliveryDate({ value, error, onChange }: DeliveryDatePro
               className={`form-input delivery-time-entry${inputError}`}
               id="deliveryMinute"
               name="deliveryMinute"
+              data-chatbot-control="deliveryMinute"
               inputMode="numeric"
               autoComplete="off"
               maxLength={2}
@@ -131,6 +134,7 @@ export default function DeliveryDate({ value, error, onChange }: DeliveryDatePro
               className={`form-input${inputError}`}
               id="deliveryMeridiem"
               name="deliveryMeridiem"
+              data-chatbot-control="deliveryMeridiem"
               value={value.meridiem}
               onChange={event => update({ meridiem: event.target.value as DeliveryMeridiem })}
               aria-invalid={hasError}

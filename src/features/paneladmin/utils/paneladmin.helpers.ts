@@ -72,7 +72,7 @@ export const VIEW_META: Record<PanelAdminView, PanelAdminViewMeta> = {
   },
   chatbot: {
     title: '🤖 Ayuda · Proceso de Envío',
-    subtitle: 'Preguntas y respuestas del chatbot AI por paso, transición y dashboard',
+    subtitle: 'Preguntas y respuestas del chatbot por paso, transición y dashboard',
   },
 };
 

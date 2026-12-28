@@ -1,7 +1,13 @@
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { askChatbot, getSession, type ChatbotRelatedQuestion } from '../../services/auth';
 import { useActiveChatbotContext } from './useChatbotContext';
+import {
+  getFocusedChatbotControl,
+  subscribeChatbotControlHelp,
+  type ChatbotControlHelp,
+} from './controlHelp';
+import HelpIcon from './HelpIcon';
 import './chatbot.css';
 
 type ChatMessage = {
@@ -16,7 +22,24 @@ function introMessage(): ChatMessage {
   return {
     id: 'intro',
     role: 'assistant',
-    text: 'Hola. Soy el asistente AI de Envío Fácil',
+    text: 'Hola. Soy el asistente de Envío Fácil',
+  };
+}
+
+function controlHelpMessage(control: ChatbotControlHelp, id: string): ChatMessage {
+  const lines = [
+    `Control: ${control.label}`,
+    `Tipo de control: ${control.tipo_control}`,
+    `Tipo de dato: ${control.tipo_dato}`,
+    `Requerido: ${control.requerido ? 'Sí' : 'No'}`,
+  ];
+  if (control.paso) lines.push(`Paso: ${control.paso}`);
+  lines.push(`Utilidad del dato: ${control.Utilidad_Dato_Control}`);
+  return {
+    id,
+    role: 'assistant',
+    text: lines.join('\n'),
+    meta: 'Información del control',
   };
 }
 
@@ -35,6 +58,15 @@ export default function Chatbot() {
   const dialogRef = useRef<HTMLDivElement>(null);
 
   const contextKey = context?.key ?? null;
+
+  const appendControlHelp = useCallback((control: ChatbotControlHelp) => {
+    counterRef.current += 1;
+    const message = controlHelpMessage(control, `control-help-${counterRef.current}`);
+    setOpen(true);
+    setMessages(previous => [...previous, message]);
+  }, []);
+
+  useEffect(() => subscribeChatbotControlHelp(appendControlHelp), [appendControlHelp]);
 
   useEffect(() => {
     if (!contextKey) return;
@@ -148,11 +180,19 @@ export default function Chatbot() {
       <button
         type="button"
         className="chatbot-fab"
-        aria-label={`Abrir asistente de ${context.label}`}
-        title={`Abrir asistente · ${context.label}`}
-        onClick={() => setOpen(true)}
+        aria-label={`Abrir ayuda de ${context.label}`}
+        title={`Abrir ayuda · ${context.label}`}
+        onMouseDown={event => event.preventDefault()}
+        onClick={() => {
+          const focusedControl = getFocusedChatbotControl();
+          if (focusedControl) {
+            appendControlHelp(focusedControl);
+          } else {
+            setOpen(true);
+          }
+        }}
       >
-        <span className="chatbot-fab-text">Asistente</span>
+        <HelpIcon />
       </button>
 
       {open &&
@@ -172,9 +212,9 @@ export default function Chatbot() {
               aria-describedby="chatbotContextLabel"
             >
               <header className="chatbot-head">
-                <div className="chatbot-avatar" aria-hidden="true">AI</div>
+                <div className="chatbot-avatar" aria-hidden="true"><HelpIcon /></div>
                 <div className="chatbot-heading">
-                  <span className="chatbot-eyebrow">Asistente contextual</span>
+                  <span className="chatbot-eyebrow">Ayuda contextual</span>
                   <h3 id="chatbotTitle">Chatbot Envío Fácil</h3>
                   <p id="chatbotContextLabel">{context.label}</p>
                 </div>
@@ -234,7 +274,7 @@ export default function Chatbot() {
                   ref={inputRef}
                   id="chatbotPrompt"
                   className="chatbot-input"
-                  rows={2}
+                  rows={3}
                   value={input}
                   onChange={event => setInput(event.target.value)}
                   onKeyDown={handleInputKeyDown}

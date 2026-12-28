@@ -328,6 +328,7 @@ const UploadFiles = forwardRef<UploadFilesHandle, UploadFilesProps>(function Upl
             </label>
             <select
               id={docTypeFieldId}
+              data-chatbot-control="uploadDocType"
               className={`uf-select${docType ? ' valid' : ''}`}
               value={docType}
               onChange={event => setDocType(event.target.value ? Number(event.target.value) as UploadDocumentTypeId : '')}
@@ -347,6 +348,7 @@ const UploadFiles = forwardRef<UploadFilesHandle, UploadFilesProps>(function Upl
             </label>
             <input
               id={docNumberFieldId}
+              data-chatbot-control="uploadDocNumber"
               className={`uf-input${trimmedNumber ? (trimmedNumber.length >= 3 ? ' valid' : ' invalid') : ''}`}
               type="text"
               value={docNumber}
@@ -364,6 +366,7 @@ const UploadFiles = forwardRef<UploadFilesHandle, UploadFilesProps>(function Upl
           <button
             type="button"
             className={`uf-physical-check${physicalDocument ? ' checked' : ''}`}
+            data-chatbot-control="uploadPhysicalDocument"
             onClick={() => setPhysicalDocument(previous => !previous)}
             aria-pressed={physicalDocument}
             title="El archivo adjunto se envía con documento físico"
@@ -376,7 +379,13 @@ const UploadFiles = forwardRef<UploadFilesHandle, UploadFilesProps>(function Upl
 
         <div className="uf-field">
           <span className="uf-label uf-label-spacer" aria-hidden="true">&nbsp;</span>
-          <button type="button" className="uf-attach-btn" onClick={openFilePicker} disabled={!isFormValid}>
+          <button
+            type="button"
+            className="uf-attach-btn"
+            data-chatbot-control="uploadAttach"
+            onClick={openFilePicker}
+            disabled={!isFormValid}
+          >
             <UploadIcon />
             <span>Adjuntar</span>
           </button>
@@ -479,7 +488,13 @@ const UploadFiles = forwardRef<UploadFilesHandle, UploadFilesProps>(function Upl
                 </div>
               </div>
               <div className="uf-file-actions">
-                <button type="button" className="uf-delete-btn" onClick={() => setDeleteTargetId(document.id)} title="Borrar documento">
+                <button
+                  type="button"
+                  className="uf-delete-btn"
+                  data-chatbot-control="uploadDeleteDocument"
+                  onClick={() => setDeleteTargetId(document.id)}
+                  title="Borrar documento"
+                >
                   <TrashIcon />
                   <span>Borrar</span>
                 </button>

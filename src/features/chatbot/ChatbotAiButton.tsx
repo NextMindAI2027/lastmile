@@ -1,3 +1,5 @@
+import HelpIcon from './HelpIcon';
+
 type Props = {
   onClick: () => void;
   ariaLabel: string;
@@ -21,7 +23,7 @@ export default function ChatbotAiButton({
       aria-label={ariaLabel}
       title={title ?? ariaLabel}
     >
-      <span className="chatbot-ai-btn-mark">AI</span>
+      <span className="chatbot-ai-btn-mark"><HelpIcon /></span>
       {typeof count === 'number' && count > 0 && (
         <span className="chatbot-ai-btn-count">{count}</span>
       )}

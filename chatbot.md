@@ -8,8 +8,8 @@ Documentación de implementación y operación del chatbot contextual agregado e
 - Respuestas basadas únicamente en preguntas y respuestas (Q&A) guardadas para el contexto actual, con un máximo de contextos alternativos de respaldo.
 - Contextos dinámicos según la ruta, el rol, el tipo de envío, el paso de creación, la publicación, el estado del proceso y la transición.
 - Administración en el panel admin dentro de `Configuración -> Ayuda -> Proceso de Envío`.
-- Botones `AI` por estado, transición, paso de creación, publicación y dashboard para abrir el editor de preguntas y respuestas de ese contexto.
-- El editor Q&A y los botones `AI` son solo para administradores. Los usuarios finales ven únicamente el chatbot flotante.
+- Botones de ayuda por estado, transición, paso de creación, publicación y dashboard para abrir el editor de preguntas y respuestas de ese contexto.
+- El editor Q&A y los botones de ayuda son solo para administradores. Los usuarios finales ven únicamente el chatbot flotante.
 - No se integró un proveedor LLM ni credenciales externas: el backend usa coincidencia determinista sobre las Q&A configuradas.
 
 ## 2. Arquitectura
@@ -127,21 +127,22 @@ Documentación de implementación y operación del chatbot contextual agregado e
 ### 3.7 Componentes del chatbot
 
 1. `Chatbot.tsx`:
-   - Botón flotante inferior derecho con el texto `Asistente`.
-   - Modal accesible con título, etiqueta de contexto, historial, preguntas relacionadas y área de texto (`textarea`) para la pregunta.
+   - Botón flotante inferior derecho con un icono de ayuda.
+   - Modal accesible con título, etiqueta de contexto, historial, preguntas relacionadas y área de texto (`textarea`) de al menos tres líneas, redimensionable verticalmente, para la pregunta.
    - Se renderiza solo si hay sesión y contexto activo.
-   - Al abrir por primera vez muestra el saludo `Hola. Soy el asistente AI de Envío Fácil`; al cambiar a un contexto distinto reinicia la conversación y la deja vacía.
+   - Al abrir por primera vez muestra el saludo `Hola. Soy el asistente de Envío Fácil`; al cambiar a un contexto distinto reinicia la conversación y la deja vacía.
    - Usa `createPortal` sobre `document.body`, cierre con `Escape` o clic en el fondo.
    - Usa `requestIdRef` para ignorar respuestas asíncronas de una consulta anterior cuando el contexto cambia.
    - Cuando `source` es `none`, muestra las preguntas relacionadas configuradas como botones.
-2. `ChatbotAiButton.tsx`: botón `AI` reutilizable con contador opcional de Q&A configuradas.
+2. `ChatbotAiButton.tsx`: botón de ayuda reutilizable con contador opcional de Q&A configuradas.
 3. `ChatbotQaModal.tsx`: editor de preguntas y respuestas de un contexto:
    - Lista las Q&A del contexto.
    - Permite crear, editar y eliminar.
    - Gestiona errores de duplicado y validaciones.
    - Usa `onCloseRef` y actualiza el efecto de teclado/overflow con `context.key`.
-4. `DashboardChatbotTools.tsx`: grupo de herramientas de administración para cabeceras de dashboard; muestra el botón `AI` solo a administradores.
-5. `chatbot.css`: estilos responsive del botón flotante, modal, mensajes, editor y estados de carga/error.
+4. `DashboardChatbotTools.tsx`: grupo de herramientas de administración para cabeceras de dashboard; muestra el botón de ayuda solo a administradores.
+5. `controlHelp.ts`: almacena temporalmente el control enfocado del catálogo y gestiona el evento que abre el chatbot con la ayuda del control.
+6. `chatbot.css`: estilos responsive del botón flotante, modal, mensajes, editor y estados de carga/error.
 
 ### 3.8 Integración de rutas y páginas
 
@@ -167,19 +168,39 @@ Documentación de implementación y operación del chatbot contextual agregado e
 2. Se agregó el valor `'chatbot'` a `PanelAdminView` en `paneladmin.model.ts`.
 3. Se registró en `VIEW_META` de `paneladmin.helpers.ts`:
    - Título: `🤖 Ayuda · Proceso de Envío`
-   - Subtítulo: `Preguntas y respuestas del chatbot AI por paso, transición y dashboard`
+   - Subtítulo: `Preguntas y respuestas del chatbot por paso, transición y dashboard`
 4. Se agregó en `PanelAdminSidebar.tsx` el grupo estático `Ayuda` con el subítem `Proceso de Envío`.
 5. Se agregó el icono `chatbot` en `PanelAdminIcon.tsx` y los estilos de jerarquía lateral en `admin-chatbot.css`.
 6. Se conectó `AdminChatbotView` en `PanelAdminPage.tsx` y se ocultaron los botones globales de actualizar/exportar cuando la vista activa es `chatbot`.
 7. Contenido de la vista:
    - Selector de los 4 tipos de envío con sus 5 pasos y contexto de publicación.
-   - Flujo principal de 5 estados con botón `AI` por estado y por transición.
-   - Flujos alternos de 7 estados con botón `AI` por estado y por transición.
-   - Tarjetas de dashboards para `remitente`, `transportista` y `receptor` con su botón `AI`.
+   - Flujo principal de 5 estados con botón de ayuda por estado y por transición.
+   - Flujos alternos de 7 estados con botón de ayuda por estado y por transición.
+   - Tarjetas de dashboards para `remitente`, `transportista` y `receptor` con su botón de ayuda.
    - Conteo de Q&A configuradas por contexto, recarga manual y edición mediante `ChatbotQaModal`.
 8. El mapeo `TYPE_ROUTES` de la vista admin quedó alineado con las rutas reales de creación.
 
-### 3.10 Validación y versión
+### 3.10 Catálogo de controles del stepper de creación
+
+1. Se creó `src/features/creacionsolicitudentrega/catalog/controlCatalog.ts` con `CONTROL_CATALOG`, `CONTROL_CATALOG_BY_ID` y `getControlCatalogEntry(id)`.
+2. El catálogo incluye todos los controles enfocables del stepper de `CreacionSolicitudEntregaPage`: inputs, textareas, dropdowns, radios, botones de validación, botones de navegación, adjuntos y acciones de `UploadFiles`.
+3. Cada entrada del catálogo guarda:
+   - `id`: identificador usado en el atributo `data-chatbot-control` del control.
+   - `step` y `paso`: número y nombre del paso del stepper.
+   - `label`: nombre visible del campo.
+   - `tipo_control`: Input, Dropdownlist, Textarea, Botón, Radio button, etc.
+   - `tipo_dato`: tipo de dato almacenado.
+   - `requerido`: si el campo es obligatorio.
+   - `Utilidad_Dato_Control`: explicación de para qué se usa el dato.
+4. Cada control del stepper tiene el atributo `data-chatbot-control` con el `id` de su entrada; `DeliveryDate` y `UploadFiles` también lo incluyen en sus controles.
+5. Cuando un control del catálogo está enfocado y se hace clic en el botón flotante del chatbot, se abre el asistente con un mensaje que muestra el control, tipo de control, tipo de dato, si es requerido, paso y `Utilidad_Dato_Control`.
+6. La tecla `F1` se intercepta cuando el foco está en un control del catálogo del stepper:
+   - Se ejecuta `preventDefault()` para inhabilitar la ayuda del navegador.
+   - Se abre el chatbot con la información y utilidad del control enfocado.
+   - Si el foco no está en un control del catálogo o no hay control enfocado, `F1` conserva su comportamiento normal.
+7. Al cambiar de paso o desmontar la página se limpia la referencia del control enfocado para no reutilizar información de otro paso.
+
+### 3.11 Validación y versión
 
 1. Se ejecutó `npm run typecheck`.
 2. Se ejecutó `npm run build`.
@@ -215,7 +236,7 @@ Fallbacks automáticos:
 1. Ingresar con un usuario administrador.
 2. Abrir `Configuración -> Ayuda -> Proceso de Envío`.
 3. Elegir el tipo de envío, estado, transición o dashboard que se desea documentar.
-4. Pulsar el botón `AI` del contexto.
+4. Pulsar el botón de ayuda del contexto.
 5. En el modal, agregar la pregunta y su respuesta con `Guardar`, o editar/eliminar las existentes.
 6. El botón muestra el número de Q&A configuradas para ese contexto.
 7. El usuario final verá las respuestas al abrir el chatbot desde la pantalla correspondiente.
@@ -292,7 +313,7 @@ Crear:
 
 - No hay respuestas generativas ni integración con un LLM; solo Q&A configuradas.
 - Si no hay coincidencia suficiente, el chatbot no inventa respuestas: devuelve `source: "none"` y preguntas relacionadas.
-- La edición Q&A y los botones `AI` requieren rol administrador.
+- La edición Q&A y los botones de ayuda requieren rol administrador.
 - El historial de conversación vive en memoria del componente y se reinicia al cambiar de contexto o recargar la página.
 
 ## 8. Archivos principales
@@ -312,8 +333,10 @@ Crear:
 
 - `src/features/chatbot/context.ts`
 - `src/features/chatbot/contextStore.ts`
+- `src/features/chatbot/controlHelp.ts`
 - `src/features/chatbot/useChatbotContext.ts`
 - `src/features/chatbot/Chatbot.tsx`
+- `src/features/chatbot/HelpIcon.tsx`
 - `src/features/chatbot/ChatbotAiButton.tsx`
 - `src/features/chatbot/ChatbotQaModal.tsx`
 - `src/features/chatbot/DashboardChatbotTools.tsx`
@@ -322,6 +345,7 @@ Crear:
 - `src/services/auth/index.ts`
 - `src/app/routes.tsx`
 - `src/features/process/Process.tsx`
+- `src/features/creacionsolicitudentrega/catalog/controlCatalog.ts`
 - `src/features/creacionsolicitudentrega/pages/CreacionSolicitudEntregaPage.tsx`
 - `src/features/multiplecargo/pages/MultipleCargoPage.tsx`
 - `src/features/shippingroute/pages/ShippingRoutePage.tsx`

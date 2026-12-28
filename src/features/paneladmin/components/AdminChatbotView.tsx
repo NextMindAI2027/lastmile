@@ -91,8 +91,8 @@ function ProcessContextTimeline({
                   </div>
                   <ChatbotAiButton
                     onClick={() => onOpenContext(stateContext)}
-                    ariaLabel={`Configurar preguntas AI del estado ${step.code}`}
-                    title={`Configurar preguntas AI · ${stateContext.label}`}
+                    ariaLabel={`Configurar preguntas de ayuda del estado ${step.code}`}
+                    title={`Configurar preguntas de ayuda · ${stateContext.label}`}
                     count={counts.get(stateContext.key)}
                   />
                 </div>
@@ -127,8 +127,8 @@ function ProcessContextTimeline({
                       </div>
                       <ChatbotAiButton
                         onClick={() => onOpenContext(transitionContext)}
-                        ariaLabel={`Configurar preguntas AI de la transición ${step.code} a ${transition.to}`}
-                        title={`Configurar preguntas AI · ${transitionContext.label}`}
+                        ariaLabel={`Configurar preguntas de ayuda de la transición ${step.code} a ${transition.to}`}
+                        title={`Configurar preguntas de ayuda · ${transitionContext.label}`}
                         count={counts.get(transitionContext.key)}
                       />
                     </div>
@@ -210,7 +210,7 @@ export default function AdminChatbotView({ session }: Props) {
         <div>
           <div className="card-title">
             <span className="icon">🤖</span>
-            <span>Contextos del chatbot AI</span>
+            <span>Contextos del chatbot</span>
           </div>
           <div className="card-subtitle">
             Configura preguntas y respuestas por cada paso, transición y lista de envíos. El chatbot consulta
@@ -251,7 +251,7 @@ export default function AdminChatbotView({ session }: Props) {
           </div>
           <p className="chatbot-admin-note">
             Antes de EN_PUJA, el remitente elige el tipo de envío y completa 5 pasos. Cada paso y la
-            publicación tienen su propio botón AI para cargar preguntas y respuestas.
+            publicación tienen su propio botón de ayuda para cargar preguntas y respuestas.
           </p>
 
           <div className="chatbot-admin-type-tabs" role="tablist" aria-label="Tipos de envío">
@@ -303,8 +303,8 @@ export default function AdminChatbotView({ session }: Props) {
                     </div>
                     <ChatbotAiButton
                       onClick={() => setSelectedContext(stepContext)}
-                      ariaLabel={`Configurar preguntas AI del paso ${stepNumber} de ${activeType.title}`}
-                      title={`Configurar preguntas AI · ${stepContext.label}`}
+                      ariaLabel={`Configurar preguntas de ayuda del paso ${stepNumber} de ${activeType.title}`}
+                      title={`Configurar preguntas de ayuda · ${stepContext.label}`}
                       count={counts.get(stepContext.key)}
                     />
                   </li>
@@ -326,8 +326,8 @@ export default function AdminChatbotView({ session }: Props) {
                 </div>
                 <ChatbotAiButton
                   onClick={() => setSelectedContext(publishContext)}
-                  ariaLabel={`Configurar preguntas AI de la publicación de ${activeType.title}`}
-                  title={`Configurar preguntas AI · ${publishContext.label}`}
+                  ariaLabel={`Configurar preguntas de ayuda de la publicación de ${activeType.title}`}
+                  title={`Configurar preguntas de ayuda · ${publishContext.label}`}
                   count={counts.get(publishContext.key)}
                 />
               </div>
@@ -345,7 +345,7 @@ export default function AdminChatbotView({ session }: Props) {
             <span className="chatbot-admin-section-count">5 estados</span>
           </div>
           <p className="chatbot-admin-note">
-            Cada estado y cada transición del flujo principal tiene su botón AI. Las preguntas
+            Cada estado y cada transición del flujo principal tiene su botón de ayuda. Las preguntas
             responden únicamente dentro del estado o transición donde fueron configuradas.
           </p>
           <ProcessContextTimeline
@@ -365,7 +365,7 @@ export default function AdminChatbotView({ session }: Props) {
           </div>
           <p className="chatbot-admin-note">
             Estados alternos activados desde EN_TRANSITO o por automatizaciones del sistema. También
-            cuentan con botón AI por estado y por transición.
+            cuentan con botón de ayuda por estado y por transición.
           </p>
           <ProcessContextTimeline
             steps={ALTERNATE_STEPS}
@@ -399,8 +399,8 @@ export default function AdminChatbotView({ session }: Props) {
                     </div>
                     <ChatbotAiButton
                       onClick={() => setSelectedContext(context)}
-                      ariaLabel={`Configurar preguntas AI del dashboard ${dashboardRoleLabel(role)}`}
-                      title={`Configurar preguntas AI · ${context.label}`}
+                      ariaLabel={`Configurar preguntas de ayuda del dashboard ${dashboardRoleLabel(role)}`}
+                      title={`Configurar preguntas de ayuda · ${context.label}`}
                       count={counts.get(context.key)}
                     />
                   </div>

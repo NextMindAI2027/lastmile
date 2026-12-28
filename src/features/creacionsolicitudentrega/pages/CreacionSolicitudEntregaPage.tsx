@@ -4,7 +4,9 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type FocusEvent as ReactFocusEvent,
   type FormEvent,
+  type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
 } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -44,6 +46,15 @@ import { isValidPhone, sanitizePhoneInput } from '../../../utils/phone';
 import { playLienzoSound } from '../../../shared/audio/lienzoSound';
 import { getCreationPublishContext, getCreationStepContext } from '../../chatbot/context';
 import { useRegisterChatbotContext } from '../../chatbot/useChatbotContext';
+import {
+  clearFocusedChatbotControl,
+  openChatbotControlHelp,
+  setFocusedChatbotControl,
+} from '../../chatbot/controlHelp';
+import {
+  getControlCatalogEntry,
+  type ControlCatalogEntry,
+} from '../catalog/controlCatalog';
 import './creacion-solicitud-entrega.css';
 
 export type ShipmentRequestVariant = 'paquete' | 'carga';
@@ -397,6 +408,11 @@ export default function CreacionSolicitudEntregaPage({
       ? getCreationPublishContext(chatbotCreationType)
       : getCreationStepContext(chatbotCreationType, currentStep),
   );
+
+  useEffect(() => {
+    clearFocusedChatbotControl();
+    return () => clearFocusedChatbotControl();
+  }, [currentStep, confirmationOpen]);
 
   const isCargo = variant === 'carga';
   const packageSingular = isCargo ? 'la carga' : 'el paquete';
@@ -1013,8 +1029,42 @@ export default function CreacionSolicitudEntregaPage({
   const summaryValue = parseDeclaredValue(declaredValue);
   const preferredCarrier = carriers.find(carrier => carrier.id === preferredCarrierId) ?? null;
 
+  const resolveCatalogControl = (
+    target: EventTarget | null,
+  ): { element: HTMLElement; entry: ControlCatalogEntry } | null => {
+    if (!(target instanceof Element)) return null;
+    const element = target.closest<HTMLElement>('[data-chatbot-control]');
+    if (!element || !rootRef.current?.contains(element)) return null;
+    const entry = getControlCatalogEntry(element.dataset.chatbotControl);
+    return entry ? { element, entry } : null;
+  };
+
+  const handleFormFocus = (event: ReactFocusEvent<HTMLFormElement>) => {
+    const resolved = resolveCatalogControl(event.target);
+    if (resolved) setFocusedChatbotControl(resolved.element, resolved.entry);
+  };
+
+  const handleFormBlur = (event: ReactFocusEvent<HTMLFormElement>) => {
+    const resolved = resolveCatalogControl(event.target);
+    if (resolved) clearFocusedChatbotControl(resolved.element);
+  };
+
+  const handlePageKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== 'F1') return;
+    const resolved = resolveCatalogControl(event.target);
+    if (!resolved) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (event.repeat) return;
+    openChatbotControlHelp(resolved.entry);
+  };
+
   return (
-    <div ref={rootRef} className={`creation-request-page${embedded ? ' embedded' : ''}`}>
+    <div
+      ref={rootRef}
+      className={`creation-request-page${embedded ? ' embedded' : ''}`}
+      onKeyDown={handlePageKeyDown}
+    >
       <div className="bg-blob blob-1" />
       <div className="bg-blob blob-2" />
       <div className="bg-blob blob-3" />
@@ -1375,7 +1425,15 @@ export default function CreacionSolicitudEntregaPage({
         </div>
 
         <div className="form-card">
-          <form ref={formRef} id="shipmentForm" className="app-form" noValidate onSubmit={handleSubmit}>
+          <form
+            ref={formRef}
+            id="shipmentForm"
+            className="app-form"
+            noValidate
+            onSubmit={handleSubmit}
+            onFocus={handleFormFocus}
+            onBlur={handleFormBlur}
+          >
             <div className={`form-section${currentStep === 2 ? ' active' : ''}`} data-section="2">
               <SectionHeader title={packageInformationTitle} />
 
@@ -1386,6 +1444,7 @@ export default function CreacionSolicitudEntregaPage({
                     className={`form-textarea${fieldErrors.description ? ' error' : ''}`}
                     id="description"
                     name="description"
+                    data-chatbot-control="description"
                     rows={1}
                     placeholder="Ej: Caja con documentos y equipos electrónicos"
                     value={description}
@@ -1406,6 +1465,7 @@ export default function CreacionSolicitudEntregaPage({
                       className={`form-input${fieldErrors.weight ? ' error' : ''}`}
                       id="weight"
                       name="weight"
+                      data-chatbot-control="weight"
                       placeholder="15.5"
                       step="0.1"
                       value={weight}
@@ -1427,6 +1487,7 @@ export default function CreacionSolicitudEntregaPage({
                       type="number"
                       className="form-input"
                       id="length"
+                      data-chatbot-control="length"
                       step="0.1"
                       placeholder="Ej: 30"
                       value={length}
@@ -1440,6 +1501,7 @@ export default function CreacionSolicitudEntregaPage({
                       type="number"
                       className="form-input"
                       id="width"
+                      data-chatbot-control="width"
                       step="0.1"
                       placeholder="Ej: 20"
                       value={width}
@@ -1453,6 +1515,7 @@ export default function CreacionSolicitudEntregaPage({
                       type="number"
                       className="form-input"
                       id="height"
+                      data-chatbot-control="height"
                       step="0.1"
                       placeholder="Ej: 15"
                       value={height}
@@ -1470,6 +1533,7 @@ export default function CreacionSolicitudEntregaPage({
                       className={`form-input${fieldErrors.declaredValue ? ' error' : ''}`}
                       id="declaredValue"
                       name="declaredValue"
+                      data-chatbot-control="declaredValue"
                       placeholder="$ 2.500.000"
                       value={declaredValue}
                       onChange={event => {
@@ -1488,6 +1552,7 @@ export default function CreacionSolicitudEntregaPage({
                       className="form-input"
                       id="distanceKm"
                       name="distanceKm"
+                      data-chatbot-control="distanceKm"
                       placeholder="Ej: 395"
                       step="0.1"
                       min="0"
@@ -1504,6 +1569,7 @@ export default function CreacionSolicitudEntregaPage({
                     className="form-input"
                     id="preferredCarrier"
                     name="preferredCarrier"
+                    data-chatbot-control="preferredCarrier"
                     value={preferredCarrierId}
                     onChange={event => setPreferredCarrierId(event.target.value)}
                     disabled={carrierStatus === 'loading'}
@@ -1541,6 +1607,7 @@ export default function CreacionSolicitudEntregaPage({
                       className={`form-input${fieldErrors.originAddress ? ' error' : ''}`}
                       id="originAddress"
                       name="originAddress"
+                      data-chatbot-control="originAddress"
                       placeholder="KR 7 # 45-12, Bogotá D.C."
                       value={originAddress}
                       onChange={event => {
@@ -1560,6 +1627,7 @@ export default function CreacionSolicitudEntregaPage({
                     type="button"
                     className="address-validate-btn"
                     id="originAddressValidate"
+                    data-chatbot-control="originAddressValidate"
                     aria-label="Validar dirección de origen"
                     onClick={() => setAddressTarget('originAddress')}
                   >
@@ -1577,6 +1645,7 @@ export default function CreacionSolicitudEntregaPage({
                       className={`form-input${fieldErrors.senderName ? ' error' : ''}`}
                       id="senderName"
                       name="senderName"
+                      data-chatbot-control="senderName"
                       placeholder="Juan Pérez"
                       value={senderName}
                       onChange={event => {
@@ -1594,6 +1663,7 @@ export default function CreacionSolicitudEntregaPage({
                       className={`form-input${fieldErrors.senderPhone ? ' error' : ''}`}
                       id="senderPhone"
                       name="senderPhone"
+                      data-chatbot-control="senderPhone"
                       placeholder="3001234567"
                       inputMode="numeric"
                       autoComplete="tel-national"
@@ -1618,6 +1688,7 @@ export default function CreacionSolicitudEntregaPage({
                     type="button"
                     className="prev-shipments-btn prev-shipments-icon-btn"
                     id="prevShipmentsBtn"
+                    data-chatbot-control="prevShipmentsBtn"
                     onClick={openPreviousShipments}
                     aria-label="Envío Anterior"
                     title="Envío Anterior"
@@ -1634,6 +1705,7 @@ export default function CreacionSolicitudEntregaPage({
                     className={`form-input${fieldErrors.recipientEmail ? ' error' : ''}`}
                     id="recipientEmail"
                     name="recipientEmail"
+                    data-chatbot-control="recipientEmail"
                     placeholder="destinatario@correo.com"
                     value={recipientEmail}
                     onChange={event => {
@@ -1664,6 +1736,7 @@ export default function CreacionSolicitudEntregaPage({
                       className={`form-input${fieldErrors.destinationAddress ? ' error' : ''}`}
                       id="destinationAddress"
                       name="destinationAddress"
+                      data-chatbot-control="destinationAddress"
                       placeholder="Cra 45 # 10-20, Medellín"
                       value={destinationAddress}
                       onChange={event => {
@@ -1683,6 +1756,7 @@ export default function CreacionSolicitudEntregaPage({
                     type="button"
                     className="address-validate-btn"
                     id="destinationAddressValidate"
+                    data-chatbot-control="destinationAddressValidate"
                     aria-label="Validar dirección de destino"
                     onClick={() => setAddressTarget('destinationAddress')}
                   >
@@ -1700,6 +1774,7 @@ export default function CreacionSolicitudEntregaPage({
                       className={`form-input${fieldErrors.recipientName ? ' error' : ''}`}
                       id="recipientName"
                       name="recipientName"
+                      data-chatbot-control="recipientName"
                       placeholder="María Gómez"
                       value={recipientName}
                       onChange={event => {
@@ -1717,6 +1792,7 @@ export default function CreacionSolicitudEntregaPage({
                       className={`form-input${fieldErrors.recipientPhone ? ' error' : ''}`}
                       id="recipientPhone"
                       name="recipientPhone"
+                      data-chatbot-control="recipientPhone"
                       placeholder="3109876543"
                       inputMode="numeric"
                       autoComplete="tel-national"
@@ -1754,6 +1830,7 @@ export default function CreacionSolicitudEntregaPage({
                       type="radio"
                       name="paymentTiming"
                       value="contra_entrega"
+                      data-chatbot-control="paymentTiming:contra_entrega"
                       checked={paymentTiming === 'contra_entrega'}
                       onChange={() => {
                         setPaymentTiming('contra_entrega');
@@ -1770,6 +1847,7 @@ export default function CreacionSolicitudEntregaPage({
                       type="radio"
                       name="paymentTiming"
                       value="pago_recogida"
+                      data-chatbot-control="paymentTiming:pago_recogida"
                       checked={paymentTiming === 'pago_recogida'}
                       onChange={() => {
                         setPaymentTiming('pago_recogida');
@@ -1792,6 +1870,7 @@ export default function CreacionSolicitudEntregaPage({
                       type="radio"
                       name="paymentMethod"
                       value="efectivo"
+                      data-chatbot-control="paymentMethod:efectivo"
                       checked={paymentMethod === 'efectivo'}
                       onChange={() => {
                         setPaymentMethod('efectivo');
@@ -1808,6 +1887,7 @@ export default function CreacionSolicitudEntregaPage({
                       type="radio"
                       name="paymentMethod"
                       value="transferencia"
+                      data-chatbot-control="paymentMethod:transferencia"
                       checked={paymentMethod === 'transferencia'}
                       onChange={() => {
                         setPaymentMethod('transferencia');
@@ -1830,6 +1910,7 @@ export default function CreacionSolicitudEntregaPage({
                       type="radio"
                       name="paymentProvider"
                       value="nequi"
+                      data-chatbot-control="paymentProvider:nequi"
                       checked={paymentProvider === 'nequi'}
                       onChange={() => {
                         setPaymentProvider('nequi');
@@ -1845,6 +1926,7 @@ export default function CreacionSolicitudEntregaPage({
                       type="radio"
                       name="paymentProvider"
                       value="daviplata"
+                      data-chatbot-control="paymentProvider:daviplata"
                       checked={paymentProvider === 'daviplata'}
                       onChange={() => {
                         setPaymentProvider('daviplata');
@@ -1860,6 +1942,7 @@ export default function CreacionSolicitudEntregaPage({
                       type="radio"
                       name="paymentProvider"
                       value="otros"
+                      data-chatbot-control="paymentProvider:otros"
                       checked={paymentProvider === 'otros'}
                       onChange={() => {
                         setPaymentProvider('otros');
@@ -1881,6 +1964,7 @@ export default function CreacionSolicitudEntregaPage({
                     className="form-textarea"
                     id="paymentObservation"
                     name="paymentObservation"
+                    data-chatbot-control="paymentObservation"
                     rows={3}
                     maxLength={1000}
                     placeholder="Ej: Acordar el pago con el transportista al momento de la recogida"
@@ -1894,19 +1978,37 @@ export default function CreacionSolicitudEntregaPage({
 
             <div className="form-actions">
               {currentStep > 1 && (
-                <button type="button" className="btn btn-primary" id="prevBtn" onClick={handlePrevious}>
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  id="prevBtn"
+                  data-chatbot-control="prevBtn"
+                  onClick={handlePrevious}
+                >
                   <ArrowLeftIcon />
                   <span>Anterior</span>
                 </button>
               )}
               {currentStep < TOTAL_STEPS && (
-                <button type="button" className="btn btn-primary" id="nextBtn" onClick={handleNext}>
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  id="nextBtn"
+                  data-chatbot-control="nextBtn"
+                  onClick={handleNext}
+                >
                   <span>Continuar</span>
                   <ArrowRightIcon />
                 </button>
               )}
               {currentStep === TOTAL_STEPS && (
-                <button type="submit" className={`btn btn-primary${isSubmitting ? ' loading' : ''}`} id="submitBtn" disabled={isSubmitting}>
+                <button
+                  type="submit"
+                  className={`btn btn-primary${isSubmitting ? ' loading' : ''}`}
+                  id="submitBtn"
+                  data-chatbot-control="submitBtn"
+                  disabled={isSubmitting}
+                >
                   <span>{isSubmitting ? 'Creando solicitud…' : 'Crear Solicitud'}</span>
                   <CheckIcon size={18} />
                 </button>

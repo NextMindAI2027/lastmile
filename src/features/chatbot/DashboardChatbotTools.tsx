@@ -20,8 +20,8 @@ export default function DashboardChatbotTools({ context }: Props) {
     <>
       <ChatbotAiButton
         onClick={() => setOpen(true)}
-        ariaLabel={`Configurar preguntas AI de ${context.label}`}
-        title={`Configurar preguntas AI · ${context.label}`}
+        ariaLabel={`Configurar preguntas de ayuda de ${context.label}`}
+        title={`Configurar preguntas de ayuda · ${context.label}`}
       />
       {open && (
         <ChatbotQaModal
