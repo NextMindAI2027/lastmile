@@ -29,7 +29,6 @@ function introMessage(): ChatMessage {
 function controlHelpMessage(control: ChatbotControlHelp, id: string): ChatMessage {
   const lines = [
     `Control: ${control.label}`,
-    `Tipo de control: ${control.tipo_control}`,
     `Tipo de dato: ${control.tipo_dato}`,
     `Requerido: ${control.requerido ? 'Sí' : 'No'}`,
   ];
@@ -54,7 +53,6 @@ export default function Chatbot() {
   const requestIdRef = useRef(0);
   const previousContextKeyRef = useRef<string | null>(null);
   const messagesRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLTextAreaElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
 
   const contextKey = context?.key ?? null;
@@ -92,9 +90,7 @@ export default function Chatbot() {
       }
     };
     document.addEventListener('keydown', handleKeyDown);
-    const timer = window.setTimeout(() => inputRef.current?.focus(), 0);
     return () => {
-      window.clearTimeout(timer);
       document.removeEventListener('keydown', handleKeyDown);
     };
   }, [open]);
@@ -271,7 +267,6 @@ export default function Chatbot() {
               <form className="chatbot-form" onSubmit={handleSubmit}>
                 <label className="chatbot-sr-only" htmlFor="chatbotPrompt">Escribe tu pregunta</label>
                 <textarea
-                  ref={inputRef}
                   id="chatbotPrompt"
                   className="chatbot-input"
                   rows={3}
