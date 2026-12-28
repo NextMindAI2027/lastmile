@@ -1243,7 +1243,7 @@ flex-direction: row;
 .creation-request-page .confirmation-actions .btn {
 flex: 1;
 }
-.creation-request-page .toast {
+.toast.creation-request-toast {
 position: fixed;
             top: 24px;
             left: 50%;
@@ -1254,20 +1254,23 @@ position: fixed;
             padding: 12px 20px;
             border-radius: 12px;
             font-size: 0.875rem;
-            color: var(--text);
+            color: var(--text, #f1f5f9);
             display: flex;
             align-items: center;
             gap: 10px;
-            z-index: 1200;
+            z-index: 4000;
             transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
             box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
             max-width: 90vw;
 }
-.creation-request-page .toast.show {
+.toast.creation-request-toast.show {
 transform: translateX(-50%) translateY(0);
 }
-.creation-request-page .toast.success {
+.toast.creation-request-toast.success {
 border-color: rgba(16, 185, 129, 0.3);
+}
+.toast.creation-request-toast.error {
+border-color: rgba(239, 68, 68, 0.3);
 }
 @media (min-width: 640px) {
 body.creation-request-page {
@@ -1482,11 +1485,11 @@ background: rgba(15, 23, 42, 0.05);
             border-color: rgba(15, 23, 42, 0.14);
             color: var(--text);
 }
-html[data-theme="light"] .creation-request-page .toast {
+html[data-theme="light"] .toast.creation-request-toast {
 background: rgba(255, 255, 255, 0.97);
             border-color: rgba(15, 23, 42, 0.12);
             box-shadow: 0 10px 30px rgba(15, 23, 42, 0.16);
-            color: var(--text);
+            color: var(--text, #172033);
 }
 html[data-theme="light"] .creation-request-page ::-webkit-scrollbar-thumb {
 background: rgba(15, 23, 42, 0.18);

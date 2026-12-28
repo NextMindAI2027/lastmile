@@ -1,0 +1,19 @@
+html.tenderos-route-html {
+  height: auto;
+  overflow: auto;
+}
+
+body.tenderos-route {
+  display: block;
+  align-items: normal;
+  justify-content: normal;
+  height: auto;
+  min-height: 100vh;
+  margin: 0;
+  padding: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  perspective: none;
+  background: #f8fafc;
+  color: #1e293b;
+}

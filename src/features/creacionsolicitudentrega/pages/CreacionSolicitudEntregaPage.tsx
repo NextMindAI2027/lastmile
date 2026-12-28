@@ -9,6 +9,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
 } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import AddressModal from '../../address/components/AddressModal';
 import AddressStandardWarning from '../../address/components/AddressStandardWarning';
@@ -393,6 +394,7 @@ export default function CreacionSolicitudEntregaPage({
   const [preferredCarrierId, setPreferredCarrierId] = useState('');
 
   const [toast, setToast] = useState<ToastState | null>(null);
+  const [geofenceError, setGeofenceError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [createdShipment, setCreatedShipment] = useState<VisibleShipment | null>(null);
   const [confirmationOpen, setConfirmationOpen] = useState(false);
@@ -967,6 +969,9 @@ export default function CreacionSolicitudEntregaPage({
         navigate('/login', { replace: true });
       }
       showToast(message, 'error');
+      if (/geocerca de entrega|geocodificaci[oó]n|no se encontró la dirección/i.test(message)) {
+        setGeofenceError(message);
+      }
     } finally {
       setIsSubmitting(false);
     }
@@ -1069,10 +1074,18 @@ export default function CreacionSolicitudEntregaPage({
       <div className="bg-blob blob-2" />
       <div className="bg-blob blob-3" />
 
-      <div className={`toast ${toast?.type ?? 'info'}${toast ? ' show' : ''}`} id="toast" role="status" aria-live="polite">
-        <CheckIcon size={18} />
-        <span id="toastMessage">{toast?.message ?? ''}</span>
-      </div>
+      {createPortal(
+        <div
+          className={`toast creation-request-toast ${toast?.type ?? 'info'}${toast ? ' show' : ''}`}
+          id="toast"
+          role="status"
+          aria-live="polite"
+        >
+          <CheckIcon size={18} />
+          <span id="toastMessage">{toast?.message ?? ''}</span>
+        </div>,
+        document.body,
+      )}
 
       <div
         className={`modal-overlay${previousOpen ? ' active' : ''}`}
@@ -2023,6 +2036,16 @@ export default function CreacionSolicitudEntregaPage({
         onClose={closeAddressStandardWarning}
         onCorrect={closeAddressStandardWarning}
         onValidate={openAddressValidationFromWarning}
+      />
+
+      <AddressStandardWarning
+        open={geofenceError !== null}
+        title="Validación de ubicación"
+        subtitle="No se pudo validar la dirección de entrega en la geolocalización."
+        message={geofenceError ?? ''}
+        validateLabel="Entendido"
+        onClose={() => setGeofenceError(null)}
+        onValidate={() => setGeofenceError(null)}
       />
 
       {addressTarget !== null && (

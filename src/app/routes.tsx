@@ -48,6 +48,7 @@ const RouteReceiptPage = lazy(() => import('../features/shippingroute/pages/Rout
 const RoutesPage = lazy(() => import('../features/shippingroute/pages/RoutesPage'));
 const TimeLinePage = lazy(() => import('../features/timeline/pages/TimeLinePage'));
 const TrakingShipmentPage = lazy(() => import('../features/trackingshipment/pages/TrakingShipmentPage'));
+const TenderosPage = lazy(() => import('../features/tenderos/TenderosPage'));
 
 function LegacyReceiptRedirect() {
   const { search, hash } = useLocation();
@@ -113,6 +114,7 @@ export const router = createBrowserRouter([
       { path: '/qrescaneo', element: privateRoute(<QREscaneoPage />, PARTICIPANT_ROLES) },
       { path: '/qrgenerado', element: privateRoute(<QRGeneradoPage />, SENDER_ROLES) },
       { path: '/registro', element: <RegistroPage /> },
+      { path: '/tenderos', element: <TenderosPage /> },
       { path: '/seguimiento', element: privateRoute(<TrakingShipmentPage />, PARTICIPANT_ROLES), errorElement: <ErrorBoundary /> },
       { path: '/timeline', element: privateRoute(<TimeLinePage />, PARTICIPANT_ROLES) },
       { path: '/cierresesion', element: <CierreSesionPage /> },
