@@ -221,11 +221,21 @@ html[data-theme='light'] .location-overlay {
 
 .location-address-label {
   justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 
 .location-address-label > label {
   color: inherit;
   font: inherit;
+}
+
+.location-address-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  flex-wrap: wrap;
 }
 
 .location-address-control {
@@ -498,6 +508,7 @@ html[data-theme='light'] .location-overlay {
 }
 
 .location-help-card { max-width: 860px; }
+.location-number-card { max-width: 560px; }
 
 .location-submodal-header {
   display: flex;

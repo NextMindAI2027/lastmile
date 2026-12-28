@@ -16,6 +16,7 @@ import {
   replaceFirstTokenWithAbbreviation,
 } from '../../address/utils/addressAbbreviations';
 import { ADDRESS_FORMAT_HINT, MAX_ADDRESS_LINE_LENGTH, validateAddress } from '../../../utils/address';
+import AddressNumber from '../../../shared/components/AddressNumber';
 import { LOCALIDADES_DATA } from '../data/localidades';
 import type { LocationValue } from '../models/location.model';
 import './location.css';
@@ -45,6 +46,7 @@ export default function Location({ open, targetLabel, initialValue, onClose, onA
   const [draftLocalidad, setDraftLocalidad] = useState('');
   const [draftBarrio, setDraftBarrio] = useState('');
   const [helpOpen, setHelpOpen] = useState(false);
+  const [addressNumberOpen, setAddressNumberOpen] = useState(false);
   const [helpSearch, setHelpSearch] = useState('');
   const [helpCategory, setHelpCategory] = useState('all');
   const [insertedAbbr, setInsertedAbbr] = useState('');
@@ -117,6 +119,7 @@ export default function Location({ open, targetLabel, initialValue, onClose, onA
     setActiveSuggestionIndex(-1);
     direccionCursorRef.current = { start: initialAddress.length, end: initialAddress.length };
     setHelpOpen(false);
+    setAddressNumberOpen(false);
     setHelpSearch('');
     setHelpCategory('all');
     setInsertedAbbr('');
@@ -137,6 +140,10 @@ export default function Location({ open, targetLabel, initialValue, onClose, onA
       event.preventDefault();
       event.stopPropagation();
       event.stopImmediatePropagation();
+      if (addressNumberOpen) {
+        setAddressNumberOpen(false);
+        return;
+      }
       if (suggestionsOpen) {
         setSuggestionsOpen(false);
         setActiveSuggestionIndex(-1);
@@ -156,7 +163,7 @@ export default function Location({ open, targetLabel, initialValue, onClose, onA
     // debe cerrar la validación de dirección.
     document.addEventListener('keydown', onKeyDown, true);
     return () => document.removeEventListener('keydown', onKeyDown, true);
-  }, [open, helpOpen, localidadModalOpen, suggestionsOpen, onClose]);
+  }, [open, helpOpen, addressNumberOpen, localidadModalOpen, suggestionsOpen, onClose]);
 
   if (!open) return null;
 
@@ -241,8 +248,32 @@ export default function Location({ open, targetLabel, initialValue, onClose, onA
     rememberAddressCursor();
     setSuggestionsOpen(false);
     setActiveSuggestionIndex(-1);
+    setAddressNumberOpen(false);
     setInsertedAbbr('');
     setHelpOpen(true);
+  };
+
+  const openAddressNumberModal = () => {
+    rememberAddressCursor();
+    setSuggestionsOpen(false);
+    setActiveSuggestionIndex(-1);
+    setHelpOpen(false);
+    setAddressNumberOpen(true);
+  };
+
+  const handleAddressNumberAccept = (value: string) => {
+    const cursor = direccionCursorRef.current;
+    const result = insertAbbreviationAtCursor(direccion, value, cursor.start, cursor.end);
+    setDireccion(result.value);
+    direccionCursorRef.current = { start: result.cursor, end: result.cursor };
+    resetValidated();
+    setAddressNumberOpen(false);
+    window.requestAnimationFrame(() => {
+      const input = direccionInputRef.current;
+      if (!input) return;
+      input.focus();
+      input.setSelectionRange(result.cursor, result.cursor);
+    });
   };
 
   const handleAbbreviationClick = (abbr: string) => {
@@ -337,6 +368,7 @@ export default function Location({ open, targetLabel, initialValue, onClose, onA
     setLocalidad(null);
     setBarrio(null);
     setInsertedAbbr('');
+    setAddressNumberOpen(false);
     setSuggestionsOpen(false);
     setActiveSuggestionIndex(-1);
     direccionCursorRef.current = { start: 0, end: 0 };
@@ -404,7 +436,10 @@ export default function Location({ open, targetLabel, initialValue, onClose, onA
               <div className="location-field location-address-field">
                 <span className="location-address-label">
                   <label htmlFor="location-address">Dirección <b>*</b></label>
-                  <button type="button" className="location-help-button" onClick={openHelpModal} aria-label="Ver tipos de vía colombianas">Tipos de vía</button>
+                  <span className="location-address-actions">
+                    <button type="button" className="location-help-button" onClick={openHelpModal} aria-label="Ver tipos de vía colombianas">Tipos de vía</button>
+                    <button type="button" className="location-help-button" onClick={openAddressNumberModal} aria-label="Capturar número de placa">Número Placa</button>
+                  </span>
                 </span>
                 <div className="location-address-control">
                   <input
@@ -603,6 +638,21 @@ export default function Location({ open, targetLabel, initialValue, onClose, onA
             <div className="location-form-actions">
               <button type="button" className="location-button primary" onClick={() => setHelpOpen(false)}>Entendido</button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {addressNumberOpen && (
+        <div className="location-submodal" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setAddressNumberOpen(false); }}>
+          <div className="location-submodal-card location-number-card" role="dialog" aria-modal="true" aria-labelledby="location-number-title">
+            <div className="location-submodal-header">
+              <div>
+                <h2 id="location-number-title">Número de placa</h2>
+                <p>Captura el número de vía y placa de la dirección.</p>
+              </div>
+              <button type="button" className="location-icon-button" onClick={() => setAddressNumberOpen(false)} aria-label="Cerrar">✕</button>
+            </div>
+            <AddressNumber onAccept={handleAddressNumberAccept} />
           </div>
         </div>
       )}
