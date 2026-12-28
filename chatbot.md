@@ -130,7 +130,7 @@ Documentación de implementación y operación del chatbot contextual agregado e
    - Botón flotante inferior derecho con un icono de ayuda.
    - Modal accesible con título, etiqueta de contexto, historial, preguntas relacionadas y área de texto (`textarea`) de al menos tres líneas, redimensionable verticalmente, para la pregunta.
    - Se renderiza solo si hay sesión y contexto activo.
-   - Al abrir por primera vez muestra el saludo `Hola. Soy el asistente de Envío Fácil`; al cambiar a un contexto distinto reinicia la conversación y la deja vacía.
+   - Al abrir por primera vez muestra el saludo `Hola. Soy el asistente de Envío Fácil`; al cambiar a un contexto distinto reinicia la conversación. En los contextos de dashboard (`dashboard:remitente`, `dashboard:transportista` y `dashboard:receptor`) muestra además la ayuda con las opciones de la lista.
    - Usa `createPortal` sobre `document.body`, cierre con `Escape` o clic en el fondo.
    - Usa `requestIdRef` para ignorar respuestas asíncronas de una consulta anterior cuando el contexto cambia.
    - Cuando `source` es `none`, muestra las preguntas relacionadas configuradas como botones.
@@ -214,6 +214,14 @@ Documentación de implementación y operación del chatbot contextual agregado e
    - Build: `2026.12.27_1.21.0`.
 6. Se validó con `npm run version:check` -> `Versión válida: 2026.12.27_1.21.0`.
 7. `version.json`, `package.json` y `package-lock.json` quedaron sincronizados.
+
+### 3.12 Ayuda contextual de las listas de dashboards
+
+1. Se creó `src/features/chatbot/dashboardHelp.ts` con el texto de ayuda por rol (`remitente`, `transportista` y `receptor`) y la función `getDashboardHelpText(contextKey)`.
+2. `Chatbot.tsx` inserta el mensaje `Opciones de la lista` cuando el contexto activo es `dashboard:remitente`, `dashboard:transportista` o `dashboard:receptor`:
+   - En la primera activación muestra el saludo y luego la ayuda de la lista.
+   - Al cambiar desde otro contexto a un dashboard reinicia la conversación con la ayuda de la lista.
+3. La ayuda enumera las pestañas y botones del listado, filtros, búsqueda, vistas, ordenamientos, acciones por estado y los clics en el Número de envío (historial del envío) y en la ruta (seguimiento del envío).
 
 ## 4. Contextos disponibles
 
@@ -334,6 +342,7 @@ Crear:
 - `src/features/chatbot/context.ts`
 - `src/features/chatbot/contextStore.ts`
 - `src/features/chatbot/controlHelp.ts`
+- `src/features/chatbot/dashboardHelp.ts`
 - `src/features/chatbot/useChatbotContext.ts`
 - `src/features/chatbot/Chatbot.tsx`
 - `src/features/chatbot/HelpIcon.tsx`

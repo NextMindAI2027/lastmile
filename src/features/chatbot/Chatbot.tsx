@@ -7,6 +7,7 @@ import {
   subscribeChatbotControlHelp,
   type ChatbotControlHelp,
 } from './controlHelp';
+import { getDashboardHelpText } from './dashboardHelp';
 import HelpIcon from './HelpIcon';
 import './chatbot.css';
 
@@ -24,6 +25,24 @@ function introMessage(): ChatMessage {
     role: 'assistant',
     text: 'Hola. Soy el asistente de Envío Fácil',
   };
+}
+
+function dashboardHelpMessage(text: string): ChatMessage {
+  return {
+    id: 'dashboard-help',
+    role: 'assistant',
+    text,
+    meta: 'Opciones de la lista',
+  };
+}
+
+function initialMessages(contextKey: string, includeGreeting: boolean): ChatMessage[] {
+  const messages = includeGreeting ? [introMessage()] : [];
+  const helpText = getDashboardHelpText(contextKey);
+  if (helpText) {
+    messages.push(dashboardHelpMessage(helpText));
+  }
+  return messages;
 }
 
 function controlHelpMessage(control: ChatbotControlHelp, id: string): ChatMessage {
@@ -72,9 +91,9 @@ export default function Chatbot() {
     previousContextKeyRef.current = contextKey;
     requestIdRef.current += 1;
     if (previousContextKey === null) {
-      setMessages([introMessage()]);
+      setMessages(initialMessages(contextKey, true));
     } else if (previousContextKey !== contextKey) {
-      setMessages([]);
+      setMessages(initialMessages(contextKey, false));
     }
     setInput('');
     setError(null);
