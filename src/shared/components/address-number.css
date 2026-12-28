@@ -35,6 +35,58 @@
   transition: border-color 0.15s, box-shadow 0.15s;
 }
 
+.address-number-input {
+  min-height: 48px;
+  padding: 18px 12px 6px;
+}
+
+.address-number-floating-field {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.address-number-floating-field > .address-number-floating-label {
+  position: absolute;
+  top: 50%;
+  left: 12px;
+  right: 12px;
+  z-index: 1;
+  overflow: hidden;
+  color: var(--loc-muted, var(--ec-muted, #94a3b8));
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translateY(-50%);
+  transition: top 0.18s ease, transform 0.18s ease, font-size 0.18s ease, color 0.18s ease;
+}
+
+.address-number-main .address-number-floating-field > .address-number-floating-label {
+  text-align: center;
+}
+
+.address-number-floating-field:focus-within > .address-number-floating-label,
+.address-number-floating-field.has-value > .address-number-floating-label,
+.address-number-floating-field:has(.address-number-input:not(:placeholder-shown)) > .address-number-floating-label {
+  top: 6px;
+  color: var(--loc-primary, var(--ec-primary-light, #818cf8));
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-align: left;
+  text-transform: uppercase;
+  transform: none;
+}
+
+.address-number-floating-field:has(.address-number-input:disabled) > .address-number-floating-label {
+  opacity: 0.6;
+}
+
 .address-number-main .address-number-input {
   flex: 1 1 0;
   text-align: center;
@@ -56,17 +108,14 @@
 }
 
 .address-number-input::placeholder {
-  color: color-mix(in srgb, var(--loc-muted, var(--ec-muted, #94a3b8)) 70%, transparent);
-  font-size: 12px;
-  font-weight: 500;
-  letter-spacing: normal;
-  text-transform: none;
+  color: transparent;
 }
 
 .address-number-complement {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
+  align-items: end;
 }
 
 .address-number-field {
@@ -89,6 +138,35 @@
   color: var(--loc-muted, var(--ec-muted, #94a3b8));
   font-size: 11px;
   line-height: 1.5;
+}
+
+.address-number-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.address-number-preview-label {
+  color: var(--loc-muted, var(--ec-muted, #94a3b8));
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.address-number-preview-value {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  padding: 10px 12px;
+  border: 1px dashed var(--loc-border, var(--ec-border, rgba(148, 163, 184, 0.16)));
+  border-radius: 11px;
+  background: var(--loc-surface, var(--ec-surface, rgba(255, 255, 255, 0.045)));
+  color: var(--loc-text, var(--ec-text, #f1f5f9));
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
 }
 
 .address-number-actions {

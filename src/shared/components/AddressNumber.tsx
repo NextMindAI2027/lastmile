@@ -54,6 +54,13 @@ export default function AddressNumber({ onAccept, onClear, className = '' }: Add
   const [complementValue, setComplementValue] = useState('');
 
   const canAccept = Boolean(via && plate && (!complementCode || complementValue));
+  const previewValue = (() => {
+    const normalizedVia = via || 'vía';
+    const normalizedPlate = plate || 'placa';
+    const base = `# ${normalizedVia} - ${normalizedPlate}`;
+    if (!complementCode) return base;
+    return complementValue ? `${base} ${complementCode} ${complementValue}` : `${base} ${complementCode}`;
+  })();
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -73,37 +80,41 @@ export default function AddressNumber({ onAccept, onClear, className = '' }: Add
   return (
     <form className={`address-number-form ${className}`.trim()} onSubmit={handleSubmit}>
       <div className="address-number-main">
-        <label htmlFor={viaId} className="address-number-symbol" aria-hidden="true">#</label>
-        <input
-          id={viaId}
-          ref={viaInputRef}
-          className="address-number-input"
-          type="text"
-          inputMode="text"
-          autoComplete="off"
-          autoCapitalize="characters"
-          maxLength={6}
-          value={via}
-          onChange={event => setVia(sanitizeAddressNumberPart(event.target.value))}
-          placeholder="Número de vía"
-          aria-label="Número de vía generadora"
-          required
-        />
-        <label htmlFor={plateId} className="address-number-symbol" aria-hidden="true">-</label>
-        <input
-          id={plateId}
-          className="address-number-input"
-          type="text"
-          inputMode="text"
-          autoComplete="off"
-          autoCapitalize="characters"
-          maxLength={6}
-          value={plate}
-          onChange={event => setPlate(sanitizeAddressNumberPart(event.target.value))}
-          placeholder="Número de placa"
-          aria-label="Número de placa"
-          required
-        />
+        <span className="address-number-symbol" aria-hidden="true">#</span>
+        <label className={`address-number-floating-field${via ? ' has-value' : ''}`} htmlFor={viaId}>
+          <span className="address-number-floating-label">Número de vía</span>
+          <input
+            id={viaId}
+            ref={viaInputRef}
+            className="address-number-input"
+            type="text"
+            inputMode="text"
+            autoComplete="off"
+            autoCapitalize="characters"
+            maxLength={6}
+            value={via}
+            onChange={event => setVia(sanitizeAddressNumberPart(event.target.value))}
+            placeholder=" "
+            required
+          />
+        </label>
+        <span className="address-number-symbol" aria-hidden="true">-</span>
+        <label className={`address-number-floating-field${plate ? ' has-value' : ''}`} htmlFor={plateId}>
+          <span className="address-number-floating-label">Número de placa</span>
+          <input
+            id={plateId}
+            className="address-number-input"
+            type="text"
+            inputMode="text"
+            autoComplete="off"
+            autoCapitalize="characters"
+            maxLength={6}
+            value={plate}
+            onChange={event => setPlate(sanitizeAddressNumberPart(event.target.value))}
+            placeholder=" "
+            required
+          />
+        </label>
       </div>
 
       <div className="address-number-complement">
@@ -122,8 +133,8 @@ export default function AddressNumber({ onAccept, onClear, className = '' }: Add
             ))}
           </select>
         </label>
-        <label className="address-number-field">
-          <span>Número o valor</span>
+        <label className={`address-number-floating-field${complementValue ? ' has-value' : ''}`} htmlFor={complementValueId}>
+          <span className="address-number-floating-label">Número o valor del complemento</span>
           <input
             id={complementValueId}
             className="address-number-input"
@@ -135,8 +146,7 @@ export default function AddressNumber({ onAccept, onClear, className = '' }: Add
             value={complementValue}
             onChange={event => setComplementValue(sanitizeAddressNumberPart(event.target.value))}
             disabled={!complementCode}
-            placeholder={complementCode ? 'Ej: 502' : 'Selecciona complemento'}
-            aria-label="Valor del complemento"
+            placeholder=" "
             required={Boolean(complementCode)}
           />
         </label>
@@ -145,6 +155,10 @@ export default function AddressNumber({ onAccept, onClear, className = '' }: Add
       <p className="address-number-hint">
         Formato: # vía - placa complemento (Ej: # 15 - 20 AP 502). Máximo 6 caracteres por campo.
       </p>
+      <div className="address-number-preview" role="status" aria-live="polite">
+        <span className="address-number-preview-label">Concatenación:</span>
+        <span className="address-number-preview-value">{previewValue}</span>
+      </div>
 
       <div className="address-number-actions">
         <button type="button" className="address-number-button secondary" onClick={handleClear}>
