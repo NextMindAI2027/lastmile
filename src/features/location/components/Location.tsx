@@ -1,4 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type FocusEvent as ReactFocusEvent,
+  type KeyboardEvent as ReactKeyboardEvent,
+} from 'react';
 import { createPortal } from 'react-dom';
 import { COLOMBIA_DEPARTMENTS, COLOMBIAN_STREET_TYPES } from '../../address/data/colombia';
 import { ADDRESS_FORMAT_HINT, MAX_ADDRESS_LINE_LENGTH, validateAddress } from '../../../utils/address';
@@ -15,6 +23,46 @@ type LocationProps = {
 };
 
 const streetTypeFilters = ['all', 'vía principal', 'vía arterial', 'vía diagonal', 'vía regional', 'vía especial', 'vía rural', 'referencia', 'complemento'];
+
+function normalizeStreetSearch(value: string): string {
+  return value
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim();
+}
+
+function replaceFirstTokenWithAbbreviation(value: string, abbr: string): { value: string; cursor: number } {
+  const match = value.match(/^(\s*)(\S+)([\s\S]*)$/);
+  if (!match) {
+    const next = `${abbr} `;
+    return { value: next, cursor: next.length };
+  }
+  const [, leading, , restRaw] = match;
+  const rest = restRaw.replace(/^\s+/, '');
+  if (!rest) {
+    const next = `${leading}${abbr} `;
+    return { value: next, cursor: next.length };
+  }
+  return {
+    value: `${leading}${abbr} ${rest}`,
+    cursor: leading.length + abbr.length + 1,
+  };
+}
+
+function insertAbbreviationAtCursor(value: string, abbr: string, start: number, end: number): { value: string; cursor: number } {
+  const safeStart = Math.min(Math.max(start, 0), value.length);
+  const safeEnd = Math.min(Math.max(end, safeStart), value.length);
+  const before = value.slice(0, safeStart);
+  const after = value.slice(safeEnd);
+  const leadingSpace = before.length > 0 && !/\s$/.test(before) ? ' ' : '';
+  const trailingSpace = after.length > 0 && !/^\s/.test(after) ? ' ' : '';
+  const insertion = `${leadingSpace}${abbr}${trailingSpace}`;
+  return {
+    value: `${before}${insertion}${after}`,
+    cursor: safeStart + insertion.length,
+  };
+}
 
 export default function Location({ open, targetLabel, initialValue, onClose, onAccept }: LocationProps) {
   const [departamento, setDepartamento] = useState('');
@@ -33,7 +81,12 @@ export default function Location({ open, targetLabel, initialValue, onClose, onA
   const [helpOpen, setHelpOpen] = useState(false);
   const [helpSearch, setHelpSearch] = useState('');
   const [helpCategory, setHelpCategory] = useState('all');
+  const [insertedAbbr, setInsertedAbbr] = useState('');
+  const [suggestionsOpen, setSuggestionsOpen] = useState(false);
+  const [activeSuggestionIndex, setActiveSuggestionIndex] = useState(-1);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const direccionInputRef = useRef<HTMLInputElement>(null);
+  const direccionCursorRef = useRef({ start: 0, end: 0 });
   const validationTimer = useRef<number | null>(null);
 
   const departments = useMemo(
@@ -48,6 +101,28 @@ export default function Location({ open, targetLabel, initialValue, onClose, onA
 
   const addressValidation = useMemo(() => validateAddress(direccion), [direccion]);
   const direccionValid = addressValidation.isValid;
+  const addressQuery = useMemo(
+    () => normalizeStreetSearch(direccion.trimStart().split(/\s+/)[0] ?? ''),
+    [direccion],
+  );
+  const hasAddressSeparator = /^\s*\S+\s/.test(direccion);
+  const addressSuggestions = useMemo(() => {
+    if (!addressQuery) return [];
+    const matches: Array<{ item: (typeof COLOMBIAN_STREET_TYPES)[number]; rank: number }> = [];
+    for (const item of COLOMBIAN_STREET_TYPES) {
+      const abbr = normalizeStreetSearch(item.abbr);
+      const name = normalizeStreetSearch(item.name);
+      const plural = normalizeStreetSearch(item.plural);
+      let rank = -1;
+      if (abbr.startsWith(addressQuery)) rank = 0;
+      else if (name.startsWith(addressQuery) || plural.startsWith(addressQuery)) rank = 1;
+      else if (abbr.includes(addressQuery) || name.includes(addressQuery) || plural.includes(addressQuery)) rank = 2;
+      if (rank >= 0) matches.push({ item, rank });
+    }
+    matches.sort((left, right) => left.rank - right.rank || left.item.abbr.localeCompare(right.item.abbr, 'es'));
+    return matches.slice(0, 8).map(entry => entry.item);
+  }, [addressQuery]);
+  const showSuggestions = suggestionsOpen && !hasAddressSeparator && addressSuggestions.length > 0;
   const localidades = ciudad ? Object.keys(LOCALIDADES_DATA[ciudad] ?? {}).sort((left, right) => left.localeCompare(right, 'es')) : [];
   const barrios = ciudad && draftLocalidad ? (LOCALIDADES_DATA[ciudad]?.[draftLocalidad] ?? []) : [];
   const canValidate = Boolean(departamento && ciudad && direccionValid);
@@ -79,9 +154,10 @@ export default function Location({ open, targetLabel, initialValue, onClose, onA
       : initialCity === 'Bogotá' && availableCities.includes('Bogotá D.C.')
         ? 'Bogotá D.C.'
         : initialCity;
+    const initialAddress = initialValue?.direccion ?? '';
     setDepartamento(initialDepartment);
     setCiudad(resolvedCity);
-    setDireccion(initialValue?.direccion ?? '');
+    setDireccion(initialAddress);
     setIndicacion(initialValue?.indicacion ?? '');
     setLocalidad(initialValue?.localidad ?? null);
     setBarrio(initialValue?.barrio ?? null);
@@ -90,9 +166,13 @@ export default function Location({ open, targetLabel, initialValue, onClose, onA
     setNormalizedAddress('');
     setError('');
     setLocalidadModalOpen(false);
+    setSuggestionsOpen(false);
+    setActiveSuggestionIndex(-1);
+    direccionCursorRef.current = { start: initialAddress.length, end: initialAddress.length };
     setHelpOpen(false);
     setHelpSearch('');
     setHelpCategory('all');
+    setInsertedAbbr('');
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     const timer = window.setTimeout(() => closeButtonRef.current?.focus(), 0);
@@ -110,6 +190,11 @@ export default function Location({ open, targetLabel, initialValue, onClose, onA
       event.preventDefault();
       event.stopPropagation();
       event.stopImmediatePropagation();
+      if (suggestionsOpen) {
+        setSuggestionsOpen(false);
+        setActiveSuggestionIndex(-1);
+        return;
+      }
       if (helpOpen) {
         setHelpOpen(false);
         return;
@@ -124,7 +209,7 @@ export default function Location({ open, targetLabel, initialValue, onClose, onA
     // debe cerrar la validación de dirección.
     document.addEventListener('keydown', onKeyDown, true);
     return () => document.removeEventListener('keydown', onKeyDown, true);
-  }, [open, helpOpen, localidadModalOpen, onClose]);
+  }, [open, helpOpen, localidadModalOpen, suggestionsOpen, onClose]);
 
   if (!open) return null;
 
@@ -137,6 +222,89 @@ export default function Location({ open, targetLabel, initialValue, onClose, onA
     setValidating(false);
     setNormalizedAddress('');
     setError('');
+  };
+
+  const rememberAddressCursor = (input: HTMLInputElement | null = direccionInputRef.current) => {
+    if (!input) return;
+    direccionCursorRef.current = {
+      start: input.selectionStart ?? input.value.length,
+      end: input.selectionEnd ?? input.value.length,
+    };
+  };
+
+  const handleAddressChange = (event: ChangeEvent<HTMLInputElement>) => {
+    const { value } = event.target;
+    setDireccion(value);
+    resetValidated();
+    setActiveSuggestionIndex(-1);
+    direccionCursorRef.current = {
+      start: event.target.selectionStart ?? value.length,
+      end: event.target.selectionEnd ?? value.length,
+    };
+    const hasSeparator = /^\s*\S+\s/.test(value);
+    setSuggestionsOpen(Boolean(value.trim()) && !hasSeparator);
+  };
+
+  const handleAddressFocus = (event: ReactFocusEvent<HTMLInputElement>) => {
+    rememberAddressCursor(event.currentTarget);
+    const value = event.currentTarget.value;
+    setSuggestionsOpen(Boolean(value.trim()) && !/^\s*\S+\s/.test(value));
+  };
+
+  const handleAddressBlur = (event: ReactFocusEvent<HTMLInputElement>) => {
+    rememberAddressCursor(event.currentTarget);
+    setSuggestionsOpen(false);
+    setActiveSuggestionIndex(-1);
+  };
+
+  const selectAddressSuggestion = (abbr: string) => {
+    const { value: nextValue, cursor } = replaceFirstTokenWithAbbreviation(direccion, abbr);
+    setDireccion(nextValue);
+    resetValidated();
+    setSuggestionsOpen(false);
+    setActiveSuggestionIndex(-1);
+    direccionCursorRef.current = { start: cursor, end: cursor };
+    window.requestAnimationFrame(() => {
+      const input = direccionInputRef.current;
+      if (!input) return;
+      input.focus();
+      input.setSelectionRange(cursor, cursor);
+    });
+  };
+
+  const handleAddressKeyDown = (event: ReactKeyboardEvent<HTMLInputElement>) => {
+    if (!showSuggestions) return;
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      setActiveSuggestionIndex(index => (index + 1) % addressSuggestions.length);
+      return;
+    }
+    if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      setActiveSuggestionIndex(index => (index <= 0 ? addressSuggestions.length - 1 : index - 1));
+      return;
+    }
+    if (event.key === 'Enter' && activeSuggestionIndex >= 0 && activeSuggestionIndex < addressSuggestions.length) {
+      event.preventDefault();
+      selectAddressSuggestion(addressSuggestions[activeSuggestionIndex].abbr);
+    }
+  };
+
+  const openHelpModal = () => {
+    rememberAddressCursor();
+    setSuggestionsOpen(false);
+    setActiveSuggestionIndex(-1);
+    setInsertedAbbr('');
+    setHelpOpen(true);
+  };
+
+  const handleAbbreviationClick = (abbr: string) => {
+    const cursor = direccionCursorRef.current;
+    const result = insertAbbreviationAtCursor(direccion, abbr, cursor.start, cursor.end);
+    setDireccion(result.value);
+    direccionCursorRef.current = { start: result.cursor, end: result.cursor };
+    resetValidated();
+    setInsertedAbbr(abbr);
   };
 
   const handleDepartmentChange = (value: string) => {
@@ -214,6 +382,10 @@ export default function Location({ open, targetLabel, initialValue, onClose, onA
     setIndicacion('');
     setLocalidad(null);
     setBarrio(null);
+    setInsertedAbbr('');
+    setSuggestionsOpen(false);
+    setActiveSuggestionIndex(-1);
+    direccionCursorRef.current = { start: 0, end: 0 };
   };
 
   return createPortal(
@@ -275,24 +447,62 @@ export default function Location({ open, targetLabel, initialValue, onClose, onA
             </div>
 
             <div className="location-row location-row-two">
-              <label className="location-field">
+              <div className="location-field location-address-field">
                 <span className="location-address-label">
-                  Dirección <b>*</b>
-                  <button type="button" className="location-help-button" onClick={() => setHelpOpen(true)} aria-label="Ver tipos de vía colombianas">?</button>
+                  <label htmlFor="location-address">Dirección <b>*</b></label>
+                  <button type="button" className="location-help-button" onClick={openHelpModal} aria-label="Ver tipos de vía colombianas">?</button>
                 </span>
-                <input
-                  type="text"
-                  value={direccion}
-                  onChange={event => { setDireccion(event.target.value); resetValidated(); }}
-                  placeholder={ADDRESS_FORMAT_HINT}
-                  className={direccion.trim() ? (direccionValid ? 'is-valid' : 'is-invalid') : ''}
-                  maxLength={MAX_ADDRESS_LINE_LENGTH}
-                  autoComplete="street-address"
-                  aria-invalid={Boolean(direccion.trim()) && !direccionValid}
-                  aria-describedby={direccion.trim() ? 'location-address-feedback' : undefined}
-                  required
-                />
-              </label>
+                <div className="location-address-control">
+                  <input
+                    id="location-address"
+                    ref={direccionInputRef}
+                    type="text"
+                    value={direccion}
+                    onChange={handleAddressChange}
+                    onFocus={handleAddressFocus}
+                    onBlur={handleAddressBlur}
+                    onSelect={event => rememberAddressCursor(event.currentTarget)}
+                    onClick={event => rememberAddressCursor(event.currentTarget)}
+                    onKeyUp={event => rememberAddressCursor(event.currentTarget)}
+                    onKeyDown={handleAddressKeyDown}
+                    placeholder={ADDRESS_FORMAT_HINT}
+                    className={direccion.trim() ? (direccionValid ? 'is-valid' : 'is-invalid') : ''}
+                    maxLength={MAX_ADDRESS_LINE_LENGTH}
+                    autoComplete="street-address"
+                    role="combobox"
+                    aria-autocomplete="list"
+                    aria-expanded={showSuggestions}
+                    aria-controls="location-address-suggestions"
+                    aria-activedescendant={showSuggestions && activeSuggestionIndex >= 0
+                      ? `location-address-option-${addressSuggestions[activeSuggestionIndex]?.abbr}`
+                      : undefined}
+                    aria-invalid={Boolean(direccion.trim()) && !direccionValid}
+                    aria-describedby={direccion.trim() ? 'location-address-feedback' : undefined}
+                    required
+                  />
+                  {showSuggestions && (
+                    <ul id="location-address-suggestions" className="location-suggestions" role="listbox" aria-label="Tipos de vía">
+                      {addressSuggestions.map((item, index) => (
+                        <li key={item.abbr} role="presentation">
+                          <button
+                            id={`location-address-option-${item.abbr}`}
+                            type="button"
+                            role="option"
+                            aria-selected={activeSuggestionIndex === index}
+                            className={`location-suggestion${activeSuggestionIndex === index ? ' is-active' : ''}`}
+                            onMouseDown={event => event.preventDefault()}
+                            onMouseEnter={() => setActiveSuggestionIndex(index)}
+                            onClick={() => selectAddressSuggestion(item.abbr)}
+                          >
+                            <span className="location-suggestion-abbr">{item.abbr}</span>
+                            <span className="location-suggestion-name">{item.name}</span>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              </div>
               <label className="location-field">
                 <span>Indicación <small>(opcional)</small></span>
                 <input
@@ -388,7 +598,7 @@ export default function Location({ open, targetLabel, initialValue, onClose, onA
             <div className="location-submodal-header">
               <div>
                 <h2 id="location-help-title">Tipos de vía</h2>
-                <p>Guía de abreviaturas para direcciones colombianas.</p>
+                <p>Guía de abreviaturas para direcciones colombianas. Haz clic en una abreviatura para insertarla en Dirección.</p>
               </div>
               <button type="button" className="location-icon-button" onClick={() => setHelpOpen(false)} aria-label="Cerrar">✕</button>
             </div>
@@ -398,13 +608,28 @@ export default function Location({ open, targetLabel, initialValue, onClose, onA
                 {streetTypeFilters.map(category => <option key={category} value={category}>{category === 'all' ? 'Todas las categorías' : category}</option>)}
               </select>
             </div>
+            {insertedAbbr && (
+              <p className="location-help-status" role="status">
+                Abreviatura <strong>{insertedAbbr}</strong> insertada en Dirección.
+              </p>
+            )}
             <div className="location-help-table-wrap">
               <table className="location-help-table">
                 <thead><tr><th>Abreviatura</th><th>Tipo</th><th>Descripción</th><th>Ejemplo</th></tr></thead>
                 <tbody>
                   {helpRows.map(item => (
                     <tr key={item.abbr}>
-                      <td><strong>{item.abbr}</strong></td>
+                      <td>
+                        <button
+                          type="button"
+                          className="location-abbr-button"
+                          onClick={() => handleAbbreviationClick(item.abbr)}
+                          title={`Insertar ${item.abbr} en Dirección`}
+                          aria-label={`Insertar abreviatura ${item.abbr} en Dirección`}
+                        >
+                          {item.abbr}
+                        </button>
+                      </td>
                       <td>{item.name}</td>
                       <td>{item.description}</td>
                       <td><code>{item.example}</code></td>

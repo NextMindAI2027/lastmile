@@ -223,6 +223,77 @@ html[data-theme='light'] .location-overlay {
   justify-content: space-between;
 }
 
+.location-address-label > label {
+  color: inherit;
+  font: inherit;
+}
+
+.location-address-control {
+  position: relative;
+}
+
+.location-suggestions {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 260px;
+  margin: 0;
+  padding: 6px;
+  overflow-y: auto;
+  list-style: none;
+  border: 1px solid var(--loc-border);
+  border-radius: 12px;
+  background: var(--loc-bg);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+}
+
+.location-suggestion {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--loc-text);
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.location-suggestion:hover,
+.location-suggestion.is-active {
+  background: var(--loc-surface-strong);
+}
+
+.location-suggestion-abbr {
+  min-width: 44px;
+  color: var(--loc-primary);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.location-suggestion-name {
+  color: var(--loc-muted);
+}
+
+.location-suggestion:hover .location-suggestion-name,
+.location-suggestion.is-active .location-suggestion-name {
+  color: var(--loc-text);
+}
+
+.location-suggestion:focus-visible {
+  outline: 2px solid var(--loc-primary);
+  outline-offset: -2px;
+}
+
 .location-help-button {
   width: 19px;
   height: 19px;
@@ -469,6 +540,21 @@ html[data-theme='light'] .location-overlay {
 .location-help-toolbar input { flex: 1 1 240px; min-width: 0; }
 .location-help-toolbar select { flex: 0 1 auto; }
 
+.location-help-status {
+  margin: 0 0 10px;
+  padding: 8px 10px;
+  border: 1px solid rgba(52, 211, 153, 0.32);
+  border-radius: 9px;
+  background: rgba(16, 185, 129, 0.1);
+  color: var(--loc-success);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.location-help-status strong {
+  color: var(--loc-text);
+}
+
 .location-help-table-wrap {
   max-height: 48vh;
   overflow: auto;
@@ -510,6 +596,31 @@ html[data-theme='light'] .location-overlay {
   background: var(--loc-surface-strong);
   color: var(--loc-primary);
   font-size: 10px;
+}
+
+.location-abbr-button {
+  padding: 3px 8px;
+  border: 1px solid color-mix(in srgb, var(--loc-primary) 42%, transparent);
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--loc-primary) 14%, transparent);
+  color: var(--loc-primary);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s, transform 0.15s;
+}
+
+.location-abbr-button:hover {
+  border-color: var(--loc-primary);
+  background: color-mix(in srgb, var(--loc-primary) 26%, transparent);
+  transform: translateY(-1px);
+}
+
+.location-abbr-button:focus-visible {
+  outline: 2px solid var(--loc-primary);
+  outline-offset: 2px;
 }
 
 .location-help-table .location-form-actions { padding: 12px; }
