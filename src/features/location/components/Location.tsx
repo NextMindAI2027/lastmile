@@ -9,6 +9,12 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { COLOMBIA_DEPARTMENTS, COLOMBIAN_STREET_TYPES } from '../../address/data/colombia';
+import {
+  getAddressAbbreviationSuggestions,
+  hasAddressTokenSeparator,
+  insertAbbreviationAtCursor,
+  replaceFirstTokenWithAbbreviation,
+} from '../../address/utils/addressAbbreviations';
 import { ADDRESS_FORMAT_HINT, MAX_ADDRESS_LINE_LENGTH, validateAddress } from '../../../utils/address';
 import { LOCALIDADES_DATA } from '../data/localidades';
 import type { LocationValue } from '../models/location.model';
@@ -23,46 +29,6 @@ type LocationProps = {
 };
 
 const streetTypeFilters = ['all', 'vía principal', 'vía arterial', 'vía diagonal', 'vía regional', 'vía especial', 'vía rural', 'referencia', 'complemento'];
-
-function normalizeStreetSearch(value: string): string {
-  return value
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .trim();
-}
-
-function replaceFirstTokenWithAbbreviation(value: string, abbr: string): { value: string; cursor: number } {
-  const match = value.match(/^(\s*)(\S+)([\s\S]*)$/);
-  if (!match) {
-    const next = `${abbr} `;
-    return { value: next, cursor: next.length };
-  }
-  const [, leading, , restRaw] = match;
-  const rest = restRaw.replace(/^\s+/, '');
-  if (!rest) {
-    const next = `${leading}${abbr} `;
-    return { value: next, cursor: next.length };
-  }
-  return {
-    value: `${leading}${abbr} ${rest}`,
-    cursor: leading.length + abbr.length + 1,
-  };
-}
-
-function insertAbbreviationAtCursor(value: string, abbr: string, start: number, end: number): { value: string; cursor: number } {
-  const safeStart = Math.min(Math.max(start, 0), value.length);
-  const safeEnd = Math.min(Math.max(end, safeStart), value.length);
-  const before = value.slice(0, safeStart);
-  const after = value.slice(safeEnd);
-  const leadingSpace = before.length > 0 && !/\s$/.test(before) ? ' ' : '';
-  const trailingSpace = after.length > 0 && !/^\s/.test(after) ? ' ' : '';
-  const insertion = `${leadingSpace}${abbr}${trailingSpace}`;
-  return {
-    value: `${before}${insertion}${after}`,
-    cursor: safeStart + insertion.length,
-  };
-}
 
 export default function Location({ open, targetLabel, initialValue, onClose, onAccept }: LocationProps) {
   const [departamento, setDepartamento] = useState('');
@@ -101,27 +67,8 @@ export default function Location({ open, targetLabel, initialValue, onClose, onA
 
   const addressValidation = useMemo(() => validateAddress(direccion), [direccion]);
   const direccionValid = addressValidation.isValid;
-  const addressQuery = useMemo(
-    () => normalizeStreetSearch(direccion.trimStart().split(/\s+/)[0] ?? ''),
-    [direccion],
-  );
-  const hasAddressSeparator = /^\s*\S+\s/.test(direccion);
-  const addressSuggestions = useMemo(() => {
-    if (!addressQuery) return [];
-    const matches: Array<{ item: (typeof COLOMBIAN_STREET_TYPES)[number]; rank: number }> = [];
-    for (const item of COLOMBIAN_STREET_TYPES) {
-      const abbr = normalizeStreetSearch(item.abbr);
-      const name = normalizeStreetSearch(item.name);
-      const plural = normalizeStreetSearch(item.plural);
-      let rank = -1;
-      if (abbr.startsWith(addressQuery)) rank = 0;
-      else if (name.startsWith(addressQuery) || plural.startsWith(addressQuery)) rank = 1;
-      else if (abbr.includes(addressQuery) || name.includes(addressQuery) || plural.includes(addressQuery)) rank = 2;
-      if (rank >= 0) matches.push({ item, rank });
-    }
-    matches.sort((left, right) => left.rank - right.rank || left.item.abbr.localeCompare(right.item.abbr, 'es'));
-    return matches.slice(0, 8).map(entry => entry.item);
-  }, [addressQuery]);
+  const hasAddressSeparator = hasAddressTokenSeparator(direccion);
+  const addressSuggestions = useMemo(() => getAddressAbbreviationSuggestions(direccion), [direccion]);
   const showSuggestions = suggestionsOpen && !hasAddressSeparator && addressSuggestions.length > 0;
   const localidades = ciudad ? Object.keys(LOCALIDADES_DATA[ciudad] ?? {}).sort((left, right) => left.localeCompare(right, 'es')) : [];
   const barrios = ciudad && draftLocalidad ? (LOCALIDADES_DATA[ciudad]?.[draftLocalidad] ?? []) : [];
@@ -450,7 +397,7 @@ export default function Location({ open, targetLabel, initialValue, onClose, onA
               <div className="location-field location-address-field">
                 <span className="location-address-label">
                   <label htmlFor="location-address">Dirección <b>*</b></label>
-                  <button type="button" className="location-help-button" onClick={openHelpModal} aria-label="Ver tipos de vía colombianas">?</button>
+                  <button type="button" className="location-help-button" onClick={openHelpModal} aria-label="Ver tipos de vía colombianas">Tipos de vía</button>
                 </span>
                 <div className="location-address-control">
                   <input
@@ -618,13 +565,20 @@ export default function Location({ open, targetLabel, initialValue, onClose, onA
                 <thead><tr><th>Abreviatura</th><th>Tipo</th><th>Descripción</th><th>Ejemplo</th></tr></thead>
                 <tbody>
                   {helpRows.map(item => (
-                    <tr key={item.abbr}>
+                    <tr
+                      key={item.abbr}
+                      className="location-help-row"
+                      onClick={() => handleAbbreviationClick(item.abbr)}
+                      title={`Insertar ${item.abbr} en Dirección`}
+                    >
                       <td>
                         <button
                           type="button"
                           className="location-abbr-button"
-                          onClick={() => handleAbbreviationClick(item.abbr)}
-                          title={`Insertar ${item.abbr} en Dirección`}
+                          onClick={event => {
+                            event.stopPropagation();
+                            handleAbbreviationClick(item.abbr);
+                          }}
                           aria-label={`Insertar abreviatura ${item.abbr} en Dirección`}
                         >
                           {item.abbr}

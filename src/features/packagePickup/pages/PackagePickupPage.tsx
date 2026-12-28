@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import AddressModal from '../../address/components/AddressModal';
+import AddressAbbreviationInput from '../../../shared/components/AddressAbbreviationInput';
 import FloatingField from '../../../shared/components/FloatingField';
 import {
   formatStoredAddressValue,
@@ -643,7 +644,7 @@ export default function PackagePickupPage() {
                     label={<>Dirección específica de recogida <span className="pp-required">*</span></>}
                     hasValue={Boolean(pickupAddress)}
                   >
-                    <input
+                    <AddressAbbreviationInput
                       id="ppPickupAddress"
                       className={`pp-form-input${error && currentStep === 2 ? ' error' : ''}`}
                       type="text"
@@ -754,7 +755,7 @@ export default function PackagePickupPage() {
                     label={<>Dirección de entrega <span className="pp-required">*</span></>}
                     hasValue={Boolean(destinationAddress)}
                   >
-                    <input
+                    <AddressAbbreviationInput
                       id="ppDestinationAddress"
                       className={`pp-form-input${(error && currentStep === 3) || addressNeedsCorrection ? ' error' : ''}`}
                       type="text"

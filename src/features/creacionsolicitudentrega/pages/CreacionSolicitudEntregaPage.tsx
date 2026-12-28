@@ -13,6 +13,7 @@ import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import AddressModal from '../../address/components/AddressModal';
 import AddressStandardWarning from '../../address/components/AddressStandardWarning';
+import AddressAbbreviationInput from '../../../shared/components/AddressAbbreviationInput';
 import { COLOMBIA_DEPARTMENTS } from '../../address/data/colombia';
 import {
   formatAddressValue,
@@ -1615,7 +1616,7 @@ export default function CreacionSolicitudEntregaPage({
               <div className="form-group">
                 <div className="address-field-row">
                   <FloatingField htmlFor="originAddress" label={<>Dirección de Origen <span className="required">*</span></>}>
-                    <input
+                    <AddressAbbreviationInput
                       type="text"
                       className={`form-input${fieldErrors.originAddress ? ' error' : ''}`}
                       id="originAddress"
@@ -1744,7 +1745,7 @@ export default function CreacionSolicitudEntregaPage({
               <div className="form-group">
                 <div className="address-field-row">
                   <FloatingField htmlFor="destinationAddress" label={<>Dirección de Destino <span className="required">*</span></>}>
-                    <input
+                    <AddressAbbreviationInput
                       type="text"
                       className={`form-input${fieldErrors.destinationAddress ? ' error' : ''}`}
                       id="destinationAddress"

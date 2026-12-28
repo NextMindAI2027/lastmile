@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { getSession, getVisibleShipments, type VisibleShipment } from '../../../services/auth';
+import AddressAbbreviationInput from '../../../shared/components/AddressAbbreviationInput';
 import FloatingField from '../../../shared/components/FloatingField';
 
 export type RecipientDraft = {
@@ -121,7 +122,7 @@ export default function RecipientDetails({
               <span className="shipping-route-static-value">{recipient.city || '—'}</span>
             </div>
             <FloatingField htmlFor={addressInputId || 'multipleCargoRecipientAddress'} label="Dirección de entrega" hasValue={Boolean(recipient.address)} className="shipping-route-field">
-              <input
+              <AddressAbbreviationInput
                 id={addressInputId}
                 className={fieldClass('recipientAddress')}
                 value={recipient.address}

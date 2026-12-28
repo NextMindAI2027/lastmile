@@ -9,6 +9,7 @@ import type {
   AuthSession,
 } from '../../../services/auth';
 import { getCities, type City } from '../../../services/locations';
+import AddressAbbreviationInput from '../../../shared/components/AddressAbbreviationInput';
 import {
   findDepartmentForCity,
   formatStoredAddressValue,
@@ -413,7 +414,7 @@ export default function AdminUserEditorModal({
 
             <label className="admin-user-field full">
               <span>Dirección (incluye ciudad y departamento)</span>
-              <input
+              <AddressAbbreviationInput
                 type="text"
                 value={form.address}
                 onChange={event => setField('address', event.target.value)}

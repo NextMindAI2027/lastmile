@@ -13,6 +13,7 @@ import { getCities, type City } from '../../../services/locations';
 import { PHONE_VALIDATION_MESSAGE, isValidPhone, sanitizePhoneInput } from '../../../utils/phone';
 import AddressModal from '../../address/components/AddressModal';
 import AddressStandardWarning from '../../address/components/AddressStandardWarning';
+import AddressAbbreviationInput from '../../../shared/components/AddressAbbreviationInput';
 import {
   formatStoredAddressValue,
   hasCompleteAddress,
@@ -673,7 +674,7 @@ export default function RegistroPage() {
                     <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
                     <circle cx="12" cy="10" r="3" />
                   </svg>
-                  <input
+                  <AddressAbbreviationInput
                     type="text"
                     id="address"
                     className={`form-input${errors.address ? ' error' : ''}`}

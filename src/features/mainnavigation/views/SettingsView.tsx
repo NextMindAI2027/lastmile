@@ -26,6 +26,7 @@ import {
 import { getCities, type City } from '../../../services/locations';
 import AddressModal from '../../address/components/AddressModal';
 import AddressStandardWarning from '../../address/components/AddressStandardWarning';
+import AddressAbbreviationInput from '../../../shared/components/AddressAbbreviationInput';
 import '../../address/components/address-field.css';
 import { COLOMBIA_DEPARTMENTS } from '../../address/data/colombia';
 import {
@@ -1134,7 +1135,7 @@ function ProfileEditModal({ open, profile, photoUrl, cities, onClose, onSaved }:
         <div className={`${fieldClass('address')} settings-profile-field-wide`}>
           <span>Dirección</span>
           <div className="address-field-row">
-            <input
+            <AddressAbbreviationInput
               id={PROFILE_FIELD_IDS.address}
               type="text"
               value={address}

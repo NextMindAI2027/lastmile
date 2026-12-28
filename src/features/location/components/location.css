@@ -295,17 +295,32 @@ html[data-theme='light'] .location-overlay {
 }
 
 .location-help-button {
-  width: 19px;
-  height: 19px;
-  display: inline-grid;
-  place-items: center;
+  min-height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px 10px;
   border: 1px solid var(--loc-border);
-  border-radius: 50%;
+  border-radius: 999px;
   background: var(--loc-surface-strong);
   color: var(--loc-primary);
+  font: inherit;
   font-size: 11px;
   font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
   cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.location-help-button:hover {
+  border-color: var(--loc-primary);
+  background: color-mix(in srgb, var(--loc-primary) 14%, transparent);
+}
+
+.location-help-button:focus-visible {
+  outline: 2px solid var(--loc-primary);
+  outline-offset: 2px;
 }
 
 .location-locality-button {
@@ -588,6 +603,21 @@ html[data-theme='light'] .location-overlay {
   padding: 8px 11px;
   border-bottom: 1px solid var(--loc-border);
   vertical-align: top;
+}
+
+.location-help-row {
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.location-help-row:hover td,
+.location-help-row:focus-within td {
+  background: color-mix(in srgb, var(--loc-primary) 12%, transparent);
+}
+
+.location-help-row:hover .location-abbr-button,
+.location-help-row:focus-within .location-abbr-button {
+  text-decoration: underline;
 }
 
 .location-help-table code {

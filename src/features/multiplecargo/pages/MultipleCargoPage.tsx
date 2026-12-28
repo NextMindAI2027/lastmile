@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import UploadFiles, { type UploadFilesHandle } from '../../uploadfiles/components/UploadFiles';
 import AddressStandardWarning from '../../address/components/AddressStandardWarning';
+import AddressAbbreviationInput from '../../../shared/components/AddressAbbreviationInput';
 import '../../address/components/address-field.css';
 import { COLOMBIA_DEPARTMENTS } from '../../address/data/colombia';
 import {
@@ -1441,7 +1442,7 @@ export default function MultipleCargoPage() {
                 <span className="shipping-route-static-value shipping-route-static-value-bordered">{sender.city || '—'}</span>
               </div>
               <FloatingField htmlFor="multipleCargoSenderAddress" label="Dirección de recogida" hasValue={Boolean(sender.address)} className="shipping-route-field">
-                <input id="multipleCargoSenderAddress" className={fieldClass('senderAddress')} value={sender.address} onChange={event => { updateSender('address', event.target.value); setSenderAddressStandardized(false); }} onBlur={handleLocationBlur} placeholder="Calle 10 # 20-30" />
+                <AddressAbbreviationInput id="multipleCargoSenderAddress" className={fieldClass('senderAddress')} value={sender.address} onChange={event => { updateSender('address', event.target.value); setSenderAddressStandardized(false); }} onBlur={handleLocationBlur} placeholder="Calle 10 # 20-30" />
               </FloatingField>
               <button
                 type="button"
@@ -2421,7 +2422,7 @@ export default function MultipleCargoPage() {
                     <div className="shipping-route-field shipping-route-field-wide">
                       <div className="address-field-row">
                         <FloatingField htmlFor="multipleCargoScheduleAddress" label="Dirección" hasValue={Boolean(scheduleDraft.recipientAddress)}>
-                          <input
+                          <AddressAbbreviationInput
                             id="multipleCargoScheduleAddress"
                             className="form-input"
                             value={scheduleDraft.recipientAddress}

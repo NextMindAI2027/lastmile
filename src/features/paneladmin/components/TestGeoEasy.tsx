@@ -16,6 +16,7 @@ import {
   type GeolocationZone,
   type ShipmentGeofenceResult,
 } from '../../../services/auth';
+import AddressAbbreviationInput, { AddressAbbreviationTextarea } from '../../../shared/components/AddressAbbreviationInput';
 import { COLOMBIA_DEPARTMENTS } from '../../address/data/colombia';
 import { normalizeCityName } from '../../address/models/address.model';
 import type { PanelAdminToastType } from '../models/paneladmin.model';
@@ -435,7 +436,7 @@ export default function TestGeoEasy({ session, onNotify }: Props) {
           <form onSubmit={event => { event.preventDefault(); void runGeocode(); }}>
             <label className="geoeasy-field">
               <span>Dirección</span>
-              <textarea
+              <AddressAbbreviationTextarea
                 id="geoeasyGeocodeAddress"
                 rows={2}
                 maxLength={500}
@@ -465,7 +466,7 @@ export default function TestGeoEasy({ session, onNotify }: Props) {
           <form onSubmit={event => { event.preventDefault(); void runFence(); }}>
             <label className="geoeasy-field">
               <span>Dirección (opcional si usas coordenadas)</span>
-              <input
+              <AddressAbbreviationInput
                 id="geoeasyFenceAddress"
                 type="text"
                 maxLength={500}
@@ -560,7 +561,7 @@ export default function TestGeoEasy({ session, onNotify }: Props) {
             </p>
             <label className="geoeasy-field">
               <span>Dirección del centro (opcional)</span>
-              <input
+              <AddressAbbreviationInput
                 id="geoeasyShipmentCenterAddress"
                 type="text"
                 maxLength={500}

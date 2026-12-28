@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import UploadFiles, { type UploadFilesHandle } from '../../uploadfiles/components/UploadFiles';
 import AddressStandardWarning from '../../address/components/AddressStandardWarning';
+import AddressAbbreviationInput from '../../../shared/components/AddressAbbreviationInput';
 import '../../address/components/address-field.css';
 import {
   ADDRESS_STANDARD_MESSAGE,
@@ -870,7 +871,7 @@ export default function ShippingRoutePage() {
                 <span className="shipping-route-static-value shipping-route-static-value-bordered">{sender.city || '—'}</span>
               </div>
               <FloatingField htmlFor="shippingRouteSenderAddress" label="Dirección de recogida" hasValue={Boolean(sender.address)} className="shipping-route-field">
-                <input id="shippingRouteSenderAddress" className={fieldClass('senderAddress')} value={sender.address} onChange={event => { updateSender('address', event.target.value); setSenderAddressStandardized(false); }} onBlur={handleLocationBlur} placeholder="Calle 10 # 20-30" />
+                <AddressAbbreviationInput id="shippingRouteSenderAddress" className={fieldClass('senderAddress')} value={sender.address} onChange={event => { updateSender('address', event.target.value); setSenderAddressStandardized(false); }} onBlur={handleLocationBlur} placeholder="Calle 10 # 20-30" />
               </FloatingField>
               <button
                 type="button"
@@ -1224,7 +1225,7 @@ export default function ShippingRoutePage() {
                     <span className="shipping-route-static-value">{recipient.city || '—'}</span>
                   </div>
                   <FloatingField htmlFor="shippingRouteRecipientAddress" label="Dirección de entrega" hasValue={Boolean(recipient.address)} className="shipping-route-field">
-                    <input id="shippingRouteRecipientAddress" className={fieldClass('recipientAddress')} value={recipient.address} onChange={event => { updateRecipient('address', event.target.value); setRecipientAddressStandardized(false); }} onBlur={handleRecipientAddressBlur} placeholder="Carrera 45 # 10-20" />
+                    <AddressAbbreviationInput id="shippingRouteRecipientAddress" className={fieldClass('recipientAddress')} value={recipient.address} onChange={event => { updateRecipient('address', event.target.value); setRecipientAddressStandardized(false); }} onBlur={handleRecipientAddressBlur} placeholder="Carrera 45 # 10-20" />
                   </FloatingField>
                   <button
                     type="button"

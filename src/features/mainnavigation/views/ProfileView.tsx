@@ -10,6 +10,7 @@ import {
 import { getCities, type City } from '../../../services/locations';
 import AddressModal from '../../address/components/AddressModal';
 import AddressStandardWarning from '../../address/components/AddressStandardWarning';
+import AddressAbbreviationInput from '../../../shared/components/AddressAbbreviationInput';
 import '../../address/components/address-field.css';
 import { COLOMBIA_DEPARTMENTS } from '../../address/data/colombia';
 import {
@@ -435,7 +436,7 @@ export default function ProfileView() {
               <div className="form-group" style={{ gridColumn: '1 / -1' }}>
                 <label className="form-label" htmlFor="profileAddressInput">Dirección</label>
                 <div className="address-field-row">
-                  <input
+                  <AddressAbbreviationInput
                     type="text"
                     className="form-input"
                     id="profileAddressInput"
