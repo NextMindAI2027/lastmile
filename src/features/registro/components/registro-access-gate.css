@@ -291,8 +291,9 @@
 .registro-gate-panel.accent-cyan::before { background: linear-gradient(90deg, #0891b2, #22d3ee); }
 .registro-gate-panel.accent-emerald::before { background: linear-gradient(90deg, #059669, #34d399); }
 
-.registro-gate-panel.accent-cyan { --gate-accent: 34, 211, 238; }
-.registro-gate-panel.accent-emerald { --gate-accent: 52, 211, 153; }
+.registro-gate-panel.accent-indigo { --gate-accent: 129, 140, 248; --gate-role-action-scale: 1.5616; }
+.registro-gate-panel.accent-cyan { --gate-accent: 34, 211, 238; --gate-role-action-scale: 1.0652; }
+.registro-gate-panel.accent-emerald { --gate-accent: 52, 211, 153; --gate-role-action-scale: 1.2502; }
 
 .registro-gate-panel.selected {
   border-color: rgba(129, 140, 248, 0.48);
@@ -503,12 +504,22 @@
 
 .registro-gate-role-title {
   margin: 0;
-  font-size: clamp(1.35rem, 2.3vw, 2rem);
+  font-size: var(--gate-role-title-size, clamp(1.35rem, 2.3vw, 2rem));
   font-weight: 800;
   letter-spacing: -0.03em;
 }
 
+.registro-gate-role-action {
+  display: inline-block;
+  font-size: calc(var(--gate-role-title-size, clamp(1.35rem, 2.3vw, 2rem)) * var(--gate-role-action-scale, 1));
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: normal;
+  white-space: nowrap;
+}
+
 .registro-gate-role-title-wrap {
+  --gate-role-title-size: clamp(1.35rem, 2.3vw, 2rem);
   display: flex;
   flex-direction: column;
   align-items: flex-start;

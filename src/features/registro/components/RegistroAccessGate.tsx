@@ -18,24 +18,28 @@ interface RegistroAccessGateProps {
 
 const roles: Array<{
   role: RegisterRole;
+  action: string;
   title: string;
   description: string;
   accent: string;
 }> = [
   {
     role: 'remitente',
+    action: 'Enviar',
     title: 'Remitente',
     description: 'Publica envíos, recibe ofertas y hace seguimiento a cada entrega.',
     accent: 'indigo',
   },
   {
     role: 'transportista',
+    action: 'Transportar',
     title: 'Transportista',
     description: 'Encuentra cargas, presenta ofertas y gestiona recogidas y entregas.',
     accent: 'cyan',
   },
   {
     role: 'receptor',
+    action: 'Recibir',
     title: 'Receptor',
     description: 'Consulta paquetes asignados, verifica su estado y confirma la recepción.',
     accent: 'emerald',
@@ -154,6 +158,7 @@ export default function RegistroAccessGate({ onContinue }: RegistroAccessGatePro
                       <RoleIcon role={item.role} />
                     </span>
                     <span className="registro-gate-role-title-wrap">
+                      <span className="registro-gate-role-action">{item.action}</span>
                       <span className="registro-gate-role-title">{item.title}</span>
                       {premium && <span className="registro-gate-role-premium">Premium</span>}
                     </span>
