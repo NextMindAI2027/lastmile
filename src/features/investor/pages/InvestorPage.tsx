@@ -748,7 +748,7 @@ export default function InvestorPage() {
               </div>
 
               <div className="hero-cta">
-                <a href="mailto:investors@nextmindai.com" className="btn btn-primary">
+                <a href="mailto:rojasleonardo2015@gmail.com" className="btn btn-primary">
                   <MailIcon />
                   Agendar reunión
                 </a>
