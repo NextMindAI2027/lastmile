@@ -84,16 +84,21 @@ STREET_TYPE_ALIASES = {
 }
 
 _ADDRESS_TOKEN = r"[A-Za-z0-9ÁÉÍÓÚÜÑáéíóúüñ]+"
-_ADDRESS_NUMBER = r"\d+[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]*"
+_ADDRESS_NUMBER_PART = r"[A-Za-z0-9ÁÉÍÓÚÜÑáéíóúüñ]{1,6}"
+_ADDRESS_COMPLEMENT = (
+    r"(?:\s+(?:APARTAMENTO|INTERIOR|TORRE|BLOQUE|MANZANA|LOTE|LOCAL|OFICINA|PISO|"
+    r"AP|IN|TO|BL|MZ|LT|LC|OF|PI)\s*[A-Za-z0-9ÁÉÍÓÚÜÑáéíóúüñ]{1,6})"
+)
 _URBAN_ADDRESS_PATTERN = re.compile(
     r"^(?:CL|KR|AV|DG|TV|AU|AK|AC|CT|CQ|CV)"
     rf"(?:\s+{_ADDRESS_TOKEN}){{1,3}}"
     r"\s*(?:#|No\.?)\s*"
     r"(?:Km\s*)?"
-    rf"{_ADDRESS_NUMBER}"
+    rf"{_ADDRESS_NUMBER_PART}"
     r"(?:\s+(?:[A-Za-z]{1,2}|BIS))?"
-    rf"(?:\s*-\s*{_ADDRESS_NUMBER})*"
-    r"(?:\s+(?:N|S|E|W|BIS|Bis))?$",
+    rf"(?:\s*-\s*{_ADDRESS_NUMBER_PART})*"
+    r"(?:\s+(?:N|S|E|W|BIS|Bis))?"
+    rf"{_ADDRESS_COMPLEMENT}?$",
     re.IGNORECASE,
 )
 _RURAL_ADDRESS_PATTERN = re.compile(

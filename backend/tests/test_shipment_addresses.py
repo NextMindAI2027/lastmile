@@ -8,6 +8,7 @@ from app.core.address_validation import (
     is_valid_address_line,
     normalize_address_line,
     validate_address_string,
+    validate_address_with_location,
 )
 from app.shipments.addresses import (
     LEGACY_STATUS,
@@ -60,6 +61,12 @@ class AddressValidationTests(unittest.TestCase):
             "CL 100 # 8 AA - 20AA",
             "Avenida Carrera 68 # 22-47",
             "CT Central # Km 5",
+            "CL 100 # 15 - 20 AP 502",
+            "CL 100 # 15BIS - 20BIS AP 502",
+            "KR 7 # 45 - 12 IN 201",
+            "CL 100 # 15 - 20 TO 3",
+            "CL 100 # 15 - 20 APARTAMENTO 502",
+            "CL 100 # 15 - 20 N AP 502",
             "CAM Vereda El Rosal",
             "KM 5 Vía La Calera",
             "BQ El Prado",
@@ -75,6 +82,8 @@ class AddressValidationTests(unittest.TestCase):
         invalid_addresses = (
             "KR 7 # 45-12 por la esquina",
             "KR 7 # 45-12\nBogotá",
+            "CL 100 # 15 - 20 AP",
+            "CL 100 # 15 - 20 AP 502 EXTRA",
             "sin nomenclatura",
         )
 
@@ -94,6 +103,12 @@ class AddressValidationTests(unittest.TestCase):
         self.assertEqual(
             validate_address_string("KR 50C # 8 B - 23-29, Bogotá, Cundinamarca"),
             "KR 50C # 8 B - 23-29",
+        )
+        self.assertEqual(
+            validate_address_with_location(
+                "Calle 100 # 15 - 20 AP 502, Bogotá D.C., Cundinamarca"
+            ),
+            "CL 100 # 15 - 20 AP 502, Bogotá D.C., Cundinamarca",
         )
 
     def test_rejects_unknown_department(self) -> None:
