@@ -22,14 +22,20 @@ export type AddressNumberValue = {
   complementValue: string;
 };
 
-export function sanitizeAddressNumberPart(value: string): string {
-  return value.toUpperCase().replace(/[^0-9A-Z]/g, '').slice(0, 6);
+export function sanitizeAddressNumberPart(value: string, allowSpaces = false): string {
+  const cleaned = value.toUpperCase().replace(allowSpaces ? /[^0-9A-Z\s]/g : /[^0-9A-Z]/g, '');
+  const normalized = allowSpaces ? cleaned.replace(/\s+/g, ' ') : cleaned;
+  return normalized.slice(0, 6);
+}
+
+function normalizeAddressNumberPart(value: string, allowSpaces = false): string {
+  return sanitizeAddressNumberPart(value, allowSpaces).trim();
 }
 
 export function formatAddressNumber({ via, plate, complementCode, complementValue }: AddressNumberValue): string {
-  const normalizedVia = sanitizeAddressNumberPart(via);
-  const normalizedPlate = sanitizeAddressNumberPart(plate);
-  const normalizedComplement = sanitizeAddressNumberPart(complementValue);
+  const normalizedVia = normalizeAddressNumberPart(via, true);
+  const normalizedPlate = normalizeAddressNumberPart(plate, true);
+  const normalizedComplement = normalizeAddressNumberPart(complementValue);
   const base = `# ${normalizedVia} - ${normalizedPlate}`;
   if (complementCode && normalizedComplement) {
     return `${base} ${complementCode} ${normalizedComplement}`;
@@ -53,13 +59,16 @@ export default function AddressNumber({ onAccept, onClear, className = '' }: Add
   const [complementCode, setComplementCode] = useState<AddressNumberComplementCode | ''>('');
   const [complementValue, setComplementValue] = useState('');
 
-  const canAccept = Boolean(via && plate && (!complementCode || complementValue));
+  const normalizedVia = normalizeAddressNumberPart(via, true);
+  const normalizedPlate = normalizeAddressNumberPart(plate, true);
+  const normalizedComplement = normalizeAddressNumberPart(complementValue);
+  const canAccept = Boolean(normalizedVia && normalizedPlate && (!complementCode || normalizedComplement));
   const previewValue = (() => {
-    const normalizedVia = via || 'vía';
-    const normalizedPlate = plate || 'placa';
-    const base = `# ${normalizedVia} - ${normalizedPlate}`;
+    const previewVia = normalizedVia || 'vía';
+    const previewPlate = normalizedPlate || 'placa';
+    const base = `# ${previewVia} - ${previewPlate}`;
     if (!complementCode) return base;
-    return complementValue ? `${base} ${complementCode} ${complementValue}` : `${base} ${complementCode}`;
+    return normalizedComplement ? `${base} ${complementCode} ${normalizedComplement}` : `${base} ${complementCode}`;
   })();
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -81,7 +90,7 @@ export default function AddressNumber({ onAccept, onClear, className = '' }: Add
     <form className={`address-number-form ${className}`.trim()} onSubmit={handleSubmit}>
       <div className="address-number-main">
         <span className="address-number-symbol" aria-hidden="true">#</span>
-        <label className={`address-number-floating-field${via ? ' has-value' : ''}`} htmlFor={viaId}>
+        <label className={`address-number-floating-field${normalizedVia ? ' has-value' : ''}`} htmlFor={viaId}>
           <span className="address-number-floating-label">Número de vía</span>
           <input
             id={viaId}
@@ -93,13 +102,13 @@ export default function AddressNumber({ onAccept, onClear, className = '' }: Add
             autoCapitalize="characters"
             maxLength={6}
             value={via}
-            onChange={event => setVia(sanitizeAddressNumberPart(event.target.value))}
+            onChange={event => setVia(sanitizeAddressNumberPart(event.target.value, true))}
             placeholder=" "
             required
           />
         </label>
         <span className="address-number-symbol" aria-hidden="true">-</span>
-        <label className={`address-number-floating-field${plate ? ' has-value' : ''}`} htmlFor={plateId}>
+        <label className={`address-number-floating-field${normalizedPlate ? ' has-value' : ''}`} htmlFor={plateId}>
           <span className="address-number-floating-label">Número de placa</span>
           <input
             id={plateId}
@@ -110,7 +119,7 @@ export default function AddressNumber({ onAccept, onClear, className = '' }: Add
             autoCapitalize="characters"
             maxLength={6}
             value={plate}
-            onChange={event => setPlate(sanitizeAddressNumberPart(event.target.value))}
+            onChange={event => setPlate(sanitizeAddressNumberPart(event.target.value, true))}
             placeholder=" "
             required
           />
@@ -133,7 +142,7 @@ export default function AddressNumber({ onAccept, onClear, className = '' }: Add
             ))}
           </select>
         </label>
-        <label className={`address-number-floating-field${complementValue ? ' has-value' : ''}`} htmlFor={complementValueId}>
+        <label className={`address-number-floating-field${normalizedComplement ? ' has-value' : ''}`} htmlFor={complementValueId}>
           <span className="address-number-floating-label">Número o valor del complemento</span>
           <input
             id={complementValueId}
@@ -156,7 +165,7 @@ export default function AddressNumber({ onAccept, onClear, className = '' }: Add
         Formato: # vía - placa complemento (Ej: # 15 - 20 AP 502). Máximo 6 caracteres por campo.
       </p>
       <div className="address-number-preview" role="status" aria-live="polite">
-        <span className="address-number-preview-label">Concatenación:</span>
+        <span className="address-number-preview-label">Número completo</span>
         <span className="address-number-preview-value">{previewValue}</span>
       </div>
 

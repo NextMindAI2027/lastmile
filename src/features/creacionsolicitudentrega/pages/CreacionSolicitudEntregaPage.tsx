@@ -324,10 +324,13 @@ function DollarIcon() {
   );
 }
 
-function SectionHeader({ title, action }: { title: ReactNode; action?: ReactNode }) {
+function SectionHeader({ title, subtitle, action }: { title: ReactNode; subtitle?: ReactNode; action?: ReactNode }) {
   return (
     <div className="section-header">
-      <div className="section-title">{title}</div>
+      <div className="section-header-copy">
+        <div className="section-title">{title}</div>
+        {subtitle && <div className="section-subtitle">{subtitle}</div>}
+      </div>
       {action}
     </div>
   );
@@ -360,6 +363,7 @@ export default function CreacionSolicitudEntregaPage({
   const [originAddress, setOriginAddress] = useState('');
   const [originAddressData, setOriginAddressData] = useState<AddressValue | null>(null);
   const [senderName, setSenderName] = useState('');
+  const [senderEmail, setSenderEmail] = useState(() => getSession()?.user.email || '');
   const [senderPhone, setSenderPhone] = useState('');
 
   const [destinationAddress, setDestinationAddress] = useState('');
@@ -453,12 +457,14 @@ export default function CreacionSolicitudEntregaPage({
     let cancelled = false;
 
     setSenderName(previousName => previousName.trim() ? previousName : session.user.name || '');
+    setSenderEmail(profileEmail => profileEmail || session.user.email || '');
 
     creacionsolicitudentregaService
       .getProfile(session)
       .then(profile => {
         if (cancelled) return;
         setSenderName(previousName => previousName.trim() ? previousName : profile.name || '');
+        setSenderEmail(profile.email || session.user.email || '');
         setSenderPhone(previousPhone => previousPhone.trim() ? previousPhone : sanitizePhoneInput(profile.phone));
         const profileAddress = profile.address || '';
         const profileAddressData = parseAddressValue(profileAddress);
@@ -1611,7 +1617,10 @@ export default function CreacionSolicitudEntregaPage({
             </div>
 
             <div className={`form-section${currentStep === 1 ? ' active' : ''}`} data-section="1">
-              <SectionHeader title="Datos del Remitente" />
+              <SectionHeader
+                title="Datos del Remitente"
+                subtitle={senderEmail ? `Correo: ${senderEmail}` : undefined}
+              />
 
               <div className="form-group">
                 <div className="address-field-row">

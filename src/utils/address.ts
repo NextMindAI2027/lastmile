@@ -45,10 +45,12 @@ const STREET_TYPE_ALIASES: Record<string, string> = {
   CV: 'CV',
 };
 
+const ADDRESS_COMPLEMENT_CODES = 'APARTAMENTO|INTERIOR|TORRE|BLOQUE|MANZANA|LOTE|LOCAL|OFICINA|PISO|AP|IN|TO|BL|MZ|LT|LC|OF|PI';
 const ADDRESS_NUMBER_PART_PATTERN = '[A-Za-z0-9ÁÉÍÓÚÜÑáéíóúüñ]{1,6}';
-const ADDRESS_COMPLEMENT_PATTERN = '(?:\\s+(?:APARTAMENTO|INTERIOR|TORRE|BLOQUE|MANZANA|LOTE|LOCAL|OFICINA|PISO|AP|IN|TO|BL|MZ|LT|LC|OF|PI)\\s*[A-Za-z0-9ÁÉÍÓÚÜÑáéíóúüñ]{1,6})';
+const ADDRESS_NUMBER_SUFFIX_PATTERN = `(?:\\s+(?!(?:${ADDRESS_COMPLEMENT_CODES})\\b)(?:[A-Za-z]{1,2}|BIS))?`;
+const ADDRESS_COMPLEMENT_PATTERN = `(?:\\s+(?:${ADDRESS_COMPLEMENT_CODES})\\s*[A-Za-z0-9ÁÉÍÓÚÜÑáéíóúüñ]{1,6})`;
 const URBAN_ADDRESS_PATTERN = new RegExp(
-  `^(?:CL|KR|AV|DG|TV|AU|AK|AC|CT|CQ|CV)(?:\\s+[A-Za-z0-9ÁÉÍÓÚÜÑáéíóúüñ]+){1,3}\\s*(?:#|No\\.?)\\s*(?:Km\\s*)?${ADDRESS_NUMBER_PART_PATTERN}(?:\\s+(?:[A-Za-z]{1,2}|BIS))?(?:\\s*-\\s*${ADDRESS_NUMBER_PART_PATTERN})*(?:\\s+(?:N|S|E|W|BIS|Bis))?${ADDRESS_COMPLEMENT_PATTERN}?$`,
+  `^(?:CL|KR|AV|DG|TV|AU|AK|AC|CT|CQ|CV)(?:\\s+[A-Za-z0-9ÁÉÍÓÚÜÑáéíóúüñ]+){1,3}\\s*(?:#|No\\.?)\\s*(?:Km\\s*)?${ADDRESS_NUMBER_PART_PATTERN}(?:\\s+(?:[A-Za-z]{1,2}|BIS))?(?:\\s*-\\s*${ADDRESS_NUMBER_PART_PATTERN}${ADDRESS_NUMBER_SUFFIX_PATTERN})*(?:\\s+(?:N|S|E|W|BIS|Bis))?${ADDRESS_COMPLEMENT_PATTERN}?$`,
   'i',
 );
 
