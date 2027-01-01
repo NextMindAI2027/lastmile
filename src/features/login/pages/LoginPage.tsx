@@ -26,7 +26,11 @@ type ToastState = {
   type: ToastType;
 } | null;
 
-export default function LoginPage() {
+type Props = {
+  embedded?: boolean;
+};
+
+export default function LoginPage({ embedded = false }: Props = {}) {
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -43,9 +47,10 @@ export default function LoginPage() {
   const toastTimer = useRef<number | undefined>(undefined);
 
   useLayoutEffect(() => {
+    if (embedded) return undefined;
     document.body.classList.add('auth-login-page');
     return () => document.body.classList.remove('auth-login-page');
-  }, []);
+  }, [embedded]);
 
   useEffect(() => () => {
     if (toastTimer.current !== undefined) window.clearTimeout(toastTimer.current);

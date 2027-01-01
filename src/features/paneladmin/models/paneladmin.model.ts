@@ -23,7 +23,10 @@ export type PanelAdminView =
   | 'nodes'
   | 'version-history'
   | 'settings'
-  | 'chatbot';
+  | 'chatbot'
+  | 'design-flowchart'
+  | 'design-architecture'
+  | 'design-sequence';
 
 /** Destinos del menú lateral; algunos redirigen fuera del panel. */
 export type PanelAdminNavTarget = PanelAdminView | 'config' | 'rate-management';

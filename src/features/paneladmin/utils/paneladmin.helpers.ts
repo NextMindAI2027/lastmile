@@ -74,6 +74,18 @@ export const VIEW_META: Record<PanelAdminView, PanelAdminViewMeta> = {
     title: '🤖 Ayuda · Proceso de Envío',
     subtitle: 'Preguntas y respuestas del chatbot por paso, transición y dashboard',
   },
+  'design-flowchart': {
+    title: '🎨 Diseño · Flujograma',
+    subtitle: 'Flujograma del proceso y formulario asociado a cada paso',
+  },
+  'design-architecture': {
+    title: '🎨 Diseño · Arquitectura',
+    subtitle: 'Capas y componentes que conforman la arquitectura del sistema',
+  },
+  'design-sequence': {
+    title: '🎨 Diseño · Secuencia',
+    subtitle: 'Interacciones del proceso y código de la función que las implementa',
+  },
 };
 
 const ROLE_LABELS: Record<string, string> = {

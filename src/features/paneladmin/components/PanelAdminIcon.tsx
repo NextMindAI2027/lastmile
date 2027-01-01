@@ -25,7 +25,8 @@ export type PanelAdminIconName =
   | 'unlock'
   | 'grid'
   | 'list'
-  | 'chatbot';
+  | 'chatbot'
+  | 'design';
 
 const ICONS: Record<PanelAdminIconName, ReactNode> = {
   menu: (
@@ -205,6 +206,14 @@ const ICONS: Record<PanelAdminIconName, ReactNode> = {
       <circle cx="9" cy="14" r="1" />
       <circle cx="15" cy="14" r="1" />
       <path d="M9 17h6" />
+    </>
+  ),
+  design: (
+    <>
+      <path d="M12 3a9 9 0 1 0 0 18h1.5a2.5 2.5 0 0 0 0-5H12a2 2 0 0 1 0-4h4a5 5 0 0 0 5-5 4 4 0 0 0-4-4z" />
+      <circle cx="7.5" cy="10.5" r="1" />
+      <circle cx="10" cy="6.5" r="1" />
+      <circle cx="15" cy="6.5" r="1" />
     </>
   ),
 };

@@ -40,6 +40,9 @@ import AdminTransactionsView from '../components/AdminTransactionsView';
 import AdminUsersView from '../components/AdminUsersView';
 import AdminAlarmsView from '../components/AdminAlarmsView';
 import AdminVersionHistoryView from '../components/AdminVersionHistoryView';
+import DesignArchitectureView from '../components/design/DesignArchitectureView';
+import DesignFlowchartView from '../components/design/DesignFlowchartView';
+import DesignSequenceView from '../components/design/DesignSequenceView';
 import TestGeoEasy from '../components/TestGeoEasy';
 import NextMindLogo from '../../../shared/brand/NextMindLogo';
 import type {
@@ -773,6 +776,9 @@ function PanelAdminContent({ session, embedded }: { session: AuthSession; embedd
   };
 
   const meta = VIEW_META[view];
+  const isDesignView = view === 'design-flowchart'
+    || view === 'design-architecture'
+    || view === 'design-sequence';
 
   return (
     <div className={`panel-admin-page${embedded ? ' embedded' : ''}${sidebarHidden ? ' sidebar-collapsed' : ''}`}>
@@ -811,7 +817,7 @@ function PanelAdminContent({ session, embedded }: { session: AuthSession; embedd
               <h1 id="adminPageTitle">{meta.title}</h1>
               <p id="adminPageSubtitle">{meta.subtitle}</p>
             </div>
-            {view !== 'chatbot' && (
+            {view !== 'chatbot' && !isDesignView && (
               <div className="page-actions">
                 <button className="btn btn-ghost" id="refreshBtn" type="button" onClick={() => void refreshDashboard()}>
                   <PanelAdminIcon name="refresh" className={refreshing ? 'is-spinning' : undefined} />
@@ -986,6 +992,18 @@ function PanelAdminContent({ session, embedded }: { session: AuthSession; embedd
             {view === 'chatbot' && (
               <AdminChatbotView session={session} />
             )}
+          </section>
+
+          <section className="admin-view" data-admin-view="design-flowchart" hidden={view !== 'design-flowchart'}>
+            <DesignFlowchartView />
+          </section>
+
+          <section className="admin-view" data-admin-view="design-architecture" hidden={view !== 'design-architecture'}>
+            <DesignArchitectureView />
+          </section>
+
+          <section className="admin-view" data-admin-view="design-sequence" hidden={view !== 'design-sequence'}>
+            <DesignSequenceView />
           </section>
         </main>
       </div>

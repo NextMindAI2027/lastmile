@@ -28,6 +28,9 @@ export default function PanelAdminSidebar({
 }: Props) {
   const navItemClass = (view: PanelAdminView) => `nav-item${activeView === view ? ' active' : ''}`;
   const navSubitemClass = (view: PanelAdminView) => `nav-subitem${activeView === view ? ' active' : ''}`;
+  const designActive = activeView === 'design-flowchart'
+    || activeView === 'design-architecture'
+    || activeView === 'design-sequence';
 
   return (
     <>
@@ -225,6 +228,50 @@ export default function PanelAdminSidebar({
           >
             <span className="nav-subitem-marker">↳</span>
             <span className="nav-label">Alarmas</span>
+          </div>
+          <div
+            className={`nav-item${designActive ? ' active' : ''}`}
+            data-nav="design"
+            role="button"
+            tabIndex={0}
+            onClick={() => onNavigate('design-flowchart')}
+            onKeyDown={activateOnKey(() => onNavigate('design-flowchart'))}
+          >
+            <PanelAdminIcon name="design" />
+            <span className="nav-label">Diseño</span>
+          </div>
+          <div
+            className={navSubitemClass('design-flowchart')}
+            data-nav="design-flowchart"
+            role="button"
+            tabIndex={0}
+            onClick={() => onNavigate('design-flowchart')}
+            onKeyDown={activateOnKey(() => onNavigate('design-flowchart'))}
+          >
+            <span className="nav-subitem-marker">↳</span>
+            <span className="nav-label">Flujograma</span>
+          </div>
+          <div
+            className={navSubitemClass('design-architecture')}
+            data-nav="design-architecture"
+            role="button"
+            tabIndex={0}
+            onClick={() => onNavigate('design-architecture')}
+            onKeyDown={activateOnKey(() => onNavigate('design-architecture'))}
+          >
+            <span className="nav-subitem-marker">↳</span>
+            <span className="nav-label">Arquitectura</span>
+          </div>
+          <div
+            className={navSubitemClass('design-sequence')}
+            data-nav="design-sequence"
+            role="button"
+            tabIndex={0}
+            onClick={() => onNavigate('design-sequence')}
+            onKeyDown={activateOnKey(() => onNavigate('design-sequence'))}
+          >
+            <span className="nav-subitem-marker">↳</span>
+            <span className="nav-label">Secuencia</span>
           </div>
           <div
             className={`nav-item${activeView === 'settings' ? ' active' : ''}`}

@@ -47,7 +47,11 @@ const CONFIRM_DELAY_MS = 1000;
 const BIOMETRIC_DELAY_MS = 1500;
 const REDIRECT_DELAY_MS = 1500;
 
-export default function ConfirmacionTransaccionPage() {
+type Props = {
+  embedded?: boolean;
+};
+
+export default function ConfirmacionTransaccionPage({ embedded = false }: Props = {}) {
   const [toast, setToast] = useState<ToastState | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
 
@@ -64,21 +68,23 @@ export default function ConfirmacionTransaccionPage() {
   }, []);
 
   useEffect(() => {
+    if (embedded) return undefined;
     document.documentElement.classList.add('confirmacion-transaccion-html');
     document.body.classList.add('confirmacion-transaccion-body');
     return () => {
       document.documentElement.classList.remove('confirmacion-transaccion-html');
       document.body.classList.remove('confirmacion-transaccion-body');
     };
-  }, []);
+  }, [embedded]);
 
   useEffect(() => {
+    if (embedded) return undefined;
     const initialToast = window.setTimeout(() => {
       showToast('QR escaneado correctamente', 'success');
     }, 500);
 
     return () => window.clearTimeout(initialToast);
-  }, [showToast]);
+  }, [embedded, showToast]);
 
   useEffect(() => {
     return () => {

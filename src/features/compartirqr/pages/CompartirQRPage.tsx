@@ -15,7 +15,11 @@ Fecha: 15/03/2025 10:00
 Hash: 0x4f3a8b2d9c1e...f7a3b2c1d4e5
 Bloque: #14523`;
 
-export default function CompartirQRPage() {
+type Props = {
+  embedded?: boolean;
+};
+
+export default function CompartirQRPage({ embedded = false }: Props = {}) {
   const { toast, showToast } = useQrToast();
   const [modalOpen, setModalOpen] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -24,6 +28,7 @@ export default function CompartirQRPage() {
   const modalCloseTimerRef = useRef<number | undefined>(undefined);
 
   useEffect(() => {
+    if (embedded) return undefined;
     document.body.classList.add('compartir-qr-standalone');
     const initialToast = window.setTimeout(() => {
       showToast('📤 Selecciona cómo compartir el código QR', 'info');
@@ -36,7 +41,7 @@ export default function CompartirQRPage() {
       window.clearTimeout(modalCloseTimerRef.current);
       document.body.classList.remove('compartir-qr-standalone');
     };
-  }, [showToast]);
+  }, [embedded, showToast]);
 
   useEffect(() => {
     if (!modalOpen) return undefined;

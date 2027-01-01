@@ -11,11 +11,16 @@ const BLOCKCHAIN_HISTORY = [
   { date: '15/03 12:00', type: 'ASIGNACIÓN', status: 'PENDIENTE', hash: '0xa1c9...7f3d', complete: false },
 ];
 
-export default function QRAsignacionPage() {
+type Props = {
+  embedded?: boolean;
+};
+
+export default function QRAsignacionPage({ embedded = false }: Props = {}) {
   const { toast, showToast } = useQrToast();
   const [generatedAt] = useState(() => new Date().toISOString());
 
   useEffect(() => {
+    if (embedded) return undefined;
     document.body.classList.add('qr-asignacion-standalone');
     const timer = window.setTimeout(() => {
       showToast('Asignación registrada en blockchain', 'success');
@@ -24,7 +29,7 @@ export default function QRAsignacionPage() {
       window.clearTimeout(timer);
       document.body.classList.remove('qr-asignacion-standalone');
     };
-  }, [showToast]);
+  }, [embedded, showToast]);
 
   return (
     <div className="legacy-page qr-asignacion-page">

@@ -45,6 +45,7 @@ type ShipmentContext = {
 
 type Props = {
   embedded?: boolean;
+  autoStart?: boolean;
   shipment?: ShipmentContext;
   mode?: 'pickup' | 'delivery' | 'return' | 'return-delivery';
   onConfirmPickup?: (payload: ScannedPickupPayload | GroupPickupQrPayload) => Promise<unknown>;
@@ -93,6 +94,7 @@ const pad = (value: number) => String(value).padStart(2, '0');
 
 export default function QREscaneoPage({
   embedded = false,
+  autoStart = true,
   shipment,
   mode = 'pickup',
   onConfirmPickup,
@@ -106,8 +108,8 @@ export default function QREscaneoPage({
   const flashHandlerRef = useRef<(() => Promise<void>) | null>(null);
   const callbacksRef = useRef({ onConfirmPickup, onDeliveryScanned });
   callbacksRef.current = { onConfirmPickup, onDeliveryScanned };
-  const contextRef = useRef({ embedded, mode, shipment });
-  contextRef.current = { embedded, mode, shipment };
+  const contextRef = useRef({ embedded, mode, shipment, autoStart });
+  contextRef.current = { embedded, mode, shipment, autoStart };
 
   const [scanSeconds, setScanSeconds] = useState(0);
   const [timerRunning, setTimerRunning] = useState(true);
@@ -137,7 +139,12 @@ export default function QREscaneoPage({
   }, [embedded]);
 
   useEffect(() => {
-    const { embedded: isEmbedded, mode: requestedMode, shipment: shipmentContext } = contextRef.current;
+    const {
+      embedded: isEmbedded,
+      mode: requestedMode,
+      shipment: shipmentContext,
+      autoStart: shouldAutoStart,
+    } = contextRef.current;
     const scanMode = requestedMode === 'delivery'
       ? 'delivery'
       : requestedMode === 'return'
@@ -742,11 +749,17 @@ export default function QREscaneoPage({
       }
     };
 
-    tipTimer = window.setTimeout(() => {
-      if (!disposed) showToast('💡 Consejo: Asegúrate de tener buena iluminación', 'warning');
-    }, 5000);
+    if (shouldAutoStart) {
+      tipTimer = window.setTimeout(() => {
+        if (!disposed) showToast('💡 Consejo: Asegúrate de tener buena iluminación', 'warning');
+      }, 5000);
 
-    void startCamera();
+      void startCamera();
+    } else {
+      setTimerRunning(false);
+      setStatus('👁️ Vista previa del escáner QR');
+      setCameraBadge('VISTA PREVIA');
+    }
 
     return () => {
       disposed = true;
@@ -757,7 +770,7 @@ export default function QREscaneoPage({
       decodeFileRef.current = null;
       flashHandlerRef.current = null;
     };
-  }, [embedded, mode, shipment?.shipmentId, showToast]);
+  }, [embedded, mode, shipment?.shipmentId, autoStart, showToast]);
 
   const handleClearHistory = () => {
     if (!window.confirm('¿Deseas limpiar el historial de escaneos?')) return;

@@ -92,7 +92,11 @@ function captureDeliveryLocation(): Promise<DeliveryCoordinates | null> {
   });
 }
 
-export default function ConfirmacionRecepcionPage() {
+type Props = {
+  embedded?: boolean;
+};
+
+export default function ConfirmacionRecepcionPage({ embedded = false }: Props = {}) {
   const navigate = useNavigate();
   const location = useLocation();
   const [context] = useState<ReceptionContext>(() => (location.state as ReceptionContext | null) ?? {});
@@ -124,13 +128,14 @@ export default function ConfirmacionRecepcionPage() {
   const rejectTimerRef = useRef<number>();
 
   useLayoutEffect(() => {
+    if (embedded) return undefined;
     document.documentElement.classList.add('reception-page-active');
     document.body.classList.add('reception-page-active');
     return () => {
       document.documentElement.classList.remove('reception-page-active');
       document.body.classList.remove('reception-page-active');
     };
-  }, []);
+  }, [embedded]);
 
   const codeLabel = isGroup ? `${groupShipmentIds.length} paquete(s)` : displayCode(context.code);
   const weightLabel = displayWeight(context.weight);
@@ -153,6 +158,7 @@ export default function ConfirmacionRecepcionPage() {
   }, []);
 
   useEffect(() => {
+    if (embedded) return undefined;
     const session = getSession();
     if (!session) return undefined;
     let active = true;
@@ -164,9 +170,10 @@ export default function ConfirmacionRecepcionPage() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [embedded]);
 
   useEffect(() => {
+    if (embedded) return undefined;
     const timer = window.setTimeout(() => {
       if (!context.shipmentId && !isGroup) {
         showToast('Escanea el QR de entrega del transportador para continuar', 'warning');
@@ -175,7 +182,7 @@ export default function ConfirmacionRecepcionPage() {
       }
     }, 600);
     return () => window.clearTimeout(timer);
-  }, [context.shipmentId, isGroup, showToast]);
+  }, [context.shipmentId, embedded, isGroup, showToast]);
 
   useEffect(() => {
     return () => {
